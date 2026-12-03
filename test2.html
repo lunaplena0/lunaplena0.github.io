@@ -478,7 +478,19 @@
     .notice-top-close{width:32px;height:32px;flex:0 0 32px;display:grid;place-items:center;border:0;border-radius:8px;background:transparent;color:#737b8c;font-size:26px;line-height:1;cursor:pointer}
     .notice-top-close:hover{background:#f1f3f8;color:#252936}
     .notice-admin-label{display:block;margin:5px 0 14px;color:var(--blue);font-size:11px;font-weight:700}
-    .admin-menu-modal{width:min(460px,100%)}
+    .admin-menu-modal{width:min(820px,100%)}
+    .admin-menu-options{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+    #songModal .feature-modal{width:min(760px,100%)}
+    #vodModal .feature-modal{width:min(940px,100%)}
+    #vodManageList{width:100%;min-width:0}
+    #vodManageList .feature-list-item{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:12px}
+    #vodManageList .feature-list-item>span{min-width:0;overflow-wrap:anywhere;word-break:break-word}
+    .date-record-list{display:grid;gap:8px;margin-top:8px}
+    .date-record-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(130px,.45fr) auto;gap:8px;align-items:center}
+    .date-record-row input{width:100%;min-width:0}
+    .date-record-remove{width:34px;height:36px;border:1px solid var(--line);border-radius:7px;background:#fff;color:#bd5260;font-size:18px;cursor:pointer}
+    .date-record-add{margin-top:9px}
+    @media(max-width:760px){.modal-backdrop{padding:10px}.admin-menu-modal{width:100%}.admin-menu-options{grid-template-columns:1fr}.date-record-row{grid-template-columns:minmax(0,1fr) minmax(105px,.65fr) 32px;gap:5px}#vodManageList .feature-list-item{gap:7px}}
     .admin-menu-heading{display:flex;align-items:center;justify-content:space-between;gap:12px}
     .admin-menu-heading h2{margin:0;font-size:18px}
     .admin-menu-options{display:grid;gap:8px;margin-top:16px}
@@ -495,7 +507,7 @@
     .song-row-meta{display:flex;flex-direction:column;align-items:flex-end;justify-content:center;gap:5px;min-width:112px}
     .song-row-count{color:#737988;font-size:12px;font-weight:700;line-height:1.2;white-space:nowrap}
     .song-row-meta-bottom{display:flex;align-items:center;justify-content:flex-end;gap:6px;min-height:24px}
-    .song-detail-label{padding:4px 6px;border:0;border-radius:5px;background:transparent;color:#8991a2;font-size:10px;font-weight:650;white-space:nowrap;cursor:pointer}
+    .song-detail-label{display:block;max-width:190px;overflow:hidden;text-overflow:ellipsis;padding:4px 6px;border:0;border-radius:5px;background:transparent;color:#8991a2;font-size:10px;font-weight:650;white-space:nowrap}
     .song-detail-label:hover{background:#f1f4fb;color:#526fe0}
     .song-row .genre{padding:4px 7px;font-size:10px}
     .song-row-edit{display:none;align-items:center;justify-content:center;gap:4px;margin:0;padding:6px 9px;border:1px solid #d9e2f5;border-radius:7px;background:#fff;color:#526fe0;font-size:11px;font-weight:700;white-space:nowrap;cursor:pointer}
@@ -503,7 +515,7 @@
     .unregistered-register-button{padding:4px 6px;border:1px solid #dce5f5;border-radius:5px;background:#fff;color:#64748b;font-size:10px;white-space:nowrap;cursor:pointer}
     .unregistered-register-button:hover{color:#526fe0;border-color:#bdccff;background:#f8faff}
     body.admin-mode .song-row-edit{display:inline-flex}
-    @media(max-width:760px){.song-row{grid-template-columns:minmax(0,1fr) auto auto;gap:7px;padding:9px 4px}.song-row-meta{min-width:86px;gap:4px}.song-row-count{font-size:11px}.song-row-meta-bottom{gap:3px}.song-detail-label{font-size:9px;padding:4px 3px}.song-row .genre{font-size:9px;padding:4px 5px}.song-row-edit{padding:5px 6px;font-size:10px}.admin-menu-option{padding:11px}}
+    @media(max-width:760px){.song-row{grid-template-columns:minmax(0,1fr) auto auto;gap:7px;padding:9px 4px}.song-row-meta{min-width:86px;gap:4px}.song-row-count{font-size:11px}.song-row-meta-bottom{gap:3px}.song-detail-label{max-width:105px;font-size:9px;padding:4px 3px}.song-row .genre{font-size:9px;padding:4px 5px}.song-row-edit{padding:5px 6px;font-size:10px}.admin-menu-option{padding:11px}}
     .notice-modal-heading{display:flex;align-items:center;justify-content:space-between;gap:10px}
     .notice-modal-heading h2{margin:0}
     .notice-admin-label{margin-bottom:14px;color:var(--blue);font-size:11px;font-weight:700}
@@ -747,7 +759,12 @@
         <label>장르<input id="editGenre" placeholder="KPOP / JPOP / POP / 기타연주"></label>
         <label>전용 구분(limit)<input id="editLimit" placeholder="예: 기타"></label>
         <label>설명(etc)<input id="editEtc"></label>
-        <label>부른 기록 (한 줄에 날짜 시간, 예: 2026-12-04 20:30)<textarea id="editDates" placeholder="2026-12-04 20:30"></textarea></label>
+        <div class="date-record-editor">
+          <label>부른 기록</label>
+          <div class="feature-muted">날짜와 시간을 기록별로 따로 입력할 수 있습니다.</div>
+          <div id="editDateRows" class="date-record-list"></div>
+          <button type="button" class="action-button date-record-add" id="addDateRecordButton">＋ 기록 추가</button>
+        </div>
         <div class="feature-error" id="songError"></div>
       </div>
       <div class="modal-actions">
@@ -846,11 +863,13 @@
       const meta=document.createElement('div');meta.className='song-row-meta';
       const count=document.createElement('span');count.className='song-row-count';count.textContent=`${countFor(song)}회`;
       const metaBottom=document.createElement('div');metaBottom.className='song-row-meta-bottom';
-      const detail=document.createElement('button');detail.type='button';detail.className='song-detail-label';detail.textContent='상세정보';
-      detail.setAttribute('aria-label',`${song.title||'노래'} 상세정보 펼치기`);
-      detail.addEventListener('click',e=>{e.stopPropagation();const next=row.nextElementSibling;if(next?.classList.contains('song-dates'))next.classList.toggle('open');});
+      if(String(song.etc||'').trim()){
+        const detail=document.createElement('span');detail.className='song-detail-label';detail.textContent=String(song.etc).trim();
+        detail.title=String(song.etc).trim();
+        metaBottom.append(detail);
+      }
       const genre=document.createElement('span'); genre.className='genre'; genre.textContent=song.genre||'미분류';
-      metaBottom.append(detail,genre);meta.append(count,metaBottom);
+      metaBottom.append(genre);meta.append(count,metaBottom);
 
       const edit=document.createElement('button');edit.type='button';edit.className='song-row-edit';edit.textContent='✎ 수정';
       edit.addEventListener('click',e=>{e.stopPropagation();openSongEditor(type,index);});
@@ -1201,22 +1220,38 @@
       $('songModalTitle').textContent=index<0?'노래 추가':(type==='unregistered'?'미등록곡 수정':'노래 수정');
       $('editTitle').value=song?.title||'';$('editArtist').value=song?.artist||'';$('editGenre').value=song?.genre||'';
       $('editLimit').value=song?.limit||'';$('editEtc').value=song?.etc||'';
-      $('editDates').value=datesFor(song||{}).map(d=>`${dateString(d)}${d.time?' '+d.time:''}`).join('\n');
+      renderDateRecordInputs(datesFor(song||{}));
       $('deleteSongButton').hidden=index<0; $('songError').textContent='';modal('songModal');
     }
-    function parseDateLines(value) {
-      return String(value||'').split(/\r?\n/).map(line=>line.trim()).filter(Boolean).map(line=>{
-        const m=line.match(/^(\d{4}[-/.]\d{1,2}[-/.]\d{1,2})(?:\s+(\d{1,2}:\d{2}(?::\d{2})?))?$/);
-        if(!m)throw new Error(`날짜 형식이 올바르지 않습니다: ${line}`);
-        const date=m[1].replace(/[/.]/g,'-').replace(/-(\d)(?=-|$)/g,'-0$1');
-        return {date,time:m[2]||''};
+    function addDateRecordInput(record={}) {
+      const host=$('editDateRows');if(!host)return;
+      const row=document.createElement('div');row.className='date-record-row';
+      const date=document.createElement('input');date.type='date';date.className='record-date';date.value=dateString(record).slice(0,10);date.setAttribute('aria-label','부른 날짜');
+      const time=document.createElement('input');time.type='time';time.className='record-time';time.value=String(record.time||'').slice(0,5);time.setAttribute('aria-label','부른 시간');
+      const remove=document.createElement('button');remove.type='button';remove.className='date-record-remove';remove.textContent='×';remove.title='이 기록 삭제';remove.setAttribute('aria-label','이 기록 삭제');
+      remove.addEventListener('click',()=>{row.remove();if(!host.children.length)addDateRecordInput();});
+      row.append(date,time,remove);host.append(row);
+    }
+    function renderDateRecordInputs(records=[]) {
+      const host=$('editDateRows');host.innerHTML='';
+      (records.length?records:[{}]).forEach(record=>addDateRecordInput(record));
+    }
+    function collectDateRecordInputs() {
+      const records=[];
+      $('editDateRows').querySelectorAll('.date-record-row').forEach((row,i)=>{
+        const date=row.querySelector('.record-date').value.trim();
+        const time=row.querySelector('.record-time').value.trim();
+        if(!date&&!time)return;
+        if(!date)throw new Error(`${i+1}번째 부른 기록의 날짜를 입력해주세요.`);
+        records.push({date,time});
       });
+      return records;
     }
     async function saveSong() {
       if(!state.authenticated||state.role!=='admin')return;
       const title=$('editTitle').value.trim(),artist=$('editArtist').value.trim();
       if(!title){$('songError').textContent='노래 제목을 입력해주세요.';return;}
-      let dateTimes;try{dateTimes=parseDateLines($('editDates').value);}catch(e){$('songError').textContent=e.message;return;}
+      let dateTimes;try{dateTimes=collectDateRecordInputs();}catch(e){$('songError').textContent=e.message;return;}
       const updated={title,artist,genre:$('editGenre').value.trim(),limit:$('editLimit').value.trim(),etc:$('editEtc').value.trim()};
       const {type,index}=state.editing;
       try {
@@ -1549,6 +1584,7 @@ function exportAdminXlsx(){
     $('authCancel').addEventListener('click',()=>modal('authModal',false));
     $('authSubmit').addEventListener('click',login);
     $('adminPassword').addEventListener('keydown',e=>{if(e.key==='Enter')login();});
+    $('addDateRecordButton').addEventListener('click',()=>addDateRecordInput());
     $('songCancel').addEventListener('click',()=>modal('songModal',false));
     $('songSave').addEventListener('click',saveSong);
     $('deleteSongButton').addEventListener('click',deleteSong);
