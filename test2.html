@@ -357,8 +357,8 @@
     .top-line {
       display:flex;
       align-items:center;
-      justify-content:space-between;
-      gap:18px;
+      justify-content:flex-start;
+      gap:10px;
       min-height:42px;
       margin-bottom:25px;
     }
@@ -373,9 +373,9 @@
       white-space:nowrap;
     }
     .summary-dot { color:#aeb4c1; font-weight:400; }
-    .toolbar { display:flex; flex-direction:column; align-items:stretch; gap:10px; }
-    .search-wrap { width:100%; max-width:none; flex:none; }
-    .filter-control-row { display:flex; justify-content:flex-end; }
+    .toolbar { display:flex; flex-direction:row; align-items:center; gap:10px; }
+    .search-wrap { width:auto; max-width:none; flex:1 1 0; min-width:0; }
+    .filter-control-row { display:flex; flex:0 0 auto; justify-content:flex-end; }
     .toast-message {
       position:fixed; left:50%; bottom:28px; z-index:1000;
       transform:translate(-50%,12px); opacity:0; pointer-events:none;
@@ -418,18 +418,18 @@
       .nav-icon { font-size: 19px; }
       .nav-label { font-size: 10px; }
       .main { padding: 18px 15px 28px; }
-      .top-line { align-items:flex-start; flex-direction:column; gap:9px; margin-bottom:18px; }
+      .top-line { align-items:center; flex-direction:row; flex-wrap:wrap; gap:7px 10px; margin-bottom:18px; }
       .top-line .breadcrumb { margin:0; font-size:12px; }
-      .summary-heading { font-size:16px; }
+      .summary-heading { font-size:14px; }
       .breadcrumb { margin-bottom: 0; font-size: 12px; }
       .page-heading { gap: 12px; margin-bottom: 19px; }
       .add-main { width: 49px; height: 49px; flex-basis: 49px; font-size: 27px; }
       h1 { font-size: 23px; }
       .page-description { font-size: 11px; }
-      .toolbar { align-items: stretch; gap: 7px; margin-bottom: 22px; }
-      .search-wrap { width: auto; flex: 1; height: 43px; padding: 0 10px; }
+      .toolbar { align-items: center; flex-direction:row; gap: 7px; margin-bottom: 22px; }
+      .search-wrap { width:auto; min-width:0; flex:1 1 0; height:43px; padding:0 10px; }
       .search-wrap input { font-size: 12px; }
-      .filter-button { height: 43px; padding: 0 12px; font-size: 12px; white-space: nowrap; }
+      .filter-button { flex:0 0 auto; height:43px; padding:0 12px; font-size:12px; white-space:nowrap; }
       .filter-panel { top: calc(100% + 7px); left: auto; right: 0; }
       .list-count { font-size: 14px; }
       .sort-select { max-width: 115px; font-size: 11px; }
@@ -707,21 +707,20 @@
     function readSongFields(song, statsRecords = []) {
       const title = song.title || '';
       const artist = song.artist || '';
-      const key = `${normalize(title)}|${normalize(artist)}`;
-      const dates = Array.isArray(song.dateTimes)
-        ? song.dateTimes.map(record => record && record.date).filter(Boolean)
-        : [];
+      const key = `${String(title).trim().toLowerCase()}|${String(artist).trim().toLowerCase()}|${String(song.limit || '').trim().toLowerCase()}`;
       const statSong = statsRecords.find(item =>
-        `${normalize(item.title || '')}|${normalize(item.artist || '')}` === key
+        `${String(item.title || '').trim().toLowerCase()}|${String(item.artist || '').trim().toLowerCase()}|${String(item.limit || '').trim().toLowerCase()}` === key
       );
-      const statDates = statSong && Array.isArray(statSong.dateTimes)
-        ? statSong.dateTimes.map(record => record && record.date).filter(Boolean)
-        : [];
+      // 원본 페이지와 동일하게 fansongstats.registeredSongs의 dateTimes를 사용한다.
+      const dateRecords = statSong && Array.isArray(statSong.dateTimes)
+        ? statSong.dateTimes
+        : (Array.isArray(song.dateTimes) ? song.dateTimes : []);
+      const dates = dateRecords.map(record => record && record.date).filter(Boolean);
       return {
         title, artist, genre: song.genre || '',
         limit: song.limit || '', etc: song.etc || '',
-        count: dates.length || statDates.length,
-        dates: [...new Set([...dates, ...statDates])]
+        count: dates.length,
+        dates: [...new Set(dates)]
       };
     }
 
@@ -785,14 +784,18 @@
       } catch (error) {
         console.error('노래책 API 연결 실패:', error);
         showToast('노래책 데이터를 불러오지 못했습니다.');
-        // API 실패 시 HTML에 포함된 임시 예시 목록은 그대로 남겨둔다.
-        attachRowInteractions();
-        sortSongs('가수순');
+        rowsContainer.innerHTML = '';
+        updateSummary([]);
+        countLabel.textContent = '(0곡)';
+        emptyNote.hidden = false;
+        emptyNote.textContent = '노래목록을 불러오지 못했습니다. 잠시 후 다시 시도해주세요.';
+        showToast('노래책 데이터를 불러오지 못했습니다.');
       }
     }
 
     function renderSongs(songs) {
       rowsContainer.innerHTML = '';
+      emptyNote.textContent = '검색 결과가 없습니다.';
       songs.forEach(song => {
         const row = document.createElement('div');
         row.className = 'song-row';
@@ -826,33 +829,6 @@
       });
       attachRowInteractions();
       sortSongs('가수순');
-    }
-
-    async function loadSongbook() {
-      try {
-        const [songResponse, statsResponse] = await Promise.all([
-          fetch(`${API_BASE}?type=songlist&t=${Date.now()}`, {cache: 'no-store'}),
-          fetch(`${API_BASE}?type=fansongstats&t=${Date.now()}`, {cache: 'no-store'}).catch(() => null)
-        ]);
-        if (!songResponse.ok) throw new Error(`songlist HTTP ${songResponse.status}`);
-        const songPayload = await songResponse.json();
-        const rawSongs = extractArray(songPayload, ['songs', 'data', 'items']);
-        if (!rawSongs.length && (!songPayload || !Array.isArray(songPayload.songs))) {
-          throw new Error('songlist 응답에서 songs 배열을 찾지 못했습니다.');
-        }
-
-        songData = rawSongs.map(readSongFields).filter(song => song.title);
-        if (statsResponse && statsResponse.ok) {
-          const statsPayload = await statsResponse.json();
-          statsData = extractArray(statsPayload, ['records', 'stats', 'songs', 'data', 'logs', 'items']);
-          mergeDatesFromStats(songData, statsData);
-        }
-
-        renderSongs(songData);
-      } catch (error) {
-        attachRowInteractions();
-        sortSongs('가수순');
-      }
     }
 
     searchInput.addEventListener('input', applyFilters);
