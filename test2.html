@@ -197,7 +197,7 @@
     .song-row {
       min-height: 72px;
       display: grid;
-      grid-template-columns: 25px 46px minmax(130px, 1fr) minmax(90px, 150px) 75px;
+      grid-template-columns: 25px minmax(130px, 1fr) minmax(90px, 150px) 75px;
       align-items: center;
       gap: 12px;
       padding: 9px 7px;
@@ -307,6 +307,52 @@
       font-size: 13px;
     }
 
+
+    .summary-heading {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 9px;
+      font-size: 25px;
+      letter-spacing: -.6px;
+    }
+    .summary-dot { color: #aeb4c1; font-weight: 400; }
+    .page-description { min-height: 14px; }
+    .song-cover { display: none !important; }
+    .song-row { cursor: pointer; }
+    .song-title { cursor: copy; }
+    .song-title:hover { color: var(--blue); text-decoration: underline; text-underline-offset: 3px; }
+    .date-filter {
+      height: 34px;
+      padding: 0 9px;
+      border: 1px solid #e2e5ed;
+      border-radius: 7px;
+      color: #596174;
+      background: #fff;
+      font-size: 12px;
+    }
+    .date-filter-help { margin: 9px 0 0; color: #9298a6; font-size: 11px; }
+    .song-dates {
+      display: none;
+      padding: 13px 16px 15px 48px;
+      border-bottom: 1px solid var(--line);
+      background: #fafbff;
+    }
+    .song-dates.open { display: block; }
+    .song-dates-title { margin-bottom: 9px; color: #737b8c; font-size: 12px; font-weight: 650; }
+    .song-date-list { display: flex; flex-wrap: wrap; gap: 7px; }
+    .song-date-item {
+      padding: 6px 10px;
+      border: 1px solid #e4e8f2;
+      border-radius: 7px;
+      color: #5d6a91;
+      background: #fff;
+      font-size: 12px;
+    }
+    .song-date-item:hover { border-color: #c4d0ff; background: var(--blue-soft); }
+    .song-row[hidden], .song-dates[hidden] { display: none !important; }
+    .api-error { color: #c17a62 !important; }
+
     @media (max-width: 700px) {
       .app { display: block; padding-bottom: 68px; }
       .sidebar {
@@ -352,11 +398,11 @@
       .sort-select { max-width: 115px; font-size: 11px; }
       .song-row {
         min-height: 67px;
-        grid-template-columns: 19px 40px minmax(0, 1fr) auto;
+        grid-template-columns: 19px minmax(0, 1fr) auto;
         gap: 8px;
         padding: 8px 1px;
       }
-      .song-cover { width: 40px; height: 40px; font-size: 17px; }
+      .song-cover { display: none !important; }
       .song-title { font-size: 13px; }
       .song-artist { font-size: 11px; }
       .genre { grid-column: 4; grid-row: 1; padding: 4px 7px; font-size: 10px; }
@@ -386,9 +432,6 @@
       <button class="nav-item" data-page="변경 기록">
         <span class="nav-icon">◷</span><span class="nav-label">변경 기록</span>
       </button>
-      <button class="nav-item" data-page="설정">
-        <span class="nav-icon">⚙</span><span class="nav-label">설정</span>
-      </button>
     </aside>
 
     <main class="main">
@@ -397,8 +440,8 @@
       <header class="page-heading">
         <button class="add-main" id="addButton" aria-label="노래 추가" title="노래 추가">+</button>
         <div>
-          <h1 id="pageTitle">노래책</h1>
-          <p class="page-description">바다비와 함께 듣는 노래들</p>
+          <h1 id="pageTitle" class="summary-heading"><span id="filteredSongCount">노래 0곡</span><span class="summary-dot">·</span><span id="filteredArtistCount">가수 0명</span></h1>
+          <p class="page-description" id="apiStatus">노래책 데이터를 불러오는 중...</p>
         </div>
       </header>
 
@@ -424,12 +467,12 @@
             </div>
           </div>
           <div class="filter-group">
-            <div class="filter-group-title"><span>상세 필터</span><span>⌄</span></div>
-            <div class="filter-options">
-              <button class="filter-chip" data-extra="기타">기타</button>
-              <button class="filter-chip" data-extra="추천곡">추천곡</button>
-              <button class="filter-chip" data-extra="미등록곡">미등록곡</button>
+            <div class="filter-group-title"><span>날짜 선택</span><span>⌄</span></div>
+            <div class="filter-options date-filter-options">
+              <input type="date" id="dateFilter" class="date-filter">
+              <button class="filter-chip" id="clearDateFilter">날짜 초기화</button>
             </div>
+            <p class="date-filter-help">선택한 날짜에 부른 노래만 표시합니다.</p>
           </div>
           <div class="filter-group">
             <div class="filter-group-title"><span>정렬</span><span>⌄</span></div>
@@ -456,33 +499,28 @@
           </div>
         </div>
         <div id="songRows">
-          <div class="song-row" data-title="밤바다" data-artist="바다비" data-genre="KPOP" data-count="12">
+          <div class="song-row" data-title="밤바다" data-artist="바다비" data-genre="KPOP" data-count="12" data-dates="2026-12-01,2026-11-28,2026-11-20">
             <input class="song-check" type="checkbox" aria-label="밤바다 선택">
-            <div class="song-cover">♫</div>
             <div class="song-info"><div class="song-title">밤바다</div><div class="song-artist">바다비</div></div>
             <span class="genre">KPOP</span><span class="play-count">12회</span>
           </div>
-          <div class="song-row" data-title="홀씨" data-artist="아이유" data-genre="KPOP" data-count="8">
+          <div class="song-row" data-title="홀씨" data-artist="아이유" data-genre="KPOP" data-count="8" data-dates="2026-12-02,2026-11-25">
             <input class="song-check" type="checkbox" aria-label="홀씨 선택">
-            <div class="song-cover">♫</div>
             <div class="song-info"><div class="song-title">홀씨</div><div class="song-artist">아이유</div></div>
             <span class="genre">KPOP</span><span class="play-count">8회</span>
           </div>
-          <div class="song-row" data-title="Everything" data-artist="검정치마" data-genre="POP" data-count="5">
+          <div class="song-row" data-title="Everything" data-artist="검정치마" data-genre="POP" data-count="5" data-dates="2026-11-30,2026-11-21">
             <input class="song-check" type="checkbox" aria-label="Everything 선택">
-            <div class="song-cover">♫</div>
             <div class="song-info"><div class="song-title">Everything</div><div class="song-artist">검정치마</div></div>
             <span class="genre">POP</span><span class="play-count">5회</span>
           </div>
-          <div class="song-row" data-title="Finale." data-artist="바다비" data-genre="JPOP" data-count="3">
+          <div class="song-row" data-title="Finale." data-artist="바다비" data-genre="JPOP" data-count="3" data-dates="2026-12-02">
             <input class="song-check" type="checkbox" aria-label="Finale. 선택">
-            <div class="song-cover">♫</div>
             <div class="song-info"><div class="song-title">Finale.</div><div class="song-artist">바다비</div></div>
             <span class="genre">JPOP</span><span class="play-count">3회</span>
           </div>
-          <div class="song-row" data-title="혼잣말" data-artist="바다비" data-genre="POP" data-count="2">
+          <div class="song-row" data-title="혼잣말" data-artist="바다비" data-genre="POP" data-count="2" data-dates="2026-11-29">
             <input class="song-check" type="checkbox" aria-label="혼잣말 선택">
-            <div class="song-cover">♫</div>
             <div class="song-info"><div class="song-title">혼잣말</div><div class="song-artist">바다비</div></div>
             <span class="genre">POP</span><span class="play-count">2회</span>
           </div>
@@ -493,44 +531,267 @@
   </div>
 
   <script>
+    const API_BASE = 'https://badabi-api.dalkkumli054.workers.dev/';
     const searchInput = document.getElementById('songSearch');
     const rowsContainer = document.getElementById('songRows');
     const countLabel = document.getElementById('songCount');
     const emptyNote = document.getElementById('emptyNote');
     const filterButton = document.getElementById('filterButton');
     const filterPanel = document.getElementById('filterPanel');
+    const dateFilter = document.getElementById('dateFilter');
+    const apiStatus = document.getElementById('apiStatus');
+
     let selectedGenre = '';
-    let selectedExtra = '';
+    let currentSort = '가수순';
+    let songData = [];
+    let statsData = [];
 
     function normalize(value) {
-      return (value || '').toLowerCase().replace(/\s+/g, '').replace(/[^\p{L}\p{N}]/gu, '');
+      return String(value || '').toLocaleLowerCase('ko')
+        .replace(/\s+/g, '').replace(/[^\p{L}\p{N}]/gu, '');
+    }
+
+    // 숫자 → 한글 → 영문 → 특수문자 순서로 가수명을 정렬한다.
+    function artistSortKey(value) {
+      const first = Array.from(String(value || '').trim())[0] || '';
+      if (/[0-9]/.test(first)) return 0;
+      if (/[가-힣ㄱ-ㅎㅏ-ㅣ]/.test(first)) return 1;
+      if (/[a-zA-Z]/.test(first)) return 2;
+      return 3;
+    }
+    const koCollator = new Intl.Collator('ko', {numeric: true, sensitivity: 'base'});
+    function compareArtists(a, b) {
+      const aArtist = a.dataset.artist || '';
+      const bArtist = b.dataset.artist || '';
+      const category = artistSortKey(aArtist) - artistSortKey(bArtist);
+      return category || koCollator.compare(aArtist, bArtist) ||
+        koCollator.compare(a.dataset.title || '', b.dataset.title || '');
+    }
+
+    function getRowDates(row) {
+      return (row.dataset.dates || '').split(',').map(v => v.trim()).filter(Boolean);
+    }
+
+    function updateSummary(visibleRows) {
+      const artists = new Set(visibleRows.map(row => (row.dataset.artist || '').trim()).filter(Boolean));
+      document.getElementById('filteredSongCount').textContent = `노래 ${visibleRows.length}곡`;
+      document.getElementById('filteredArtistCount').textContent = `가수 ${artists.size}명`;
+      countLabel.textContent = `(${visibleRows.length}곡)`;
     }
 
     function applyFilters() {
       const query = normalize(searchInput.value);
+      const chosenDate = dateFilter.value;
       const rows = [...rowsContainer.querySelectorAll('.song-row')];
-      let visible = 0;
+      const visibleRows = [];
 
       rows.forEach(row => {
         const matchesText = normalize(row.dataset.title).includes(query) ||
                             normalize(row.dataset.artist).includes(query);
         const matchesGenre = !selectedGenre || row.dataset.genre === selectedGenre;
-        const show = matchesText && matchesGenre;
+        const matchesDate = !chosenDate || getRowDates(row).includes(chosenDate);
+        const show = matchesText && matchesGenre && matchesDate;
         row.hidden = !show;
-        if (show) visible++;
+        const detail = row.nextElementSibling;
+        if (detail && detail.classList.contains('song-dates')) detail.hidden = !show;
+        if (show) visibleRows.push(row);
       });
 
-      countLabel.textContent = `(${visible}곡)`;
-      emptyNote.hidden = visible !== 0;
+      updateSummary(visibleRows);
+      emptyNote.hidden = visibleRows.length !== 0;
+    }
+
+    function makeDateDetail(row) {
+      const detail = document.createElement('div');
+      detail.className = 'song-dates';
+      const dates = getRowDates(row).sort((a, b) => b.localeCompare(a));
+      detail.innerHTML = '<div class="song-dates-title">부른 날짜</div>';
+      const list = document.createElement('div');
+      list.className = 'song-date-list';
+      if (!dates.length) {
+        const none = document.createElement('span');
+        none.className = 'date-filter-help';
+        none.textContent = '연결된 날짜 기록이 없습니다.';
+        list.appendChild(none);
+      } else {
+        dates.forEach(date => {
+          const button = document.createElement('button');
+          button.className = 'song-date-item';
+          button.type = 'button';
+          button.textContent = date.replaceAll('-', '.');
+          button.addEventListener('click', event => {
+            event.stopPropagation();
+            dateFilter.value = date;
+            filterPanel.classList.remove('open');
+            applyFilters();
+          });
+          list.appendChild(button);
+        });
+      }
+      detail.appendChild(list);
+      return detail;
+    }
+
+    function attachRowInteractions() {
+      [...rowsContainer.querySelectorAll('.song-row')].forEach(row => {
+        if (row.dataset.interactive === '1') return;
+        row.dataset.interactive = '1';
+        const detail = makeDateDetail(row);
+        row.after(detail);
+
+        row.addEventListener('click', event => {
+          if (event.target.closest('input, .song-title')) return;
+          detail.classList.toggle('open');
+        });
+        row.querySelector('.song-title').addEventListener('click', async event => {
+          event.stopPropagation();
+          const text = `${row.dataset.artist} - ${row.dataset.title}`;
+          try {
+            await navigator.clipboard.writeText(text);
+            apiStatus.textContent = `복사 완료: ${text}`;
+            apiStatus.classList.remove('api-error');
+          } catch {
+            const temp = document.createElement('textarea');
+            temp.value = text;
+            document.body.appendChild(temp);
+            temp.select();
+            document.execCommand('copy');
+            temp.remove();
+            apiStatus.textContent = `복사 완료: ${text}`;
+          }
+        });
+      });
+    }
+
+    function sortSongs(mode = '가수순') {
+      currentSort = mode;
+      const rows = [...rowsContainer.querySelectorAll('.song-row')];
+      if (mode === '가수순' || mode === '기본순') rows.sort(compareArtists);
+      else if (mode === '부른 횟수순') rows.sort((a, b) => Number(b.dataset.count || 0) - Number(a.dataset.count || 0));
+      else if (mode === '최근 추가순') rows.reverse();
+
+      rows.forEach(row => {
+        const detail = row.nextElementSibling;
+        rowsContainer.appendChild(row);
+        if (detail && detail.classList.contains('song-dates')) rowsContainer.appendChild(detail);
+      });
+      applyFilters();
+    }
+
+    function readSongFields(song) {
+      return {
+        title: song.title || song.name || song.song || '',
+        artist: song.artist || song.singer || '',
+        genre: song.genre || '',
+        count: Number(song.count ?? song.sungCount ?? song.playCount ?? 0),
+        dates: Array.isArray(song.dates) ? song.dates :
+               Array.isArray(song.records) ? song.records.map(x => typeof x === 'string' ? x : x.date).filter(Boolean) : []
+      };
+    }
+
+    function extractArray(payload, candidates) {
+      if (Array.isArray(payload)) return payload;
+      for (const key of candidates) if (Array.isArray(payload && payload[key])) return payload[key];
+      return [];
+    }
+
+    function mergeDatesFromStats(songs, stats) {
+      const map = new Map();
+      stats.forEach(item => {
+        const title = item.title || item.song || item.name || '';
+        const artist = item.artist || item.singer || '';
+        const date = item.date || item.broadcastDate || '';
+        if (!title || !date) return;
+        const key = `${normalize(title)}|${normalize(artist)}`;
+        if (!map.has(key)) map.set(key, new Set());
+        map.get(key).add(String(date).slice(0, 10));
+      });
+      songs.forEach(song => {
+        const key = `${normalize(song.title)}|${normalize(song.artist)}`;
+        const found = map.get(key);
+        if (found) song.dates = [...new Set([...(song.dates || []), ...found])];
+      });
+    }
+
+    function renderSongs(songs) {
+      rowsContainer.innerHTML = '';
+      songs.forEach(song => {
+        const row = document.createElement('div');
+        row.className = 'song-row';
+        row.dataset.title = song.title;
+        row.dataset.artist = song.artist;
+        row.dataset.genre = song.genre;
+        row.dataset.count = String(song.count || 0);
+        row.dataset.dates = (song.dates || []).join(',');
+        const check = document.createElement('input');
+        check.className = 'song-check';
+        check.type = 'checkbox';
+        check.setAttribute('aria-label', `${song.title} 선택`);
+        const info = document.createElement('div');
+        info.className = 'song-info';
+        const title = document.createElement('div');
+        title.className = 'song-title';
+        title.textContent = song.title;
+        title.title = '클릭하면 가수명 - 노래제목 복사';
+        const artist = document.createElement('div');
+        artist.className = 'song-artist';
+        artist.textContent = song.artist;
+        info.append(title, artist);
+        const genre = document.createElement('span');
+        genre.className = 'genre';
+        genre.textContent = song.genre || '미분류';
+        const count = document.createElement('span');
+        count.className = 'play-count';
+        count.textContent = `${song.count || 0}회`;
+        row.append(check, info, genre, count);
+        rowsContainer.appendChild(row);
+      });
+      attachRowInteractions();
+      sortSongs('가수순');
+    }
+
+    async function loadSongbook() {
+      try {
+        const [songResponse, statsResponse] = await Promise.all([
+          fetch(`${API_BASE}?type=songlist&t=${Date.now()}`, {cache: 'no-store'}),
+          fetch(`${API_BASE}?type=fansongstats&t=${Date.now()}`, {cache: 'no-store'}).catch(() => null)
+        ]);
+        if (!songResponse.ok) throw new Error(`songlist HTTP ${songResponse.status}`);
+        const songPayload = await songResponse.json();
+        const rawSongs = extractArray(songPayload, ['songs', 'data', 'items']);
+        if (!rawSongs.length && (!songPayload || !Array.isArray(songPayload.songs))) {
+          throw new Error('songlist 응답에서 songs 배열을 찾지 못했습니다.');
+        }
+
+        songData = rawSongs.map(readSongFields).filter(song => song.title);
+        if (statsResponse && statsResponse.ok) {
+          const statsPayload = await statsResponse.json();
+          statsData = extractArray(statsPayload, ['records', 'stats', 'songs', 'data', 'logs', 'items']);
+          mergeDatesFromStats(songData, statsData);
+        }
+
+        renderSongs(songData);
+        apiStatus.textContent = '기존 노래책 데이터 연결 완료 · 조회 전용';
+        apiStatus.classList.remove('api-error');
+      } catch (error) {
+        apiStatus.textContent = `API 연결 실패: ${error.message} · 아래는 예시 데이터입니다.`;
+        apiStatus.classList.add('api-error');
+        attachRowInteractions();
+        sortSongs('가수순');
+      }
     }
 
     searchInput.addEventListener('input', applyFilters);
+    dateFilter.addEventListener('change', applyFilters);
+    document.getElementById('clearDateFilter').addEventListener('click', () => {
+      dateFilter.value = '';
+      applyFilters();
+    });
 
     filterButton.addEventListener('click', () => {
       const isOpen = filterPanel.classList.toggle('open');
       filterButton.setAttribute('aria-expanded', String(isOpen));
     });
-
     document.addEventListener('click', event => {
       if (!event.target.closest('.toolbar')) {
         filterPanel.classList.remove('open');
@@ -540,19 +801,10 @@
 
     document.querySelectorAll('[data-genre]').forEach(button => {
       button.addEventListener('click', () => {
-        const value = button.dataset.genre;
-        selectedGenre = selectedGenre === value ? '' : value;
-        document.querySelectorAll('[data-genre]').forEach(item => {
-          item.classList.toggle('selected', item.dataset.genre === selectedGenre);
-        });
+        selectedGenre = selectedGenre === button.dataset.genre ? '' : button.dataset.genre;
+        document.querySelectorAll('[data-genre]').forEach(item =>
+          item.classList.toggle('selected', item.dataset.genre === selectedGenre));
         applyFilters();
-      });
-    });
-
-    document.querySelectorAll('[data-extra]').forEach(button => {
-      button.addEventListener('click', () => {
-        button.classList.toggle('selected');
-        selectedExtra = button.classList.contains('selected') ? button.dataset.extra : '';
       });
     });
 
@@ -564,45 +816,32 @@
         sortSongs(button.dataset.sort);
       });
     });
-
-    document.getElementById('sortSelect').addEventListener('change', event => {
-      sortSongs(event.target.value);
-    });
-
-    function sortSongs(mode) {
-      const rows = [...rowsContainer.querySelectorAll('.song-row')];
-      if (mode === '가수순') rows.sort((a, b) => a.dataset.artist.localeCompare(b.dataset.artist, 'ko'));
-      else if (mode === '부른 횟수순') rows.sort((a, b) => Number(b.dataset.count) - Number(a.dataset.count));
-      else if (mode === '최근 추가순') rows.reverse();
-      else rows.sort((a, b) => {
-        const original = ['밤바다', '홀씨', 'Everything', 'Finale.', '혼잣말'];
-        return original.indexOf(a.dataset.title) - original.indexOf(b.dataset.title);
-      });
-      rows.forEach(row => rowsContainer.appendChild(row));
-      applyFilters();
-    }
+    document.getElementById('sortSelect').addEventListener('change', event => sortSongs(event.target.value));
 
     document.querySelectorAll('.nav-item').forEach(button => {
       button.addEventListener('click', () => {
         document.querySelectorAll('.nav-item').forEach(item => item.classList.remove('active'));
         button.classList.add('active');
         const page = button.dataset.page;
-        document.getElementById('pageTitle').textContent = page;
-        document.getElementById('breadcrumbPage').textContent =
-          page === '노래책' ? '전체 노래' : page;
+        // 이 임시 시안에서는 메뉴 이동 구조만 표시하고, 노래책 요약 헤더는 유지한다.
+        document.getElementById('breadcrumbPage').textContent = page === '노래책' ? '전체 노래' : page;
       });
     });
 
     document.getElementById('addButton').addEventListener('click', () => {
-      alert('노래 추가 기능이 들어갈 위치입니다. 현재는 레이아웃 시안입니다.');
+      alert('노래 추가는 기존 관리자 기능과 연결해야 합니다. 현재 시안은 조회 전용입니다.');
     });
-
     document.getElementById('filterSearch').addEventListener('input', event => {
       const query = normalize(event.target.value);
       document.querySelectorAll('.filter-chip').forEach(chip => {
         chip.hidden = query && !normalize(chip.textContent).includes(query);
       });
     });
+
+    // 정적 예시 데이터도 실제 데이터와 동일한 정렬 및 날짜 펼침 동작을 사용한다.
+    attachRowInteractions();
+    sortSongs('가수순');
+    loadSongbook();
   </script>
 </body>
 </html>
