@@ -536,7 +536,7 @@
     .song-detail-label{display:block;max-width:190px;overflow:hidden;text-overflow:ellipsis;padding:4px 6px;border:0;border-radius:5px;background:transparent;color:#8991a2;font-size:10px;font-weight:650;white-space:nowrap}
     .song-detail-label:hover{background:#f1f4fb;color:#526fe0}
     .song-row .genre{padding:4px 7px;font-size:10px}
-    .song-row-edit{display:none;align-items:center;justify-content:center;gap:4px;margin:0;padding:6px 9px;border:1px solid #d9e2f5;border-radius:7px;background:#fff;color:#526fe0;font-size:11px;font-weight:700;white-space:nowrap;cursor:pointer}
+    .song-row-edit{display:none;position:relative;z-index:2;pointer-events:auto;align-items:center;justify-content:center;gap:4px;margin:0;padding:6px 9px;border:1px solid #d9e2f5;border-radius:7px;background:#fff;color:#526fe0;font-size:11px;font-weight:700;white-space:nowrap;cursor:pointer}
     .song-row-edit:hover{background:var(--blue-soft);border-color:#bdccff}
     .unregistered-register-button{padding:4px 6px;border:1px solid #dce5f5;border-radius:5px;background:#fff;color:#64748b;font-size:10px;white-space:nowrap;cursor:pointer}
     .unregistered-register-button:hover{color:#526fe0;border-color:#bdccff;background:#f8faff}
@@ -1243,13 +1243,44 @@
     }
     function openSongEditor(type,index=-1) {
       if(!state.authenticated||state.role!=='admin'){toast('총괄관리자 로그인이 필요합니다.');return;}
-      state.editing={type,index};
-      const song=type==='unregistered'?state.stats.unregisteredSongs[index]:state.songs[index];
-      $('songModalTitle').textContent=index<0?'노래 추가':(type==='unregistered'?'미등록곡 수정':'노래 수정');
-      $('editTitle').value=song?.title||'';$('editArtist').value=song?.artist||'';$('editGenre').value=song?.genre||'';
-      $('editLimit').value=song?.limit||'';$('editEtc').value=song?.etc||'';
-      renderDateRecordInputs(datesFor(song||{}));
-      $('deleteSongButton').hidden=index<0; $('songError').textContent='';modal('songModal');
+      const list=type==='unregistered'?state.stats.unregisteredSongs:state.songs;
+      const song=index<0?null:list?.[index];
+      if(index>=0&&!song){toast('수정할 노래 정보를 찾을 수 없습니다. 목록을 새로고침한 뒤 다시 시도해주세요.');return;}
+      try {
+        state.editing={type,index};
+        $('songModalTitle').textContent=index<0?'노래 추가':(type==='unregistered'?'미등록곡 수정':'노래 수정');
+        $('editTitle').value=song?.title||'';
+        $('editArtist').value=song?.artist||'';
+        $('editGenre').value=song?.genre||'';
+        $('editLimit').value=song?.limit||'';
+        $('editEtc').value=song?.etc||'';
+        renderDateRecordInputs(song?datesFor(song):[]);
+        $('deleteSongButton').hidden=index<0;
+        $('songError').textContent='';
+        modal('songModal',true);
+        $('editTitle').focus({preventScroll:true});
+      } catch(error) {
+        console.error('노래 수정 화면 열기 실패:',error);
+        toast('노래 수정 화면을 여는 중 오류가 발생했습니다.');
+      }
+    }
+    function normalizeSongDateTimes(records=[]) {
+      if(!Array.isArray(records))return [];
+      return records.map(record=>{
+        if(typeof record==='string')return {date:record.trim(),time:''};
+        if(!record||typeof record!=='object')return null;
+        const date=String(record.date??record.value??'').trim();
+        const time=String(record.time??'').trim();
+        return date?{date,time}:null;
+      }).filter(Boolean);
+    }
+    function parseDateLines(value) {
+      const lines=String(value??'').split(/\r?\n/).map(line=>line.trim()).filter(Boolean);
+      return lines.map((line,index)=>{
+        const date=normalizeManualDate(line,true);
+        if(!date)throw new Error(`${index+1}번째 날짜를 YYYY-MM-DD 또는 YYYY-MM-DD(회차) 형식으로 입력해주세요.`);
+        return {date,time:''};
+      });
     }
     function normalizeManualDate(value,allowEpisodeSuffix=true) {
       const m=String(value||'').trim().replace(/[./]/g,'-').match(/^(\d{4})-(\d{1,2})-(\d{1,2})(?:\((\d+)\))?$/);
@@ -1617,6 +1648,15 @@ function exportAdminXlsx(){
       if(added){try{await saveAll();applyFilters();renderUnregistered();renderStats();}catch(e){alert(e.message||'일괄 입력 저장에 실패했습니다.');return;}}
       const message=[`추가: ${added}건`,`중복 제외: ${duplicates}건`,`찾지 못했거나 형식이 잘못된 항목: ${failed.length}건`,...(failed.length?['',...failed.slice(0,20)]:[])].join('\n');alert(message);
     }
+    [rowsContainer,$('unregisteredList')].forEach(host=>host.addEventListener('click',e=>{
+      const button=e.target.closest('.song-row-edit');
+      if(!button||!host.contains(button))return;
+      e.preventDefault();
+      e.stopPropagation();
+      const row=button.closest('.song-row');
+      if(!row)return;
+      openSongEditor(row.dataset.type||'registered',Number(row.dataset.index));
+    }));
     $('adminMenuNavButton').addEventListener('click',()=>{if(!state.authenticated||state.role!=='admin')return;modal('adminMenuModal');});
     $('adminMenuClose').addEventListener('click',()=>modal('adminMenuModal',false));
     $('adminMenuAddSong').addEventListener('click',()=>{modal('adminMenuModal',false);openSongEditor('registered',-1);});
