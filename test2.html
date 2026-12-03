@@ -1197,21 +1197,89 @@
       try{await saveAll();modal('songModal',false);populateMonths();renderGenreFilters();applyFilters();renderStats();renderUnregistered();toast('삭제 내용을 저장했습니다.');}
       catch(e){toast(e.message||'삭제 저장 실패');}
     }
+    function logDateLabel(date) {
+      const m=String(date||'').match(/^(\d{4})-(\d{2})-(\d{2})$/);
+      return m?`${m[1]}년 ${m[2]}월 ${m[3]}일`:String(date||'날짜 미상');
+    }
+    function songbookLogMessages(day) {
+      const messages=[];
+      const records=Number(day.recordAdded)||0;
+      const registered=Number(day.recordAddedRegistered)||0;
+      const unregistered=Number(day.recordAddedUnregistered)||0;
+      const added=Number(day.songAdded)||0, deleted=Number(day.songDeleted)||0;
+      const addedNames=Array.isArray(day.songAddedNames)?day.songAddedNames:[];
+      const deletedNames=Array.isArray(day.songDeletedNames)?day.songDeletedNames:[];
+      const updates=Array.isArray(day.songUpdated)?day.songUpdated:[];
+      const movedIn=Array.isArray(day.movedToRegistered)?day.movedToRegistered:[];
+      const movedOut=Array.isArray(day.movedToUnregistered)?day.movedToUnregistered:[];
+      const jsonSaved=Array.isArray(day.jsonSaved)?day.jsonSaved:[];
+      const jsonReplaced=Array.isArray(day.jsonReplaced)?day.jsonReplaced:[];
+      const search=day.searchData&&typeof day.searchData==='object'?day.searchData:{};
+      const vodAdded=Array.isArray(day.vodAdded)?day.vodAdded:[];
+      const vodDeleted=Array.isArray(day.vodDeleted)?day.vodDeleted:[];
+      const vodChanged=Array.isArray(day.vodChanged)?day.vodChanged:[];
+      if(records) messages.push(day.recordAddedRegistered!==undefined||day.recordAddedUnregistered!==undefined?`노래기록 ${records}개 추가 (등록곡 ${registered}개 · 미등록곡 ${unregistered}개)`:`노래기록 ${records}개 추가`);
+      if(added)messages.push(`노래책에 노래 ${added}개 추가${addedNames.length?` (${addedNames.join(', ')})`:''}`);
+      if(deleted)messages.push(`노래책에서 노래 ${deleted}개 삭제${deletedNames.length?` (${deletedNames.join(', ')})`:''}`);
+      if(movedIn.length)messages.push(`미등록곡에서 노래책으로 ${movedIn.length}개 이동 (${movedIn.join(', ')})`);
+      if(movedOut.length)messages.push(`노래책에서 미등록곡으로 ${movedOut.length}개 이동 (${movedOut.join(', ')})`);
+      updates.forEach(item=>{const before=item?.before||{},after=item?.after||{};const fields=Array.isArray(item?.fields)?item.fields:[];const changes=fields.map(f=>`${f.label||'항목'}: ${f.before||'없음'} → ${f.after||'없음'}`).join(', ');messages.push(`${item?.scope==='unregistered'?'미등록곡':'노래책'} 수정: ${before.title||'제목없음'} → ${after.title||'제목없음'}${changes?` (${changes})`:''}`);});
+      jsonSaved.forEach(x=>messages.push(`JSON 저장 (${x})`));jsonReplaced.forEach(x=>messages.push(`JSON 교체 (${x})`));
+      const searchAdded=Array.isArray(search.added)?search.added.length:0,searchDeleted=Array.isArray(search.deleted)?search.deleted.length:0,searchChanged=Array.isArray(search.changed)?search.changed.length:0;
+      if(searchAdded||searchDeleted||searchChanged)messages.push(`검색 데이터 변경 (추가 ${searchAdded} · 삭제 ${searchDeleted} · 수정 ${searchChanged})`);
+      vodAdded.forEach(x=>messages.push(`VOD 날짜 추가 (${x})`));vodDeleted.forEach(x=>messages.push(`VOD 날짜 삭제 (${x})`));vodChanged.forEach(x=>messages.push(`VOD 날짜 변경 (${x})`));
+      if(day.backup===true&&!jsonSaved.length)messages.push('JSON 백업 저장');
+      return messages;
+    }
+    function songstatsLogMessages(day) {
+      const messages=[];
+      const added=Array.isArray(day.unregisteredAdded)?day.unregisteredAdded:[];
+      const deleted=Array.isArray(day.unregisteredDeleted)?day.unregisteredDeleted:[];
+      const updated=Array.isArray(day.unregisteredUpdated)?day.unregisteredUpdated:[];
+      const movedOut=Array.isArray(day.movedToUnregistered)?day.movedToUnregistered:[];
+      const movedIn=Array.isArray(day.movedToRegistered)?day.movedToRegistered:[];
+      const recordsAdded=Number(day.recordsAdded)||0,recordsDeleted=Number(day.recordsDeleted)||0;
+      if(added.length)messages.push(`미등록곡 ${added.length}개 추가 (${added.join(', ')})`);
+      if(deleted.length)messages.push(`미등록곡 ${deleted.length}개 삭제 (${deleted.join(', ')})`);
+      if(updated.length)messages.push(`미등록곡 ${updated.length}곡 정보 수정 (${updated.join(', ')})`);
+      if(recordsAdded)messages.push(`미등록곡 노래기록 ${recordsAdded}개 추가`);
+      if(recordsDeleted)messages.push(`미등록곡 노래기록 ${recordsDeleted}개 삭제`);
+      if(movedOut.length)messages.push(`등록곡에서 미등록곡으로 ${movedOut.length}곡 이동 (${movedOut.join(', ')})`);
+      if(movedIn.length)messages.push(`미등록곡에서 등록곡으로 ${movedIn.length}곡 이동 (${movedIn.join(', ')})`);
+      return messages;
+    }
+    function renderLogDays(host,days,messageBuilder,label) {
+      host.replaceChildren();
+      const visible=(Array.isArray(days)?days:[]).map(day=>({day,messages:messageBuilder(day)})).filter(x=>x.messages.length).sort((a,b)=>String(b.day.date||'').localeCompare(String(a.day.date||'')));
+      if(!visible.length){host.textContent='저장된 변경 기록이 없습니다.';return;}
+      visible.forEach(({day,messages})=>{
+        const card=document.createElement('div');card.className='feature-list-item';card.style.display='block';
+        const heading=document.createElement('strong');heading.textContent=logDateLabel(day.date);card.append(heading);
+        const list=document.createElement('ul');list.style.margin='8px 0 0';list.style.paddingLeft='19px';
+        messages.forEach(message=>{const li=document.createElement('li');li.textContent=message;li.style.margin='4px 0';list.append(li);});
+        card.append(list);host.append(card);
+      });
+      const count=document.createElement('small');count.textContent=`총 ${visible.length}일의 기록`;count.style.display='block';count.style.marginTop='8px';count.style.color='var(--muted)';host.append(count);
+    }
     async function loadLogs() {
-      for(const [type,id] of [['songbooklog','songbookLogs'],['songstatslog','songstatsLogs']]) {
-        const host=$(id);host.textContent='불러오는 중...';
-        try {
-          const data=await loadJSON(API[type]);const days=Array.isArray(data.days)?data.days:[];
-          host.innerHTML='';
-          if(!days.length){host.textContent='변경 기록이 없습니다.';continue;}
-          days.slice().sort((a,b)=>String(b.date).localeCompare(String(a.date))).forEach(day=>{
-            const el=document.createElement('div');el.className='feature-list-item';
-            const left=document.createElement('div');const title=document.createElement('strong');title.textContent=day.date||'날짜 미상';
-            const details=document.createElement('small');
-            details.textContent=type==='songbooklog'?`추가 ${day.songAdded||0}곡 · 삭제 ${day.songDeleted||0}곡 · 변경 ${(day.songUpdated||[]).length}건`:`기록 추가 ${day.recordsAdded||0}건 · 삭제 ${day.recordsDeleted||0}건`;
-            left.append(title,details);el.append(left);host.append(el);
-          });
-        } catch(e){host.textContent='변경 기록을 불러오지 못했습니다.';}
+      const bookHost=$('songbookLogs'),statsHost=$('songstatsLogs');
+      bookHost.textContent='노래책 변경 기록을 불러오는 중...';statsHost.textContent='미등록곡 변경 기록을 불러오는 중...';
+      try {
+        const [bookResponse,statsResponse]=await Promise.all([
+          fetch(`${API.songbooklog}${Date.now()}`,{method:'GET',credentials:'omit',cache:'no-store'}),
+          fetch(`${API.songstatslog}${Date.now()}`,{method:'GET',credentials:'omit',cache:'no-store'})
+        ]);
+        if(!bookResponse.ok)throw new Error(`노래책 변경 기록 조회 실패 (HTTP ${bookResponse.status})`);
+        if(!statsResponse.ok)throw new Error(`미등록곡 변경 기록 조회 실패 (HTTP ${statsResponse.status})`);
+        const [bookData,statsData]=await Promise.all([bookResponse.json(),statsResponse.json()]);
+        if(!bookData||!Array.isArray(bookData.days))throw new Error('노래책 변경 기록 응답에 days 배열이 없습니다.');
+        if(!statsData||!Array.isArray(statsData.days))throw new Error('미등록곡 변경 기록 응답에 days 배열이 없습니다.');
+        renderLogDays(bookHost,bookData.days,songbookLogMessages,'노래책');
+        renderLogDays(statsHost,statsData.days,songstatsLogMessages,'미등록곡');
+      } catch(e) {
+        console.error('변경 기록 조회 실패:',e);
+        bookHost.textContent=e.message||'노래책 변경 기록을 불러오지 못했습니다.';
+        statsHost.textContent=e.message||'미등록곡 변경 기록을 불러오지 못했습니다.';
       }
     }
     function openVodManager() {
