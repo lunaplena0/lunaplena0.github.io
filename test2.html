@@ -197,9 +197,9 @@
     .song-row {
       min-height: 72px;
       display: grid;
-      grid-template-columns: minmax(0, 1fr) minmax(90px, 150px) 75px;
+      grid-template-columns: minmax(0, 1fr) auto auto;
       align-items: center;
-      gap: 12px;
+      gap: 14px;
       padding: 9px 7px;
       border-bottom: 1px solid #eff0f4;
       transition: background .15s;
@@ -490,12 +490,20 @@
     .admin-menu-option small{margin-top:3px;color:var(--muted);font-size:11px}
     .admin-menu-nav-item{order:0}
     .song-row{position:relative}
-    .song-row-edit{display:none;align-items:center;gap:4px;margin-left:8px;padding:5px 8px;border:1px solid #d9e2f5;border-radius:7px;background:#fff;color:#526fe0;font-size:11px;font-weight:700;white-space:nowrap;cursor:pointer}
+    .song-row .song-info{display:block;min-width:0}
+    .song-row .song-info-main{min-width:0}
+    .song-row-meta{display:flex;flex-direction:column;align-items:flex-end;justify-content:center;gap:5px;min-width:112px}
+    .song-row-count{color:#737988;font-size:12px;font-weight:700;line-height:1.2;white-space:nowrap}
+    .song-row-meta-bottom{display:flex;align-items:center;justify-content:flex-end;gap:6px;min-height:24px}
+    .song-detail-label{padding:4px 6px;border:0;border-radius:5px;background:transparent;color:#8991a2;font-size:10px;font-weight:650;white-space:nowrap;cursor:pointer}
+    .song-detail-label:hover{background:#f1f4fb;color:#526fe0}
+    .song-row .genre{padding:4px 7px;font-size:10px}
+    .song-row-edit{display:none;align-items:center;justify-content:center;gap:4px;margin:0;padding:6px 9px;border:1px solid #d9e2f5;border-radius:7px;background:#fff;color:#526fe0;font-size:11px;font-weight:700;white-space:nowrap;cursor:pointer}
     .song-row-edit:hover{background:var(--blue-soft);border-color:#bdccff}
+    .unregistered-register-button{padding:4px 6px;border:1px solid #dce5f5;border-radius:5px;background:#fff;color:#64748b;font-size:10px;white-space:nowrap;cursor:pointer}
+    .unregistered-register-button:hover{color:#526fe0;border-color:#bdccff;background:#f8faff}
     body.admin-mode .song-row-edit{display:inline-flex}
-    .song-row .song-info{display:flex;align-items:center;justify-content:space-between;gap:8px}
-    .song-row .song-info-main{min-width:0;flex:1}
-    @media(max-width:760px){.song-row-edit{padding:5px 6px;font-size:10px}.admin-menu-option{padding:11px}}
+    @media(max-width:760px){.song-row{grid-template-columns:minmax(0,1fr) auto auto;gap:7px;padding:9px 4px}.song-row-meta{min-width:86px;gap:4px}.song-row-count{font-size:11px}.song-row-meta-bottom{gap:3px}.song-detail-label{font-size:9px;padding:4px 3px}.song-row .genre{font-size:9px;padding:4px 5px}.song-row-edit{padding:5px 6px;font-size:10px}.admin-menu-option{padding:11px}}
     .notice-modal-heading{display:flex;align-items:center;justify-content:space-between;gap:10px}
     .notice-modal-heading h2{margin:0}
     .notice-admin-label{margin-bottom:14px;color:var(--blue);font-size:11px;font-weight:700}
@@ -706,11 +714,19 @@
         <button type="button" class="admin-menu-option" id="adminMenuAddSong"><span>＋</span><span><strong>노래 추가</strong><small>노래책에 새로운 곡을 등록합니다.</small></span></button>
         <button type="button" class="admin-menu-option" id="adminMenuVod"><span>▶</span><span><strong>VOD 관리</strong><small>날짜별 VOD 주소를 등록하거나 수정합니다.</small></span></button>
         <button type="button" class="admin-menu-option" id="adminMenuLogs"><span>◷</span><span><strong>변경 기록</strong><small>노래책과 미등록곡의 변경 내역을 확인합니다.</small></span></button>
+        <button type="button" class="admin-menu-option" id="adminMenuBackup"><span>↓</span><span><strong>JSON 백업</strong><small>노래책 · VOD 기록 · 검색 발음 데이터를 파일로 저장합니다.</small></span></button>
+        <button type="button" class="admin-menu-option" id="adminMenuRestore"><span>↑</span><span><strong>JSON 복원</strong><small>백업한 songlist · fansongstats · 검색 발음 파일을 적용합니다.</small></span></button>
+        <button type="button" class="admin-menu-option" id="adminMenuCsv"><span>▦</span><span><strong>엑셀로 받기</strong><small>기존 노래책과 같은 songlist.xlsx 형식으로 저장합니다.</small></span></button>
+        <button type="button" class="admin-menu-option" id="adminMenuArtist"><span>가</span><span><strong>가수명 일괄 수정</strong><small>등록곡과 미등록곡의 가수명을 함께 변경합니다.</small></span></button>
+        <button type="button" class="admin-menu-option" id="adminMenuSearchData"><span>⌕</span><span><strong>검색 데이터 관리</strong><small>검색 발음 사전을 확인하고 JSON으로 수정합니다.</small></span></button>
+        <button type="button" class="admin-menu-option" id="adminMenuBulk"><span>≡</span><span><strong>노래 한번에 입력</strong><small>기존 곡에 방송 날짜와 부른 기록을 여러 건 추가합니다.</small></span></button>
+        <button type="button" class="admin-menu-option" id="adminMenuCheck"><span>✓</span><span><strong>노래 데이터 검사</strong><small>중복 곡과 필수 정보 누락 여부를 확인합니다.</small></span></button>
         <button type="button" class="admin-menu-option" id="adminMenuLogout"><span>↪</span><span><strong>로그아웃</strong><small>관리자 세션을 종료합니다.</small></span></button>
       </div>
     </div>
   </div>
 
+  <input id="adminJsonImportInput" type="file" accept=".json,application/json" hidden>
   <div class="modal-backdrop" id="authModal" aria-hidden="true">
     <div class="feature-modal">
       <h2 id="authTitle">관리자 로그인</h2>
@@ -826,14 +842,19 @@
       });
       const artist=document.createElement('div'); artist.className='song-artist'; artist.textContent=song.artist||'가수 미상';
       infoMain.append(title,artist); info.append(infoMain);
-      if(state.authenticated&&state.role==='admin'){
-        const edit=document.createElement('button');edit.type='button';edit.className='song-row-edit';edit.textContent='✎ 수정';
-        edit.addEventListener('click',e=>{e.stopPropagation();openSongEditor(type,index);});
-        info.append(edit);
-      }
+
+      const meta=document.createElement('div');meta.className='song-row-meta';
+      const count=document.createElement('span');count.className='song-row-count';count.textContent=`${countFor(song)}회`;
+      const metaBottom=document.createElement('div');metaBottom.className='song-row-meta-bottom';
+      const detail=document.createElement('button');detail.type='button';detail.className='song-detail-label';detail.textContent='상세정보';
+      detail.setAttribute('aria-label',`${song.title||'노래'} 상세정보 펼치기`);
+      detail.addEventListener('click',e=>{e.stopPropagation();const next=row.nextElementSibling;if(next?.classList.contains('song-dates'))next.classList.toggle('open');});
       const genre=document.createElement('span'); genre.className='genre'; genre.textContent=song.genre||'미분류';
-      const count=document.createElement('span'); count.className='play-count'; count.textContent=`${countFor(song)}회`;
-      row.append(info,genre,count);
+      metaBottom.append(detail,genre);meta.append(count,metaBottom);
+
+      const edit=document.createElement('button');edit.type='button';edit.className='song-row-edit';edit.textContent='✎ 수정';
+      edit.addEventListener('click',e=>{e.stopPropagation();openSongEditor(type,index);});
+      row.append(info,meta,edit);
       row.addEventListener('click', e=>{
         if(e.target.closest('.song-title,button,a')) return;
         const next=row.nextElementSibling;
@@ -925,15 +946,12 @@
       list.forEach(song=>{
         const idx=source.findIndex(x=>identity(x)===identity(song));
         const row=makeSongRow(song,'unregistered',idx);
-        const actions=document.createElement('div');actions.className='unregistered-row-actions';
         if(state.authenticated&&state.role==='admin'){
-          const edit=document.createElement('button');edit.type='button';edit.className='small-button';edit.textContent='수정';
-          edit.addEventListener('click',e=>{e.stopPropagation();openSongEditor('unregistered',idx);});
-          const register=document.createElement('button');register.type='button';register.className='small-button';register.textContent='노래책에 등록';
+          const register=document.createElement('button');register.type='button';register.className='small-button unregistered-register-button';register.textContent='등록';
+          register.title='노래책에 등록';
           register.addEventListener('click',e=>{e.stopPropagation();promoteUnregistered(idx);});
-          actions.append(edit,register);
+          row.querySelector('.song-row-meta-bottom')?.append(register);
         }
-        if(actions.childElementCount)row.append(actions);
         fragment.append(row,makeDateDetail(song));
       });
       host.append(fragment);
@@ -1357,11 +1375,165 @@
     $('sortSelect').addEventListener('change',e=>{state.sort=e.target.value;$('unregisteredSortSelect').value=state.sort;document.querySelectorAll('[data-sort]').forEach(x=>x.classList.toggle('selected',x.dataset.sort===state.sort));applyFilters();renderUnregistered();});
     $('unregisteredSortSelect').addEventListener('change',e=>{state.sort=e.target.value;$('sortSelect').value=state.sort;document.querySelectorAll('[data-sort]').forEach(x=>x.classList.toggle('selected',x.dataset.sort===state.sort));applyFilters();renderUnregistered();});
     document.querySelectorAll('.nav-item[data-page]').forEach(b=>b.addEventListener('click',()=>setPage(b.dataset.page)));
+    function downloadAdminJson(name,data){
+      const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json;charset=utf-8'});
+      const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=name;a.click();URL.revokeObjectURL(url);
+    }
+    function exportAdminBackup(){
+      if(!state.authenticated||state.role!=='admin')return;
+      const songlist={notice:state.notice||'',recommendationPopupEnabled:!!state.recommendationPopupEnabled,songs:state.songs.map(song=>{const item={...song};delete item.dateTimes;return item;})};
+      downloadAdminJson('songlist.json',songlist);downloadAdminJson('fansongstats.json',state.stats);downloadAdminJson('songPronunciation.json',state.pronunciationSource||state.pronunciation||{});
+      toast('JSON 백업 파일 3개를 저장했습니다.');
+    }
+    async function importAdminJsonFile(file){
+      if(!file||!state.authenticated||state.role!=='admin')return;
+      let data;try{data=JSON.parse(await file.text());}catch(e){alert('JSON 파일을 읽을 수 없거나 형식이 올바르지 않습니다.');return;}
+      const name=file.name.toLowerCase();let type='';
+      if(name.includes('songpronunciation'))type='songPronunciation';
+      else if(name.includes('fansongstats'))type='fansongstats';
+      else if(name.includes('songlist'))type='songlist';
+      else {type=prompt('어떤 데이터 파일인가요?\n1 = songlist\n2 = fansongstats\n3 = songPronunciation','1');type=type==='1'?'songlist':type==='2'?'fansongstats':type==='3'?'songPronunciation':'';}
+      if(!type){alert('파일 종류를 확인하지 못했습니다. 파일명을 songlist.json, fansongstats.json 또는 songPronunciation.json으로 지정해주세요.');return;}
+      if(type==='songlist'&&(!data||!Array.isArray(data.songs))){alert('songlist JSON에는 songs 배열이 있어야 합니다.');return;}
+      if(type==='fansongstats'&&(!data||!Array.isArray(data.registeredSongs)||!Array.isArray(data.unregisteredSongs)||!Array.isArray(data.vodSources))){alert('fansongstats JSON 구조가 올바르지 않습니다.');return;}
+      if(type==='songPronunciation'&&(!data||typeof data!=='object'||Array.isArray(data)||Object.values(data).some(v=>typeof v!=='string'))){alert('검색 발음 JSON 구조가 올바르지 않습니다.');return;}
+      if(!confirm(`${file.name} 파일의 내용으로 ${type} 데이터를 교체할까요?`))return;
+      try{
+        await saveFile(type,data);
+        if(type==='songlist')applySongPayloads(data,state.stats,state.pronunciation);
+        else if(type==='fansongstats')applySongPayloads({notice:state.notice,recommendationPopupEnabled:state.recommendationPopupEnabled,songs:state.songs},data,state.pronunciation);
+        else {state.pronunciationSource={...data};state.pronunciation={...data};}
+        toast(`${type} 데이터를 복원했습니다.`);
+      }catch(e){alert(e.message||'JSON 복원에 실패했습니다.');}
+    }
+function exportAdminXlsx(){
+            if(!state.authenticated||state.role!=='admin')return;
+            const songlistJson={notice:state.notice||"",recommendationPopupEnabled:!!state.recommendationPopupEnabled,songs:state.songs.map(song=>{const item={...song};delete item.dateTimes;return item;})};
+            const xmlEscape=value=>String(value??"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&apos;");
+            const cell=(ref,value,style="")=>`<c r="${ref}"${style?` s="${style}"`:""} t="inlineStr"><is><t xml:space="preserve">${xmlEscape(value)}</t></is></c>`;
+            const rows=[];
+            rows.push(`<row r="1">${cell("A1",songlistJson.notice,"1")}</row>`);
+            rows.push(`<row r="2">${cell("A2",songlistJson.recommendationPopupEnabled,"2")}</row>`);
+            rows.push(`<row r="3">${cell("A3","title","3")}${cell("B3","artist","3")}${cell("C3","genre","3")}${cell("D3","limit","3")}${cell("E3","etc","3")}</row>`);
+            songlistJson.songs.forEach((song,index)=>{
+                const r=index+4;
+                rows.push(`<row r="${r}">${cell(`A${r}`,song.title)}${cell(`B${r}`,song.artist)}${cell(`C${r}`,song.genre)}${cell(`D${r}`,song.limit)}${cell(`E${r}`,song.etc)}</row>`);
+            });
+            const sheet=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><dimension ref="A1:E${Math.max(3,songlistJson.songs.length+3)}"/><sheetViews><sheetView workbookViewId="0"/></sheetViews><sheetFormatPr defaultRowHeight="20"/><cols><col min="1" max="1" width="28" customWidth="1"/><col min="2" max="2" width="22" customWidth="1"/><col min="3" max="3" width="16" customWidth="1"/><col min="4" max="4" width="16" customWidth="1"/><col min="5" max="5" width="32" customWidth="1"/></cols><sheetData>${rows.join("")}</sheetData><mergeCells count="1"><mergeCell ref="A1:E1"/></mergeCells><autoFilter ref="A3:E${Math.max(3,songlistJson.songs.length+3)}"/></worksheet>`;
+            const styles=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="2"><font><sz val="11"/><name val="맑은 고딕"/></font><font><b/><sz val="11"/><name val="맑은 고딕"/></font></fonts><fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="EAF6FF"/><bgColor indexed="64"/></patternFill></fill></fills><borders count="2"><border/><border><left style="thin"/><right style="thin"/><top style="thin"/><bottom style="thin"/></border></borders><cellStyleXfs count="1"><xf/></cellStyleXfs><cellXfs count="4"><xf/><xf fontId="1" fillId="2" borderId="1" applyFont="1" applyFill="1" applyBorder="1"/><xf fontId="1" borderId="1" applyFont="1" applyBorder="1"/><xf fontId="1" fillId="2" borderId="1" applyFont="1" applyFill="1" applyBorder="1"/></cellXfs></styleSheet>`;
+            const workbook=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="songlist" sheetId="1" r:id="rId1"/></sheets></workbook>`;
+            const contentTypes=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>`;
+            const rootRels=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>`;
+            const workbookRels=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`;
+            const files=[
+                ["[Content_Types].xml",contentTypes],
+                ["_rels/.rels",rootRels],
+                ["xl/workbook.xml",workbook],
+                ["xl/_rels/workbook.xml.rels",workbookRels],
+                ["xl/worksheets/sheet1.xml",sheet],
+                ["xl/styles.xml",styles]
+            ];
+            const crcTable=(()=>{const table=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=(c&1)?(0xEDB88320^(c>>>1)):(c>>>1);table[n]=c>>>0}return table})();
+            const crc32=bytes=>{let c=0xFFFFFFFF;for(const b of bytes)c=crcTable[(c^b)&255]^(c>>>8);return (c^0xFFFFFFFF)>>>0};
+            const u16=n=>new Uint8Array([n&255,(n>>>8)&255]);
+            const u32=n=>new Uint8Array([n&255,(n>>>8)&255,(n>>>16)&255,(n>>>24)&255]);
+            const concatBytes=parts=>{let total=parts.reduce((n,p)=>n+p.length,0),out=new Uint8Array(total),pos=0;parts.forEach(p=>{out.set(p,pos);pos+=p.length});return out};
+            const encoder=new TextEncoder();
+            const zipParts=[];const central=[];let offset=0;
+            files.forEach(([name,content])=>{
+                const nameBytes=encoder.encode(name),data=encoder.encode(content),crc=crc32(data);
+                const local=concatBytes([new Uint8Array([0x50,0x4b,0x03,0x04]),u16(20),u16(0),u16(0),u16(0),u16(0),u32(crc),u32(data.length),u32(data.length),u16(nameBytes.length),u16(0),nameBytes,data]);
+                zipParts.push(local);
+                const centralEntry=concatBytes([new Uint8Array([0x50,0x4b,0x01,0x02]),u16(20),u16(20),u16(0),u16(0),u16(0),u16(0),u32(crc),u32(data.length),u32(data.length),u16(nameBytes.length),u16(0),u16(0),u16(0),u16(0),u32(0),u32(offset),nameBytes]);
+                central.push(centralEntry);offset+=local.length;
+            });
+            const centralData=concatBytes(central),end=concatBytes([new Uint8Array([0x50,0x4b,0x05,0x06]),u16(0),u16(0),u16(files.length),u16(files.length),u32(centralData.length),u32(offset),u16(0)]);
+            const xlsx=concatBytes([...zipParts,centralData,end]);
+            const blob=new Blob([xlsx],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"});
+            const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='songlist.xlsx';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+            toast("songlist.xlsx 엑셀 파일을 다운로드했습니다.");
+        }
+    function exportAdminCsv(){
+      if(!state.authenticated||state.role!=='admin')return;
+      const rows=[['노래제목','가수명','장르','횟수','한정/구분','기타'],...state.songs.map(song=>[song.title||'',song.artist||'',song.genre||'',countFor(song),song.limit||'',song.etc||''])];
+      const csv='\ufeff'+rows.map(row=>row.map(value=>'"'+String(value??'').replace(/"/g,'""')+'"').join(',')).join('\r\n');
+      const blob=new Blob([csv],{type:'text/csv;charset=utf-8'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='노래목록.csv';a.click();URL.revokeObjectURL(url);toast('노래 목록 CSV를 저장했습니다.');
+    }
+    async function renameAdminArtist(){
+      if(!state.authenticated||state.role!=='admin')return;
+      const oldName=prompt('변경할 기존 가수명을 입력해주세요.');if(oldName===null||!oldName.trim())return;
+      const newName=prompt(`“${oldName.trim()}”을(를) 어떤 가수명으로 변경할까요?`);if(newName===null||!newName.trim())return;
+      const from=oldName.trim(),to=newName.trim();let changed=0;
+      [state.songs,state.stats.registeredSongs,state.stats.unregisteredSongs].forEach(list=>list.forEach(song=>{if(String(song.artist||'').trim()===from){song.artist=to;changed++;}}));
+      if(!changed){toast('일치하는 가수명을 찾지 못했습니다.');return;}
+      try{await saveAll();applyFilters();renderUnregistered();renderStats();toast(`${changed}개 항목의 가수명을 변경했습니다.`);}catch(e){toast(e.message||'가수명 변경 저장에 실패했습니다.');}
+    }
+    function inspectAdminSongData(){
+      if(!state.authenticated||state.role!=='admin')return;
+      const songKeys=new Set(state.songs.map(identity));
+      const registeredKeys=new Set(state.stats.registeredSongs.map(identity));
+      const missingStats=state.songs.filter(song=>!registeredKeys.has(identity(song)));
+      const missingSongs=state.stats.registeredSongs.filter(song=>!songKeys.has(identity(song)));
+      const duplicateUnregistered=state.stats.unregisteredSongs.filter(song=>registeredKeys.has(identity(song)));
+      const seen=new Set(),duplicateSongRows=[];
+      state.songs.forEach(song=>{const key=identity(song);if(seen.has(key))duplicateSongRows.push(song);else seen.add(key);});
+      const missingFields=state.songs.filter(song=>!String(song.title||'').trim()||!String(song.artist||'').trim());
+      const groups=[
+        ['노래책에는 있지만 통계 등록곡에 없는 곡',missingStats],
+        ['통계 등록곡에는 있지만 노래책에 없는 곡',missingSongs],
+        ['등록곡과 미등록곡에 중복된 곡',duplicateUnregistered],
+        ['노래책 내부 중복',duplicateSongRows],
+        ['제목 또는 가수 정보 누락',missingFields]
+      ];
+      const lines=[`노래책 ${state.songs.length}곡 · 통계 등록 ${state.stats.registeredSongs.length}곡 · 미등록 ${state.stats.unregisteredSongs.length}곡`];
+      groups.forEach(([label,list])=>{lines.push('',`${label} (${list.length})`);list.slice(0,20).forEach(song=>lines.push(`- ${song.artist||'가수 미상'} - ${song.title||'제목 없음'}`));if(!list.length)lines.push('- 없음');});
+      alert(lines.join('\n'));
+    }
+    async function editAdminSearchData(){
+      if(!state.authenticated||state.role!=='admin')return;
+      const current=JSON.stringify(state.pronunciationSource||state.pronunciation||{},null,2);
+      const raw=prompt('검색 발음 데이터를 JSON 객체 형식으로 수정할 수 있습니다.\n예: {"Everything":"에브리띵"}',current);
+      if(raw===null)return;
+      let parsed;try{parsed=JSON.parse(raw);}catch(e){alert('JSON 형식이 올바르지 않습니다.');return;}
+      if(!parsed||typeof parsed!=='object'||Array.isArray(parsed)||Object.values(parsed).some(v=>typeof v!=='string')){alert('검색 데이터는 문자열 값으로 이루어진 JSON 객체여야 합니다.');return;}
+      try{await saveFile('songPronunciation',parsed);state.pronunciationSource={...parsed};state.pronunciation={...parsed};toast('검색 발음 데이터를 저장했습니다.');}
+      catch(e){alert(e.message||'검색 데이터 저장에 실패했습니다.');}
+    }
+    async function bulkAddAdminSongDates(){
+      if(!state.authenticated||state.role!=='admin')return;
+      const dateRaw=prompt('방송 날짜를 입력해주세요. (YYYY-MM-DD)');if(dateRaw===null)return;
+      let date;try{date=parseDateLines(dateRaw)[0]?.date;}catch(e){alert(e.message);return;}
+      if(!date){alert('방송 날짜를 입력해주세요.');return;}
+      const raw=prompt('한 줄에 한 곡씩 입력해주세요.\n형식: 노래제목 - 가수명\n기타연주는 🎸 표시를 앞에 붙여주세요.\n시간을 기록하려면 앞에 00:00 형식으로 입력할 수 있습니다.');if(raw===null||!raw.trim())return;
+      const norm=v=>String(v||'').trim().toLocaleLowerCase();let added=0,duplicates=0,failed=[];const seen=new Set();
+      raw.split(/\r?\n/).map(v=>v.trim()).filter(Boolean).forEach(line=>{
+        const m=line.match(/^(?:(\d{1,2}:\d{2}(?::\d{2})?)\s+)?(.*)$/);const time=m?.[1]||'';const body=m?.[2]||line;const guitar=body.includes('🎸');const clean=body.replace(/[🎵🎸]/g,'').trim();const parts=clean.match(/^(.*?)\s*-\s*(.*?)$/);
+        if(!parts){failed.push(line);return;}const title=parts[1].trim(),artist=parts[2].trim();if(!title||!artist){failed.push(line);return;}
+        const key=`${norm(title)}|${norm(artist)}|${date}|${time}|${guitar}`;if(seen.has(key)){duplicates++;return;}seen.add(key);
+        const matches=song=>norm(song.title)===norm(title)&&norm(song.artist)===norm(artist)&&String(song.limit||'').toLocaleLowerCase().includes('기타')===guitar;
+        let song=state.stats.registeredSongs.find(matches),target='registered';if(!song){song=state.stats.unregisteredSongs.find(matches);target='unregistered';}
+        if(!song){failed.push(line);return;}
+        const dates=datesFor(song).slice();if(dates.some(d=>dateString(d)===date&&String(d.time||'')===time)){duplicates++;return;}
+        dates.push({date,time});song.dateTimes=dates;
+        if(target==='registered'){const visible=state.songs.find(matches);if(visible)visible.dateTimes=dates;}
+        added++;
+      });
+      if(added){try{await saveAll();applyFilters();renderUnregistered();renderStats();}catch(e){alert(e.message||'일괄 입력 저장에 실패했습니다.');return;}}
+      const message=[`추가: ${added}건`,`중복 제외: ${duplicates}건`,`찾지 못했거나 형식이 잘못된 항목: ${failed.length}건`,...(failed.length?['',...failed.slice(0,20)]:[])].join('\n');alert(message);
+    }
     $('adminMenuNavButton').addEventListener('click',()=>{if(!state.authenticated||state.role!=='admin')return;modal('adminMenuModal');});
     $('adminMenuClose').addEventListener('click',()=>modal('adminMenuModal',false));
     $('adminMenuAddSong').addEventListener('click',()=>{modal('adminMenuModal',false);openSongEditor('registered',-1);});
     $('adminMenuVod').addEventListener('click',()=>{modal('adminMenuModal',false);modal('vodModal');renderVodManageList();});
     $('adminMenuLogs').addEventListener('click',()=>{modal('adminMenuModal',false);setPage('변경 기록');});
+    $('adminMenuBackup').addEventListener('click',()=>exportAdminBackup());
+    $('adminMenuRestore').addEventListener('click',()=>$('adminJsonImportInput').click());
+    $('adminJsonImportInput').addEventListener('change',e=>{const file=e.target.files?.[0];if(file)importAdminJsonFile(file);e.target.value='';});
+    $('adminMenuCsv').addEventListener('click',()=>exportAdminXlsx());
+    $('adminMenuArtist').addEventListener('click',()=>renameAdminArtist());
+    $('adminMenuCheck').addEventListener('click',()=>inspectAdminSongData());
+    $('adminMenuSearchData').addEventListener('click',()=>editAdminSearchData());
+    $('adminMenuBulk').addEventListener('click',()=>bulkAddAdminSongDates());
     $('adminMenuLogout').addEventListener('click',()=>{modal('adminMenuModal',false);logout();});
     $('noticeNavButton').addEventListener('click',openNoticeModal);
     $('noticeCloseButton').addEventListener('click',()=>modal('noticeModal',false));
