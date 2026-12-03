@@ -492,7 +492,36 @@
       .admin-state { display:none; }
     }
 
-  </style>
+  
+/* 기존 노래책 통계 대시보드 구성 - 새 디자인의 카드 스타일 안에서 적용 */
+.stats-chart-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;align-items:stretch}
+.stats-chart-card{min-width:0;}
+.stats-chart-card h3{margin:0 0 5px;font-size:15px}
+.stats-chart-sub{margin:0 0 14px;color:#8793a4;font-size:11px;line-height:1.5}
+.stats-chart-wide{grid-column:1/-1}
+.stats-bars{display:flex;flex-direction:column;gap:10px}
+.stats-bar-row{display:grid;grid-template-columns:minmax(65px,100px) minmax(40px,1fr) 42px;gap:8px;align-items:center}
+.stats-bar-label{font-size:11px;color:#536174;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.stats-bar-track{height:9px;border-radius:99px;background:#edf2f7;overflow:hidden}
+.stats-bar-fill{height:100%;min-width:2px;border-radius:99px;background:linear-gradient(90deg,#8bc9e8,#5daed8)}
+.stats-bar-value{font-size:11px;font-weight:700;text-align:right;color:#536174;font-variant-numeric:tabular-nums}
+.stats-donut-wrap{display:flex;align-items:center;gap:12px;min-width:0}
+.stats-donut{width:118px;height:118px;flex:0 0 118px;position:relative}
+.stats-donut svg{width:100%;height:100%;display:block}
+.stats-donut-center{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;pointer-events:none}
+.stats-donut-center strong{font-size:20px;color:#334155}.stats-donut-center span{font-size:10px;color:#94a3b8}
+.stats-legend{display:flex;flex-direction:column;gap:6px;min-width:0;flex:1}
+.stats-legend-row{display:grid;grid-template-columns:8px minmax(0,1fr) auto;gap:6px;align-items:center;font-size:10px}
+.stats-legend-dot{width:8px;height:8px;border-radius:50%}.stats-legend-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#536174}.stats-legend-value{color:#7b8797;white-space:nowrap;font-variant-numeric:tabular-nums}
+.stats-top-song-list{display:flex;flex-direction:column;gap:8px}
+.stats-top-song{display:flex;align-items:center;gap:9px;padding:8px 9px;border-radius:10px;background:#f7fafc;min-width:0}
+.stats-rank{width:22px;height:22px;display:grid;place-items:center;border-radius:7px;background:#e5f3fb;color:#2788b9;font-size:11px;font-weight:800;flex:0 0 auto}
+.stats-top-song-main{min-width:0;flex:1}.stats-top-song-title{font-size:11px;font-weight:700;color:#39485a;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.stats-top-song-artist{font-size:10px;color:#8b97a6;margin-top:2px}
+.stats-top-song-count{font-size:11px;font-weight:800;color:#2788b9;white-space:nowrap}.stats-empty{padding:14px 8px;text-align:center;color:#9aa5b3;font-size:11px}
+.song-date-list{display:flex;flex-wrap:wrap;gap:7px}.song-date-link{display:inline-flex;align-items:center;padding:6px 10px;border:1px solid #cde5f2;border-radius:8px;background:#f2f9fd;color:#287fa8;font:inherit;font-size:11px;font-weight:700;text-decoration:none;cursor:pointer;white-space:nowrap}.song-date-link:hover{background:#e4f3fb;border-color:#91cce7}.song-date-no-vod{color:#8793a4;background:#f7f9fb;border-color:#e2e8f0}
+@media(max-width:760px){.stats-chart-grid{grid-template-columns:minmax(0,1fr);gap:10px}.stats-chart-wide{grid-column:auto}.stats-donut-wrap{gap:8px}.stats-donut{width:104px;height:104px;flex-basis:104px}.stats-bar-row{grid-template-columns:minmax(58px,84px) minmax(30px,1fr) 38px}.song-date-link{font-size:10.5px;padding:6px 8px}}
+
+</style>
 </head>
 <body>
   <div class="app">
@@ -584,10 +613,13 @@
       </section>
 
       <section class="view-panel" id="statsView">
-        <div class="feature-card"><h3>노래책 통계</h3><div class="feature-list" id="statsOverview"></div></div>
-        <div class="feature-card"><h3>장르별 노래 수</h3><div class="feature-list" id="genreStats"></div></div>
-        <div class="feature-card"><h3>최근 부른 노래</h3><div class="feature-list" id="recentStats"></div></div>
-        <div class="feature-card"><h3>VOD 기록</h3><div class="feature-list" id="vodStats"></div></div>
+        <div class="stats-chart-grid">
+          <div class="feature-card stats-chart-card"><h3>노래 · 부른 횟수 비율</h3><p class="stats-chart-sub">등록된 곡의 전체 기록 횟수 기준입니다.</p><div id="statsOverview"></div></div>
+          <div class="feature-card stats-chart-card"><h3>노래 · 장르 비율</h3><p class="stats-chart-sub">노래책 등록곡만 집계합니다.</p><div id="genreStats"></div></div>
+          <div class="feature-card stats-chart-card stats-chart-wide"><h3>가장 많이 부른 가수 TOP 5</h3><p class="stats-chart-sub">등록곡과 미등록곡의 전체 기록 기준입니다.</p><div id="artistStats"></div></div>
+          <div class="feature-card stats-chart-card"><h3>최근 30일 · 노래책 등록곡 최다</h3><p class="stats-chart-sub">최다 횟수가 같으면 모두 표시합니다.</p><div id="recentStats"></div></div>
+          <div class="feature-card stats-chart-card"><h3>최근 30일 · 노래책 미등록곡 최다</h3><p class="stats-chart-sub">최다 횟수가 같으면 모두 표시합니다.</p><div id="unregisteredRecentStats"></div></div>
+        </div>
       </section>
       <section class="view-panel" id="unregisteredView">
         <div class="list-top"><div class="list-count">미등록 노래 <span id="unregisteredCount">(0곡)</span></div></div>
@@ -729,18 +761,32 @@
     }
     function makeDateDetail(song) {
       const detail=document.createElement('div'); detail.className='song-dates';
-      const heading=document.createElement('div'); heading.className='song-dates-title'; heading.textContent='부른 날짜 및 VOD'; detail.append(heading);
+      const heading=document.createElement('div'); heading.className='song-dates-title'; heading.textContent='부른 날짜'; detail.append(heading);
       const list=document.createElement('div'); list.className='song-date-list';
-      const dates=datesFor(song).sort(dateSort);
+      const dates=datesFor(song).slice().sort(dateSort);
       if(!dates.length) { const empty=document.createElement('span'); empty.className='date-filter-help'; empty.textContent='연결된 날짜 기록이 없습니다.'; list.append(empty); }
       dates.forEach(record=>{
-        const d=dateString(record), btn=document.createElement('button'); btn.className='song-date-link'; btn.textContent=`${d}${record.time?' '+record.time:''}`;
-        btn.addEventListener('click',e=>{e.stopPropagation();monthFilter.value=d.slice(0,7);filterPanel.classList.remove('open');applyFilters();});
-        list.append(btn);
-        const vod=state.stats.vodSources.find(v=>String(v.date||'').startsWith(d));
-        if(vod?.url){const a=document.createElement('a');a.className='song-date-vod';a.href=vod.url;a.target='_blank';a.rel='noopener noreferrer';a.textContent='VOD 보기';list.append(a);}
+        const rawDate=dateString(record).replace(/\(\d+\)$/,'');
+        const m=rawDate.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
+        const label=m?`${m[1]} - ${String(m[2]).padStart(2,'0')} - ${String(m[3]).padStart(2,'0')}`:rawDate;
+        const exact=state.stats.vodSources.find(v=>String(v.date||'')===String(record.date||''));
+        const vod=exact||state.stats.vodSources.find(v=>String(v.date||'').replace(/\(\d+\)$/,'')===rawDate);
+        if(vod?.url){
+          const a=document.createElement('a'); a.className='song-date-link'; a.href=vodSeekUrl(vod.url,record.time); a.target='_blank'; a.rel='noopener noreferrer'; a.textContent=label;
+          a.title='해당 날짜의 부른 위치에서 VOD 열기'; a.addEventListener('click',e=>e.stopPropagation()); list.append(a);
+        } else {
+          const btn=document.createElement('button'); btn.type='button'; btn.className='song-date-link song-date-no-vod'; btn.textContent=label;
+          btn.title='해당 날짜가 포함된 월의 노래 보기';
+          btn.addEventListener('click',e=>{e.stopPropagation();monthFilter.value=rawDate.slice(0,7);applyFilters();const row=rowsContainer.querySelector('.song-row');row?.scrollIntoView({behavior:'smooth',block:'center'});});
+          list.append(btn);
+        }
       });
       detail.append(list); return detail;
+    }
+    function vodSeekUrl(url,time) {
+      const seconds=String(time||'').trim().split(':').reduce((n,v)=>n*60+(Number(v)||0),0);
+      try { const u=new URL(url,location.href); u.searchParams.set('change_second',String(seconds)); return u.href; }
+      catch { const sep=String(url).includes('?')?'&':'?'; return `${url}${sep}change_second=${seconds}`; }
     }
     function artistKey(name) {
       const c=Array.from(String(name||'').trim())[0]||'';
@@ -807,19 +853,46 @@
       });
     }
     function renderStats() {
-      const songs=state.songs, records=state.stats.registeredSongs||[];
-      const dates=songs.flatMap(datesFor).sort(dateSort);
-      const genres={}; songs.forEach(s=>{const g=s.genre||'미분류';genres[g]=(genres[g]||0)+1;});
-      $('statsOverview').innerHTML='';
-      [[`등록 노래 수`,`${songs.length}곡`],[`등록 가수 수`,`${new Set(songs.map(s=>s.artist).filter(Boolean)).size}명`],[`부른 기록 수`,`${records.reduce((n,s)=>n+(s.dateTimes||[]).length,0)}회`],[`미등록 노래`,`${(state.stats.unregisteredSongs||[]).length}곡`],[`VOD 기록`,`${(state.stats.vodSources||[]).length}개`]].forEach(([k,v])=>{const el=document.createElement('div');el.className='feature-list-item';el.innerHTML=`<span>${k}</span><strong>${v}</strong>`;$('statsOverview').append(el);});
-      $('genreStats').innerHTML='';
-      Object.entries(genres).sort((a,b)=>b[1]-a[1]).forEach(([g,n])=>{const el=document.createElement('div');el.className='feature-list-item';el.innerHTML=`<span>${escapeHTML(g)}</span><strong>${n}곡</strong>`;$('genreStats').append(el);});
-      $('recentStats').innerHTML='';
-      songs.map(s=>({s,last:datesFor(s).sort(dateSort)[0]})).filter(x=>x.last).sort((a,b)=>dateSort(a.last,b.last)).slice(0,10).forEach(({s,last})=>{const el=document.createElement('div');el.className='feature-list-item';const left=document.createElement('span');left.textContent=`${s.artist} - ${s.title}`;const right=document.createElement('strong');right.textContent=dateString(last);el.append(left,right);$('recentStats').append(el);});
-      $('vodStats').innerHTML='';
-      (state.stats.vodSources||[]).slice().sort((a,b)=>String(b.date).localeCompare(String(a.date))).forEach(v=>{const el=document.createElement('div');el.className='feature-list-item';const d=document.createElement('strong');d.textContent=v.date||'날짜 미상';el.append(d);if(v.url){const a=document.createElement('a');a.href=v.url;a.target='_blank';a.rel='noopener noreferrer';a.textContent='VOD 열기';el.append(a);}$('vodStats').append(el);});
-      if(!$('vodStats').children.length)$('vodStats').textContent='등록된 VOD가 없습니다.';
+      const registered=state.stats.registeredSongs||[];
+      const unregistered=state.stats.unregisteredSongs||[];
+      const all=[...registered,...unregistered];
+      const countRanges=[
+        {label:'0번',min:0,max:0},{label:'1번',min:1,max:1},{label:'2번',min:2,max:2},
+        {label:'3번',min:3,max:3},{label:'4번',min:4,max:4},{label:'5번',min:5,max:5},
+        {label:'6번~9번',min:6,max:9},{label:'10번~19번',min:10,max:19},{label:'20번 이상',min:20,max:Infinity}
+      ];
+      const countItems=countRanges.map(r=>({label:r.label,value:registered.filter(song=>datesFor(song).length>=r.min&&datesFor(song).length<=r.max).length}));
+      const genres={}; registered.forEach(song=>{const g=String(song.genre||'기타/미지정').trim()||'기타/미지정';genres[g]=(genres[g]||0)+1;});
+      const genreItems=Object.entries(genres).sort((a,b)=>b[1]-a[1]).map(([label,value])=>({label,value}));
+      const artists={}; all.forEach(song=>{const a=String(song.artist||'').trim();if(a&&a!=='동요')artists[a]=(artists[a]||0)+datesFor(song).length;});
+      const artistItems=Object.entries(artists).map(([label,value])=>({label,value})).filter(x=>x.value>0).sort((a,b)=>b.value-a.value||a.label.localeCompare(b.label,'ko')).slice(0,5);
+      const now=new Date();now.setHours(23,59,59,999);const cutoff=new Date(now);cutoff.setDate(cutoff.getDate()-29);cutoff.setHours(0,0,0,0);
+      const recentTop=list=>{
+        const rows=list.map(song=>{let n=0;datesFor(song).forEach(dt=>{const d=parseStatsDate(dateString(dt).replace(/\(\d+\)$/,''));if(d&&d>=cutoff&&d<=now)n++;});return {title:song.title||'제목없음',artist:song.artist||'',value:n};}).filter(x=>x.value>0);
+        if(!rows.length)return [];const max=Math.max(...rows.map(x=>x.value));return rows.filter(x=>x.value===max).sort((a,b)=>a.title.localeCompare(b.title,'ko'));
+      };
+      $('statsOverview').innerHTML=makeStatsBars(countItems,Math.max(1,...countItems.map(x=>x.value)));
+      $('genreStats').innerHTML=makeStatsDonut(genreItems,registered.length);
+      $('artistStats').innerHTML=makeStatsBars(artistItems,Math.max(1,...artistItems.map(x=>x.value)));
+      $('recentStats').innerHTML=makeRecentSongCards(recentTop(registered));
+      $('unregisteredRecentStats').innerHTML=makeRecentSongCards(recentTop(unregistered));
     }
+    function makeStatsBars(items,max){
+      if(!items.length)return '<div class="stats-empty">표시할 데이터가 없습니다.</div>';
+      return '<div class="stats-bars">'+items.map(x=>`<div class="stats-bar-row"><div class="stats-bar-label" title="${escapeHTML(x.label)}">${escapeHTML(x.label)}</div><div class="stats-bar-track"><div class="stats-bar-fill" style="width:${Math.max(2,x.value/max*100)}%"></div></div><div class="stats-bar-value">${x.value}곡</div></div>`).join('')+'</div>';
+    }
+    function makeStatsDonut(items,total){
+      if(!items.length||!total)return '<div class="stats-empty">장르 데이터가 없습니다.</div>';
+      const colors=['#E58A93','#E9A06A','#DCC75C','#78B98A','#78A9D6','#8176B5','#A879B3','#69AAA2'],radius=66,circ=2*Math.PI*radius;let offset=0;
+      const segments=items.map((x,i)=>{const length=x.value/total*circ;const html=`<circle cx="75" cy="75" r="${radius}" fill="none" stroke="${colors[i%colors.length]}" stroke-width="28" stroke-dasharray="${length} ${circ-length}" stroke-dashoffset="${-offset}"></circle>`;offset+=length;return html;}).join('');
+      const legend=items.map((x,i)=>`<div class="stats-legend-row"><span class="stats-legend-dot" style="background:${colors[i%colors.length]}"></span><span class="stats-legend-name">${escapeHTML(x.label)}</span><span class="stats-legend-value">${x.value}곡 · ${(x.value/total*100).toFixed(1)}%</span></div>`).join('');
+      return `<div class="stats-donut-wrap"><div class="stats-donut"><svg viewBox="0 0 150 150" aria-hidden="true"><g transform="rotate(-90 75 75)">${segments}</g></svg><div class="stats-donut-center"><strong>${total}</strong><span>곡</span></div></div><div class="stats-legend">${legend}</div></div>`;
+    }
+    function makeRecentSongCards(items){
+      if(!items.length)return '<div class="stats-empty">최근 30일 기록이 없습니다.</div>';
+      return '<div class="stats-top-song-list">'+items.map((x,i)=>`<div class="stats-top-song"><div class="stats-rank">${i+1}</div><div class="stats-top-song-main"><div class="stats-top-song-title">${escapeHTML(x.title)}</div><div class="stats-top-song-artist">${escapeHTML(x.artist)}</div></div><div class="stats-top-song-count">${x.value}회</div></div>`).join('')+'</div>';
+    }
+    function parseStatsDate(value){const m=String(value||'').match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);if(!m)return null;const d=new Date(Number(m[1]),Number(m[2])-1,Number(m[3]));d.setHours(0,0,0,0);return Number.isNaN(d.getTime())?null:d;}
     function escapeHTML(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
     function setPage(page) {
       state.page=page;
