@@ -472,6 +472,18 @@
     .modal-backdrop.active { display:flex; align-items:center; justify-content:center; }
     .feature-modal { width:min(520px,100%); max-height:min(90vh,780px); overflow:auto; border-radius:13px; background:#fff; box-shadow:var(--shadow); padding:20px; }
     .feature-modal h2 { margin:0 0 16px; font-size:18px; }
+    .notice-feature-modal{width:min(620px,100%)}
+    .notice-modal-heading{display:flex;align-items:center;justify-content:space-between;gap:10px}
+    .notice-modal-heading h2{margin:0 0 14px}
+    .notice-admin-label{margin-bottom:14px;color:var(--blue);font-size:11px;font-weight:700}
+    .notice-modal-content{min-height:90px;max-height:55vh;overflow:auto;padding:14px;border:1px solid var(--line);border-radius:9px;background:#fbfcff;color:#394255;font-size:13px;line-height:1.8;white-space:pre-wrap;overflow-wrap:anywhere}
+    .notice-editor-wrap{margin-top:12px}
+    .notice-format-toolbar{display:flex;gap:6px;margin-bottom:7px}
+    .notice-editor{min-height:180px;max-height:42vh;overflow:auto;padding:12px;border:1px solid #dfe2e9;border-radius:8px;outline:none;font-size:13px;line-height:1.8;white-space:pre-wrap;overflow-wrap:anywhere}
+    .notice-editor:focus{border-color:var(--blue);box-shadow:0 0 0 2px rgba(82,111,224,.1)}
+    .notice-nav-item{margin-bottom:-2px}
+    .notice-nav-item .nav-icon{font-size:20px}
+    @media(max-width:760px){.notice-modal-content{max-height:52vh}.notice-editor{min-height:150px}}
     .feature-form { display:grid; gap:11px; }
     .feature-form label { display:grid; gap:5px; color:#626a7a; font-size:12px; }
     .feature-form input,.feature-form textarea,.feature-form select {
@@ -527,6 +539,9 @@
   <div class="app">
     <aside class="sidebar" aria-label="주 메뉴">
       <button class="brand" id="brandLogin" type="button" title="관리자 로그인" aria-label="관리자 로그인">🌊</button>
+      <button class="nav-item notice-nav-item" id="noticeNavButton" type="button" aria-label="공지 열기">
+        <span class="nav-icon">▤</span><span class="nav-label">공지</span>
+      </button>
       <button class="nav-item active" data-page="노래책">
         <span class="nav-icon">♫</span><span class="nav-label">노래책</span>
       </button>
@@ -634,6 +649,28 @@
 
   <div class="toast-message" id="toastMessage" role="status" aria-live="polite"></div>
 
+
+  <div class="modal-backdrop" id="noticeModal" aria-hidden="true">
+    <div class="feature-modal notice-feature-modal" role="dialog" aria-modal="true" aria-labelledby="noticeModalTitle">
+      <div class="notice-modal-heading"><h2 id="noticeModalTitle">공지사항</h2><span class="notice-admin-label" id="noticeAdminLabel" hidden>관리자 편집 가능</span></div>
+      <div id="noticeModalContent" class="notice-modal-content">공지사항이 없습니다.</div>
+      <div id="noticeEditorWrap" class="notice-editor-wrap" hidden>
+        <div class="notice-format-toolbar">
+          <button type="button" class="small-button" data-notice-format="bold"><b>B</b></button>
+          <button type="button" class="small-button" data-notice-format="italic"><i>I</i></button>
+          <button type="button" class="small-button" data-notice-format="underline"><u>U</u></button>
+        </div>
+        <div id="noticeEditor" class="notice-editor" contenteditable="true" role="textbox" aria-label="공지 내용 편집" aria-multiline="true"></div>
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="action-button" id="noticeCloseButton">닫기</button>
+        <button type="button" class="action-button" id="noticeEditButton" hidden>수정</button>
+        <button type="button" class="action-button" id="noticeCancelEditButton" hidden>취소</button>
+        <button type="button" class="action-button primary" id="noticeSaveButton" hidden>저장</button>
+      </div>
+      <div class="feature-error" id="noticeError"></div>
+    </div>
+  </div>
 
   <div class="modal-backdrop" id="authModal" aria-hidden="true">
     <div class="feature-modal">
@@ -989,6 +1026,69 @@
       $('unregisteredList').querySelectorAll('button').forEach(b=>b.remove());
       renderUnregistered();applyFilters();
     }
+    function normalizeNoticeText(value) {
+      return String(value ?? '').replace(/\r\n?/g,'\n').replace(/\\r\\n/g,'\n').replace(/\\n/g,'\n');
+    }
+    function sanitizeNoticeHtml(value) {
+      const doc=new DOMParser().parseFromString(`<div>${String(value??'')}</div>`,'text/html');
+      const root=doc.body.firstElementChild;if(!root)return '';
+      const allowed=new Set(['B','STRONG','I','EM','U','S','BR','P','DIV','SPAN']);
+      root.querySelectorAll('*').forEach(node=>{
+        if(!allowed.has(node.tagName)){node.replaceWith(...Array.from(node.childNodes));return;}
+        Array.from(node.attributes).forEach(attr=>{if(attr.name.toLowerCase()!=='style')node.removeAttribute(attr.name);});
+        if(node.hasAttribute('style')){
+          const safe=[];String(node.getAttribute('style')||'').split(';').forEach(rule=>{
+            const parts=rule.split(':');if(parts.length<2)return;const prop=parts[0].trim().toLowerCase(),val=parts.slice(1).join(':').trim().toLowerCase();
+            if(prop==='font-weight'&&(val==='bold'||val==='700'))safe.push('font-weight:bold');
+            if(prop==='font-style'&&val==='italic')safe.push('font-style:italic');
+            if(prop==='text-decoration'&&/^(underline|line-through)(\s+(underline|line-through))*$/.test(val))safe.push(`text-decoration:${val}`);
+          });if(safe.length)node.setAttribute('style',safe.join(';'));else node.removeAttribute('style');
+        }
+      });return root.innerHTML;
+    }
+    function plainNoticeToHtml(value){
+      return String(value??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/\n/g,'<br>');
+    }
+    function renderNoticeContent(value){
+      const host=$('noticeModalContent');if(!host)return;const raw=normalizeNoticeText(value);
+      if(!raw.trim()){host.textContent='공지사항이 없습니다.';return;}
+      const hasFormatting=/<(?:b|strong|i|em|u|s|strike|span|p|div)(?:\s|>)/i.test(raw);
+      host.innerHTML=hasFormatting?sanitizeNoticeHtml(raw).replace(/\n/g,'<br>'):plainNoticeToHtml(raw);
+    }
+    function openNoticeModal(){
+      renderNoticeContent(state.notice);$('noticeError').textContent='';$('noticeEditorWrap').hidden=true;
+      $('noticeModalContent').hidden=false;$('noticeEditButton').hidden=!(state.authenticated&&state.role==='admin');
+      $('noticeCancelEditButton').hidden=true;$('noticeSaveButton').hidden=true;
+      $('noticeAdminLabel').hidden=!(state.authenticated&&state.role==='admin');modal('noticeModal');
+    }
+    function startNoticeEdit(){
+      if(!state.authenticated||state.role!=='admin'){toast('총괄관리자 로그인이 필요합니다.');return;}
+      const editor=$('noticeEditor'),raw=normalizeNoticeText(state.notice||'');
+      editor.innerHTML=/<(?:b|strong|i|em|u|s|strike|span|p|div)(?:\s|>)/i.test(raw)?sanitizeNoticeHtml(raw).replace(/\n/g,'<br>'):plainNoticeToHtml(raw);
+      $('noticeModalContent').hidden=true;$('noticeEditorWrap').hidden=false;
+      $('noticeEditButton').hidden=true;$('noticeCancelEditButton').hidden=false;$('noticeSaveButton').hidden=false;
+      $('noticeError').textContent='';editor.focus();
+    }
+    function cancelNoticeEdit(){
+      $('noticeEditorWrap').hidden=true;$('noticeModalContent').hidden=false;
+      $('noticeEditButton').hidden=!(state.authenticated&&state.role==='admin');
+      $('noticeCancelEditButton').hidden=true;$('noticeSaveButton').hidden=true;$('noticeError').textContent='';
+      renderNoticeContent(state.notice);
+    }
+    async function saveNoticeEdit(){
+      if(!state.authenticated||state.role!=='admin')return;
+      const editor=$('noticeEditor');const previous=state.notice;
+      state.notice=sanitizeNoticeHtml(editor.innerHTML).replace(/<div><br><\/div>/g,'\n').replace(/<div>/g,'').replace(/<\/div>/g,'\n').replace(/<br\s*\/?\s*>/gi,'\n').replace(/\n{3,}/g,'\n\n').trim();
+      $('noticeSaveButton').disabled=true;$('noticeError').textContent='저장 중...';
+      try{
+        await saveFile('songlist',{notice:state.notice,recommendationPopupEnabled:!!state.recommendationPopupEnabled,songs:state.songs.map(song=>{const x={...song};delete x.dateTimes;return x;})});
+        try{const cached=JSON.parse(localStorage.getItem(DATA_CACHE_KEY)||'{}');cached.songlist={...(cached.songlist||{}),notice:state.notice,recommendationPopupEnabled:!!state.recommendationPopupEnabled,songs:state.songs.map(song=>{const x={...song};delete x.dateTimes;return x;})};localStorage.setItem(DATA_CACHE_KEY,JSON.stringify(cached));}catch(e){console.warn('공지 캐시 갱신 실패',e);}
+        renderNoticeContent(state.notice);$('noticeEditorWrap').hidden=true;$('noticeModalContent').hidden=false;
+        $('noticeEditButton').hidden=false;$('noticeCancelEditButton').hidden=true;$('noticeSaveButton').hidden=true;$('noticeError').textContent='';toast('공지를 저장했습니다.');
+      }catch(e){state.notice=previous;$('noticeError').textContent=e.message||'공지 저장에 실패했습니다.';}
+      finally{$('noticeSaveButton').disabled=false;}
+    }
+
     function renderTurnstile() {
       if(!window.turnstile||!$('turnstileWidget'))return;
       try {if(state.turnstileId!==null)window.turnstile.remove(state.turnstileId);state.turnstileId=window.turnstile.render($('turnstileWidget'),{sitekey:TURNSTILE_SITE_KEY,callback:t=>state.turnstileToken=t,'expired-callback':()=>state.turnstileToken=''});}
@@ -1144,7 +1244,14 @@
     document.querySelectorAll('[data-sort]').forEach(b=>b.addEventListener('click',()=>{state.sort=b.dataset.sort;document.querySelectorAll('[data-sort]').forEach(x=>x.classList.toggle('selected',x===b));$('sortSelect').value=state.sort;$('unregisteredSortSelect').value=state.sort;applyFilters();renderUnregistered();}));
     $('sortSelect').addEventListener('change',e=>{state.sort=e.target.value;$('unregisteredSortSelect').value=state.sort;document.querySelectorAll('[data-sort]').forEach(x=>x.classList.toggle('selected',x.dataset.sort===state.sort));applyFilters();renderUnregistered();});
     $('unregisteredSortSelect').addEventListener('change',e=>{state.sort=e.target.value;$('sortSelect').value=state.sort;document.querySelectorAll('[data-sort]').forEach(x=>x.classList.toggle('selected',x.dataset.sort===state.sort));applyFilters();renderUnregistered();});
-    document.querySelectorAll('.nav-item').forEach(b=>b.addEventListener('click',()=>setPage(b.dataset.page)));
+    document.querySelectorAll('.nav-item[data-page]').forEach(b=>b.addEventListener('click',()=>setPage(b.dataset.page)));
+    $('noticeNavButton').addEventListener('click',openNoticeModal);
+    $('noticeCloseButton').addEventListener('click',()=>modal('noticeModal',false));
+    $('noticeEditButton').addEventListener('click',startNoticeEdit);
+    $('noticeCancelEditButton').addEventListener('click',cancelNoticeEdit);
+    $('noticeSaveButton').addEventListener('click',saveNoticeEdit);
+    document.querySelectorAll('[data-notice-format]').forEach(b=>b.addEventListener('click',()=>{ $('noticeEditor').focus();document.execCommand(b.dataset.noticeFormat,false,null); }));
+    $('noticeModal').addEventListener('click',e=>{if(e.target===$('noticeModal'))modal('noticeModal',false);});
     document.querySelector('.brand').addEventListener('click',openAuth);
     $('addSongButton').addEventListener('click',()=>openSongEditor('registered',-1));
     $('logoutButton').addEventListener('click',logout);
