@@ -474,7 +474,30 @@
     .feature-modal h2 { margin:0 0 16px; font-size:18px; }
     .notice-feature-modal{width:min(620px,100%)}
     .notice-modal-heading{display:flex;align-items:center;justify-content:space-between;gap:10px}
-    .notice-modal-heading h2{margin:0 0 14px}
+    .notice-modal-heading h2{margin:0;font-size:18px}
+    .notice-top-close{width:32px;height:32px;flex:0 0 32px;display:grid;place-items:center;border:0;border-radius:8px;background:transparent;color:#737b8c;font-size:26px;line-height:1;cursor:pointer}
+    .notice-top-close:hover{background:#f1f3f8;color:#252936}
+    .notice-admin-label{display:block;margin:5px 0 14px;color:var(--blue);font-size:11px;font-weight:700}
+    .admin-menu-modal{width:min(460px,100%)}
+    .admin-menu-heading{display:flex;align-items:center;justify-content:space-between;gap:12px}
+    .admin-menu-heading h2{margin:0;font-size:18px}
+    .admin-menu-options{display:grid;gap:8px;margin-top:16px}
+    .admin-menu-option{display:flex;align-items:center;gap:13px;width:100%;padding:13px;border:1px solid var(--line);border-radius:9px;background:#fff;text-align:left;color:var(--text);cursor:pointer}
+    .admin-menu-option:hover{border-color:#cbd7ff;background:#f8faff}
+    .admin-menu-option>span:first-child{width:34px;height:34px;display:grid;place-items:center;border-radius:9px;background:var(--blue-soft);color:var(--blue);font-size:18px;font-weight:700}
+    .admin-menu-option strong,.admin-menu-option small{display:block}
+    .admin-menu-option strong{font-size:13px}
+    .admin-menu-option small{margin-top:3px;color:var(--muted);font-size:11px}
+    .admin-menu-nav-item{order:0}
+    .song-row{position:relative}
+    .song-row-edit{display:none;align-items:center;gap:4px;margin-left:8px;padding:5px 8px;border:1px solid #d9e2f5;border-radius:7px;background:#fff;color:#526fe0;font-size:11px;font-weight:700;white-space:nowrap;cursor:pointer}
+    .song-row-edit:hover{background:var(--blue-soft);border-color:#bdccff}
+    body.admin-mode .song-row-edit{display:inline-flex}
+    .song-row .song-info{display:flex;align-items:center;justify-content:space-between;gap:8px}
+    .song-row .song-info-main{min-width:0;flex:1}
+    @media(max-width:760px){.song-row-edit{padding:5px 6px;font-size:10px}.admin-menu-option{padding:11px}}
+    .notice-modal-heading{display:flex;align-items:center;justify-content:space-between;gap:10px}
+    .notice-modal-heading h2{margin:0}
     .notice-admin-label{margin-bottom:14px;color:var(--blue);font-size:11px;font-weight:700}
     .notice-modal-content{min-height:90px;max-height:55vh;overflow:auto;padding:14px;border:1px solid var(--line);border-radius:9px;background:#fbfcff;color:#394255;font-size:13px;line-height:1.8;white-space:pre-wrap;overflow-wrap:anywhere}
     .notice-editor-wrap{margin-top:12px}
@@ -541,6 +564,9 @@
       <button class="brand" id="brandLogin" type="button" title="관리자 로그인" aria-label="관리자 로그인">🌊</button>
       <button class="nav-item notice-nav-item" id="noticeNavButton" type="button" aria-label="공지 열기">
         <span class="nav-icon">▤</span><span class="nav-label">공지</span>
+      </button>
+      <button class="nav-item admin-menu-nav-item" id="adminMenuNavButton" type="button" hidden aria-label="노래책 관리 열기">
+        <span class="nav-icon">⚙</span><span class="nav-label">관리자 메뉴</span>
       </button>
       <button class="nav-item active" data-page="노래책">
         <span class="nav-icon">♫</span><span class="nav-label">노래책</span>
@@ -652,7 +678,8 @@
 
   <div class="modal-backdrop" id="noticeModal" aria-hidden="true">
     <div class="feature-modal notice-feature-modal" role="dialog" aria-modal="true" aria-labelledby="noticeModalTitle">
-      <div class="notice-modal-heading"><h2 id="noticeModalTitle">공지사항</h2><span class="notice-admin-label" id="noticeAdminLabel" hidden>관리자 편집 가능</span></div>
+      <div class="notice-modal-heading"><h2 id="noticeModalTitle">공지사항</h2><button type="button" class="notice-top-close" id="noticeCloseButton" aria-label="공지 팝업 닫기" title="닫기">×</button></div>
+      <span class="notice-admin-label" id="noticeAdminLabel" hidden>관리자 편집 가능</span>
       <div id="noticeModalContent" class="notice-modal-content">공지사항이 없습니다.</div>
       <div id="noticeEditorWrap" class="notice-editor-wrap" hidden>
         <div class="notice-format-toolbar">
@@ -663,12 +690,24 @@
         <div id="noticeEditor" class="notice-editor" contenteditable="true" role="textbox" aria-label="공지 내용 편집" aria-multiline="true"></div>
       </div>
       <div class="modal-actions">
-        <button type="button" class="action-button" id="noticeCloseButton">닫기</button>
         <button type="button" class="action-button" id="noticeEditButton" hidden>수정</button>
         <button type="button" class="action-button" id="noticeCancelEditButton" hidden>취소</button>
         <button type="button" class="action-button primary" id="noticeSaveButton" hidden>저장</button>
       </div>
       <div class="feature-error" id="noticeError"></div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="adminMenuModal" aria-hidden="true">
+    <div class="feature-modal admin-menu-modal" role="dialog" aria-modal="true" aria-labelledby="adminMenuTitle">
+      <div class="admin-menu-heading"><h2 id="adminMenuTitle">노래책 관리</h2><button type="button" class="notice-top-close" id="adminMenuClose" aria-label="관리자 메뉴 닫기">×</button></div>
+      <p class="feature-muted">관리할 기능을 선택해주세요.</p>
+      <div class="admin-menu-options">
+        <button type="button" class="admin-menu-option" id="adminMenuAddSong"><span>＋</span><span><strong>노래 추가</strong><small>노래책에 새로운 곡을 등록합니다.</small></span></button>
+        <button type="button" class="admin-menu-option" id="adminMenuVod"><span>▶</span><span><strong>VOD 관리</strong><small>날짜별 VOD 주소를 등록하거나 수정합니다.</small></span></button>
+        <button type="button" class="admin-menu-option" id="adminMenuLogs"><span>◷</span><span><strong>변경 기록</strong><small>노래책과 미등록곡의 변경 내역을 확인합니다.</small></span></button>
+        <button type="button" class="admin-menu-option" id="adminMenuLogout"><span>↪</span><span><strong>로그아웃</strong><small>관리자 세션을 종료합니다.</small></span></button>
+      </div>
     </div>
   </div>
 
@@ -772,6 +811,7 @@
       const row=document.createElement('div'); row.className='song-row';
       row.dataset.type=type; row.dataset.index=String(index);
       const info=document.createElement('div'); info.className='song-info';
+      const infoMain=document.createElement('div'); infoMain.className='song-info-main';
       const title=document.createElement('div'); title.className='song-title'; title.textContent=song.title||'제목없음';
       title.title='클릭하면 가수명 - 노래제목 복사';
       title.addEventListener('click', async e=>{
@@ -785,17 +825,19 @@
         toast(`${text} 복사되었습니다.`);
       });
       const artist=document.createElement('div'); artist.className='song-artist'; artist.textContent=song.artist||'가수 미상';
-      info.append(title,artist);
+      infoMain.append(title,artist); info.append(infoMain);
+      if(state.authenticated&&state.role==='admin'){
+        const edit=document.createElement('button');edit.type='button';edit.className='song-row-edit';edit.textContent='✎ 수정';
+        edit.addEventListener('click',e=>{e.stopPropagation();openSongEditor(type,index);});
+        info.append(edit);
+      }
       const genre=document.createElement('span'); genre.className='genre'; genre.textContent=song.genre||'미분류';
       const count=document.createElement('span'); count.className='play-count'; count.textContent=`${countFor(song)}회`;
       row.append(info,genre,count);
       row.addEventListener('click', e=>{
         if(e.target.closest('.song-title,button,a')) return;
-        if(state.authenticated && state.role==='admin') openSongEditor(type,index);
-        else {
-          const next=row.nextElementSibling;
-          if(next?.classList.contains('song-dates')) next.classList.toggle('open');
-        }
+        const next=row.nextElementSibling;
+        if(next?.classList.contains('song-dates')) next.classList.toggle('open');
       });
       return row;
     }
@@ -1023,6 +1065,8 @@
       const admin=state.authenticated&&state.role==='admin';
       $('adminState').textContent=state.authenticated?(state.role==='admin'?'총괄관리자 로그인':'테스트관리자 로그인'):'읽기 전용';
       $('addSongButton').hidden=!admin;$('vodManageButton').hidden=!admin;$('logoutButton').hidden=!state.authenticated;
+      $('adminMenuNavButton').hidden=!admin;
+      document.body.classList.toggle('admin-mode',admin);
       $('unregisteredList').querySelectorAll('button').forEach(b=>b.remove());
       renderUnregistered();applyFilters();
     }
@@ -1313,6 +1357,12 @@
     $('sortSelect').addEventListener('change',e=>{state.sort=e.target.value;$('unregisteredSortSelect').value=state.sort;document.querySelectorAll('[data-sort]').forEach(x=>x.classList.toggle('selected',x.dataset.sort===state.sort));applyFilters();renderUnregistered();});
     $('unregisteredSortSelect').addEventListener('change',e=>{state.sort=e.target.value;$('sortSelect').value=state.sort;document.querySelectorAll('[data-sort]').forEach(x=>x.classList.toggle('selected',x.dataset.sort===state.sort));applyFilters();renderUnregistered();});
     document.querySelectorAll('.nav-item[data-page]').forEach(b=>b.addEventListener('click',()=>setPage(b.dataset.page)));
+    $('adminMenuNavButton').addEventListener('click',()=>{if(!state.authenticated||state.role!=='admin')return;modal('adminMenuModal');});
+    $('adminMenuClose').addEventListener('click',()=>modal('adminMenuModal',false));
+    $('adminMenuAddSong').addEventListener('click',()=>{modal('adminMenuModal',false);openSongEditor('registered',-1);});
+    $('adminMenuVod').addEventListener('click',()=>{modal('adminMenuModal',false);modal('vodModal');renderVodManageList();});
+    $('adminMenuLogs').addEventListener('click',()=>{modal('adminMenuModal',false);setPage('변경 기록');});
+    $('adminMenuLogout').addEventListener('click',()=>{modal('adminMenuModal',false);logout();});
     $('noticeNavButton').addEventListener('click',openNoticeModal);
     $('noticeCloseButton').addEventListener('click',()=>modal('noticeModal',false));
     $('noticeEditButton').addEventListener('click',startNoticeEdit);
