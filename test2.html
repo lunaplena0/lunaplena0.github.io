@@ -622,8 +622,8 @@
         </div>
       </section>
       <section class="view-panel" id="unregisteredView">
-        <div class="list-top"><div class="list-count">미등록 노래 <span id="unregisteredCount">(0곡)</span></div></div>
-        <div class="feature-list" id="unregisteredList"></div>
+        <div class="list-top"><div class="list-count">미등록 노래 <span id="unregisteredCount">(0곡)</span></div><div class="list-actions"><select class="sort-select" id="unregisteredSortSelect" aria-label="미등록곡 정렬"><option value="가수순">정렬: 가수순</option><option value="횟수순">정렬: 횟수순</option><option value="날짜순">정렬: 날짜순</option></select></div></div>
+        <div class="unregistered-song-rows" id="unregisteredList"></div>
       </section>
       <section class="view-panel" id="logsView">
         <div class="feature-card"><h3>노래책 변경 기록</h3><div class="feature-list" id="songbookLogs"></div></div>
@@ -716,8 +716,11 @@
       return {title:song.title||'',artist:song.artist||'',genre:song.genre||'',limit:song.limit||'',etc:song.etc||'',dateTimes:Array.isArray(dateTimes)?dateTimes:[]};
     }
     function datesFor(song) {
-      const registered = state.stats.registeredSongs.find(x=>identity(x)===identity(song));
-      const records = Array.isArray(registered?.dateTimes) ? registered.dateTimes : (Array.isArray(song.dateTimes)?song.dateTimes:[]);
+      const key=identity(song);
+      const registered=state.stats.registeredSongs.find(x=>identity(x)===key);
+      const unregistered=state.stats.unregisteredSongs.find(x=>identity(x)===key);
+      const records=Array.isArray(registered?.dateTimes)?registered.dateTimes:
+        (Array.isArray(unregistered?.dateTimes)?unregistered.dateTimes:(Array.isArray(song.dateTimes)?song.dateTimes:[]));
       return records.map(x=>typeof x==='string'?{date:x,time:''}:x).filter(x=>x?.date);
     }
     function countFor(song) { return datesFor(song).length; }
@@ -835,22 +838,26 @@
     }
     function renderUnregistered() {
       const host=$('unregisteredList'); host.innerHTML='';
-      const list=state.stats.unregisteredSongs||[];
+      const source=state.stats.unregisteredSongs||[];
+      const list=sortList(source);
       $('unregisteredCount').textContent=`(${list.length}곡)`;
       if(!list.length){host.textContent='미등록 노래가 없습니다.';return;}
-      list.forEach((song,i)=>{
-        const item=document.createElement('div');item.className='feature-list-item';
-        const info=document.createElement('div');const strong=document.createElement('strong');strong.textContent=`${song.artist||'가수 미상'} - ${song.title||'제목없음'}`;
-        const small=document.createElement('small');small.textContent=`${song.genre||'미분류'} · ${countFor(song)}회 기록`;
-        info.append(strong,small);item.append(info);
+      const fragment=document.createDocumentFragment();
+      list.forEach(song=>{
+        const idx=source.findIndex(x=>identity(x)===identity(song));
+        const row=makeSongRow(song,'unregistered',idx);
+        const actions=document.createElement('div');actions.className='unregistered-row-actions';
         if(state.authenticated&&state.role==='admin'){
-          const actions=document.createElement('div');actions.className='admin-inline';
-          const edit=document.createElement('button');edit.className='small-button';edit.textContent='수정';edit.onclick=()=>openSongEditor('unregistered',i);
-          const register=document.createElement('button');register.className='small-button';register.textContent='노래책에 등록';register.onclick=()=>promoteUnregistered(i);
-          actions.append(edit,register);item.append(actions);
+          const edit=document.createElement('button');edit.type='button';edit.className='small-button';edit.textContent='수정';
+          edit.addEventListener('click',e=>{e.stopPropagation();openSongEditor('unregistered',idx);});
+          const register=document.createElement('button');register.type='button';register.className='small-button';register.textContent='노래책에 등록';
+          register.addEventListener('click',e=>{e.stopPropagation();promoteUnregistered(idx);});
+          actions.append(edit,register);
         }
-        host.append(item);
+        if(actions.childElementCount)row.append(actions);
+        fragment.append(row,makeDateDetail(song));
       });
+      host.append(fragment);
     }
     function renderStats() {
       const registered=state.stats.registeredSongs||[];
@@ -905,22 +912,56 @@
       $('logsView').classList.toggle('active',page==='변경 기록');
       if(page==='통계')renderStats();if(page==='미등록곡')renderUnregistered();if(page==='변경 기록')loadLogs();
     }
-    async function loadJSON(url) { const r=await fetch(url+Date.now(),{cache:'no-store'});if(!r.ok)throw new Error(`HTTP ${r.status}`);return r.json(); }
-    async function loadData() {
-      try {
-        const [songPayload,statsPayload,pronPayload]=await Promise.all([loadJSON(API.songlist),loadJSON(API.stats),loadJSON(API.pronunciation).catch(()=>({}))]);
-        if(!Array.isArray(songPayload.songs))throw new Error('songlist 응답에 songs 배열이 없습니다.');
-        state.notice=songPayload.notice||'';state.recommendationPopupEnabled=!!songPayload.recommendationPopupEnabled;
-        state.stats={vodSources:Array.isArray(statsPayload.vodSources)?statsPayload.vodSources:[],registeredSongs:Array.isArray(statsPayload.registeredSongs)?statsPayload.registeredSongs:[],unregisteredSongs:Array.isArray(statsPayload.unregisteredSongs)?statsPayload.unregisteredSongs:[]};
-        state.songs=songPayload.songs.map(s=>({...s})).filter(s=>s.title);
-        state.pronunciation=pronPayload&&typeof pronPayload==='object'&&!Array.isArray(pronPayload)?pronPayload:{};
-        state.pronunciationSource={...state.pronunciation};
-        populateMonths();renderGenreFilters();applyFilters();renderUnregistered();renderStats();
-        $('adminState').textContent='읽기 전용';
-      } catch(err) {
-        console.error('노래책 데이터 로드 실패:',err);toast('노래책 데이터를 불러오지 못했습니다.');
-        rowsContainer.innerHTML='';emptyNote.hidden=false;emptyNote.textContent='노래목록을 불러오지 못했습니다. 잠시 후 다시 시도해주세요.';
+    const DATA_CACHE_KEY='badabi_songbook_public_data_v2';
+    function applySongPayloads(songPayload,statsPayload,pronPayload=state.pronunciation) {
+      if(!Array.isArray(songPayload?.songs))throw new Error('songlist 응답에 songs 배열이 없습니다.');
+      state.notice=songPayload.notice||'';state.recommendationPopupEnabled=!!songPayload.recommendationPopupEnabled;
+      state.stats={
+        vodSources:Array.isArray(statsPayload?.vodSources)?statsPayload.vodSources:[],
+        registeredSongs:Array.isArray(statsPayload?.registeredSongs)?statsPayload.registeredSongs:[],
+        unregisteredSongs:Array.isArray(statsPayload?.unregisteredSongs)?statsPayload.unregisteredSongs:[]
+      };
+      const dateMap=new Map(state.stats.registeredSongs.map(x=>[identity(x),Array.isArray(x.dateTimes)?x.dateTimes:[]]));
+      state.songs=songPayload.songs.filter(x=>x&&x.title).map(x=>({...x,dateTimes:dateMap.get(identity(x))||[]}));
+      if(pronPayload&&typeof pronPayload==='object'&&!Array.isArray(pronPayload)){
+        state.pronunciation=pronPayload;state.pronunciationSource={...pronPayload};
       }
+      populateMonths();renderGenreFilters();applyFilters();renderUnregistered();renderStats();
+      $('adminState').textContent=state.authenticated?(state.role==='admin'?'관리자':'제한된 관리자'):'읽기 전용';
+    }
+    async function fetchPublicJSON(url) {
+      const response=await fetch(url,{method:'GET',credentials:'omit',cache:'default'});
+      if(!response.ok)throw new Error(`HTTP ${response.status}`);
+      return response.json();
+    }
+    async function loadData() {
+      let hasCached=false;
+      try {
+        const cached=localStorage.getItem(DATA_CACHE_KEY);
+        if(cached){const data=JSON.parse(cached);if(data?.songlist&&data?.stats){applySongPayloads(data.songlist,data.stats,data.pronunciation||{});hasCached=true;}}
+      } catch(err){console.warn('로컬 노래책 캐시를 사용할 수 없습니다.',err);}
+      if(!hasCached){
+        rowsContainer.innerHTML='<div class="loading-note">노래책 데이터를 불러오는 중입니다…</div>';
+        $('unregisteredList').innerHTML='<div class="loading-note">미등록곡 데이터를 불러오는 중입니다…</div>';
+      }
+      try {
+        // 인증 복원과 무관하게 목록 데이터를 먼저 병렬 요청하고, 브라우저 HTTP 캐시를 활용합니다.
+        const [songPayload,statsPayload]=await Promise.all([fetchPublicJSON(API.songlist),fetchPublicJSON(API.stats)]);
+        const changed=!hasCached || JSON.stringify(songPayload)!==JSON.stringify(JSON.parse(localStorage.getItem(DATA_CACHE_KEY)||'{}').songlist) || JSON.stringify(statsPayload)!==JSON.stringify(JSON.parse(localStorage.getItem(DATA_CACHE_KEY)||'{}').stats);
+        if(changed)applySongPayloads(songPayload,statsPayload,state.pronunciation);
+        try{localStorage.setItem(DATA_CACHE_KEY,JSON.stringify({songlist:songPayload,stats:statsPayload,pronunciation:state.pronunciation}));}catch(err){console.warn('노래책 캐시 저장을 건너뜁니다.',err);}
+      } catch(err) {
+        console.error('노래책 데이터 로드 실패:',err);
+        if(!hasCached){rowsContainer.innerHTML='';emptyNote.hidden=false;emptyNote.textContent='노래목록을 불러오지 못했습니다. 잠시 후 다시 시도해주세요.';}
+        toast(hasCached?'저장된 노래책을 표시 중입니다. 최신 데이터 갱신에 실패했습니다.':'노래책 데이터를 불러오지 못했습니다.');
+      }
+      // 발음 검색 사전은 첫 화면 렌더링에 필요하지 않으므로 목록 표시 뒤 별도로 가져옵니다.
+      fetchPublicJSON(API.pronunciation).then(data=>{
+        if(data&&typeof data==='object'&&!Array.isArray(data)){
+          state.pronunciation=data;state.pronunciationSource={...data};
+          try{const cached=JSON.parse(localStorage.getItem(DATA_CACHE_KEY)||'{}');cached.pronunciation=data;localStorage.setItem(DATA_CACHE_KEY,JSON.stringify(cached));}catch{}
+        }
+      }).catch(err=>console.warn('검색 발음 데이터 로드 실패:',err));
     }
     function renderGenreFilters() {
       const host=$('genreOptions');host.innerHTML='';
@@ -989,6 +1030,7 @@
       await saveFile('songlist',{notice:state.notice||'',recommendationPopupEnabled:!!state.recommendationPopupEnabled,songs:state.songs.map(s=>{const x={...s};delete x.dateTimes;return x;})});
       await saveFile('fansongstats',state.stats);
       await saveFile('songPronunciation',state.pronunciationSource);
+      try{localStorage.setItem(DATA_CACHE_KEY,JSON.stringify({songlist:{notice:state.notice||'',recommendationPopupEnabled:!!state.recommendationPopupEnabled,songs:state.songs.map(s=>{const x={...s};delete x.dateTimes;return x;})},stats:state.stats,pronunciation:state.pronunciation}));}catch(err){console.warn('저장 후 로컬 캐시 갱신을 건너뜁니다.',err);}
     }
     function openSongEditor(type,index=-1) {
       if(!state.authenticated||state.role!=='admin'){toast('총괄관리자 로그인이 필요합니다.');return;}
@@ -1099,8 +1141,9 @@
     $('clearDateFilter').addEventListener('click',()=>{monthFilter.value='';applyFilters();});
     filterButton.addEventListener('click',()=>{const open=filterPanel.classList.toggle('open');filterButton.setAttribute('aria-expanded',String(open));});
     document.addEventListener('click',e=>{if(!e.target.closest('.toolbar')){filterPanel.classList.remove('open');filterButton.setAttribute('aria-expanded','false');}});
-    document.querySelectorAll('[data-sort]').forEach(b=>b.addEventListener('click',()=>{state.sort=b.dataset.sort;document.querySelectorAll('[data-sort]').forEach(x=>x.classList.toggle('selected',x===b));$('sortSelect').value=state.sort;applyFilters();}));
-    $('sortSelect').addEventListener('change',e=>{state.sort=e.target.value;document.querySelectorAll('[data-sort]').forEach(x=>x.classList.toggle('selected',x.dataset.sort===state.sort));applyFilters();});
+    document.querySelectorAll('[data-sort]').forEach(b=>b.addEventListener('click',()=>{state.sort=b.dataset.sort;document.querySelectorAll('[data-sort]').forEach(x=>x.classList.toggle('selected',x===b));$('sortSelect').value=state.sort;$('unregisteredSortSelect').value=state.sort;applyFilters();renderUnregistered();}));
+    $('sortSelect').addEventListener('change',e=>{state.sort=e.target.value;$('unregisteredSortSelect').value=state.sort;document.querySelectorAll('[data-sort]').forEach(x=>x.classList.toggle('selected',x.dataset.sort===state.sort));applyFilters();renderUnregistered();});
+    $('unregisteredSortSelect').addEventListener('change',e=>{state.sort=e.target.value;$('sortSelect').value=state.sort;document.querySelectorAll('[data-sort]').forEach(x=>x.classList.toggle('selected',x.dataset.sort===state.sort));applyFilters();renderUnregistered();});
     document.querySelectorAll('.nav-item').forEach(b=>b.addEventListener('click',()=>setPage(b.dataset.page)));
     document.querySelector('.brand').addEventListener('click',openAuth);
     $('addSongButton').addEventListener('click',()=>openSongEditor('registered',-1));
@@ -1118,9 +1161,10 @@
     $('filterPanel').querySelectorAll('.filter-group-title').forEach(el=>el.querySelector('span:last-child')?.remove());
     // Date-detail panels use the same visual language as the song rows.
     const extraStyle=document.createElement('style');
-    extraStyle.textContent='.view-hidden{display:none!important}.song-dates{display:none;padding:0 12px 12px 58px;border-bottom:1px solid var(--line)}.song-dates.open{display:block}.song-dates-title{font-size:11px;color:var(--muted);margin:5px 0 8px}.song-date-list{display:flex;gap:6px;flex-wrap:wrap;align-items:center}';
+    extraStyle.textContent='.view-hidden{display:none!important}.song-dates{display:none;padding:0 12px 12px 58px;border-bottom:1px solid var(--line)}.song-dates.open{display:block}.song-dates-title{font-size:11px;color:var(--muted);margin:5px 0 8px}.song-date-list{display:flex;gap:6px;flex-wrap:wrap;align-items:center}.unregistered-song-rows .song-row{position:relative}.unregistered-row-actions{grid-column:1/-1;justify-self:end;display:flex;gap:5px;align-items:center;margin-left:auto;flex-wrap:wrap}.unregistered-row-actions .small-button{white-space:nowrap}.loading-note{padding:22px 12px;text-align:center;color:var(--muted);font-size:12px}@media(max-width:760px){.unregistered-row-actions{width:100%;margin:6px 0 0 0}.unregistered-song-rows .song-row{flex-wrap:wrap}.unregistered-song-rows .song-dates{padding-left:12px}}';
     document.head.append(extraStyle);
-    (async()=>{await restoreAuth();await loadData();})();
+    loadData();
+    restoreAuth();
   </script>
 </body>
 </html>
