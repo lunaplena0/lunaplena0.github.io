@@ -480,7 +480,33 @@
     .notice-admin-label{display:block;margin:5px 0 14px;color:var(--blue);font-size:11px;font-weight:700}
     .admin-menu-modal{width:min(820px,100%)}
     .admin-menu-options{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
-    #songModal .feature-modal{width:min(760px,100%)}
+    #songModal .song-edit-modal{width:min(520px,100%);max-height:min(85vh,780px);padding:20px;overflow:auto}
+    .song-edit-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px}
+    .song-edit-heading h2{margin:0;font-size:18px;font-weight:750}
+    .song-edit-close{width:32px;height:32px;flex:0 0 32px;border:0;border-radius:8px;background:transparent;color:#737b8c;font-size:22px;line-height:1;cursor:pointer}
+    .song-edit-close:hover{background:#f1f3f8;color:#252936}
+    .song-edit-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px 12px}
+    .song-edit-field{display:flex;flex-direction:column;gap:6px;min-width:0}
+    .song-edit-field.full{grid-column:1/-1}
+    .song-edit-field>label,.song-edit-date-heading>label{font-size:12px;font-weight:700;color:#4c5363}
+    .song-edit-field input{width:100%;min-width:0;height:38px;padding:8px 10px;border:1px solid var(--line);border-radius:7px;background:#fff;color:var(--text);font-size:13px;outline:none}
+    .song-edit-field input:focus{border-color:var(--blue);box-shadow:0 0 0 3px rgba(82,111,224,.10)}
+    .song-edit-date-heading{display:flex;align-items:center;justify-content:space-between;gap:10px}
+    .song-edit-add-date{border:1px solid #dbe4ff;border-radius:7px;background:var(--blue-soft);color:var(--blue);padding:7px 10px;font-size:11px;font-weight:700;white-space:nowrap}
+    .song-edit-date-list{display:grid;gap:8px;margin-top:8px}
+    .edit-song-date-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(112px,.48fr) 48px;gap:7px;align-items:center}
+    .edit-song-date-row .song-autocomplete-wrap{position:relative;min-width:0}
+    .edit-song-date-row input{height:36px}
+    .edit-date-remove-btn{height:36px;border:1px solid var(--line);border-radius:7px;background:#fff;color:#bd5260;font-size:12px;font-weight:700}
+    .edit-date-empty{padding:12px;border:1px dashed var(--line);border-radius:7px;color:var(--muted);font-size:12px;text-align:center}
+    .song-edit-help{margin:8px 0 0;color:var(--muted);font-size:11px;line-height:1.5}
+    .song-edit-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:16px;padding-top:13px;border-top:1px solid var(--line)}
+    .song-edit-actions #deleteSongButton{margin-right:auto}
+    .song-edit-actions button{min-width:66px}
+    .edit-song-date-suggestions{position:absolute;top:calc(100% + 3px);left:0;right:0;z-index:20;display:none;max-height:180px;overflow:auto;border:1px solid var(--line);border-radius:7px;background:#fff;box-shadow:0 8px 20px rgba(30,40,70,.12)}
+    .edit-song-date-suggestions.active{display:block}
+    .edit-song-date-suggestions .song-autocomplete-item{display:block;width:100%;padding:8px 10px;border:0;background:#fff;text-align:left;color:var(--text);font-size:12px}
+    .edit-song-date-suggestions .song-autocomplete-item:hover{background:var(--blue-soft)}
     #vodModal .feature-modal{width:min(940px,100%)}
     #vodManageList{width:100%;min-width:0}
     #vodManageList .feature-list-item{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:12px}
@@ -490,7 +516,7 @@
     .date-record-row input{width:100%;min-width:0}
     .date-record-remove{width:34px;height:36px;border:1px solid var(--line);border-radius:7px;background:#fff;color:#bd5260;font-size:18px;cursor:pointer}
     .date-record-add{margin-top:9px}
-    @media(max-width:760px){.modal-backdrop{padding:10px}.admin-menu-modal{width:100%}.admin-menu-options{grid-template-columns:1fr}.date-record-row{grid-template-columns:minmax(0,1fr) minmax(105px,.65fr) 32px;gap:5px}#vodManageList .feature-list-item{gap:7px}}
+    @media(max-width:760px){.modal-backdrop{padding:10px}.admin-menu-modal{width:100%}.admin-menu-options{grid-template-columns:1fr}.date-record-row{grid-template-columns:minmax(0,1fr) minmax(105px,.65fr) 32px;gap:5px}#vodManageList .feature-list-item{gap:7px}#songModal .song-edit-modal{width:100%;padding:16px}.song-edit-grid{grid-template-columns:1fr;gap:11px}.song-edit-field.full{grid-column:auto}.edit-song-date-row{grid-template-columns:minmax(0,1fr) minmax(94px,.55fr) 40px;gap:5px}.song-edit-actions{flex-wrap:wrap}.song-edit-actions button{flex:1 1 auto}}
     .admin-menu-heading{display:flex;align-items:center;justify-content:space-between;gap:12px}
     .admin-menu-heading h2{margin:0;font-size:18px}
     .admin-menu-options{display:grid;gap:8px;margin-top:16px}
@@ -751,26 +777,28 @@
     </div>
   </div>
   <div class="modal-backdrop" id="songModal" aria-hidden="true">
-    <div class="feature-modal">
-      <h2 id="songModalTitle">노래 추가</h2>
-      <div class="feature-form">
-        <label>노래 제목<input id="editTitle" maxlength="200"></label>
-        <label>가수명<input id="editArtist" maxlength="200"></label>
-        <label>장르<input id="editGenre" placeholder="KPOP / JPOP / POP / 기타연주"></label>
-        <label>전용 구분(limit)<input id="editLimit" placeholder="예: 기타"></label>
-        <label>설명(etc)<input id="editEtc"></label>
-        <div class="date-record-editor">
-          <label>부른 기록</label>
-          <div class="feature-muted">날짜와 시간을 기록별로 따로 입력할 수 있습니다.</div>
-          <div id="editDateRows" class="date-record-list"></div>
-          <button type="button" class="action-button date-record-add" id="addDateRecordButton">＋ 기록 추가</button>
-        </div>
-        <div class="feature-error" id="songError"></div>
+    <div class="feature-modal song-edit-modal" role="dialog" aria-modal="true" aria-labelledby="songModalTitle">
+      <div class="song-edit-heading">
+        <h2 id="songModalTitle">노래 추가</h2>
+        <button type="button" class="song-edit-close" id="songModalClose" aria-label="닫기">✕</button>
       </div>
-      <div class="modal-actions">
+      <div class="song-edit-grid">
+        <div class="song-edit-field full"><label for="editTitle">노래 제목</label><input id="editTitle" maxlength="200"></div>
+        <div class="song-edit-field full"><label for="editArtist">가수</label><input id="editArtist" maxlength="200"></div>
+        <div class="song-edit-field"><label for="editGenre">장르</label><input id="editGenre" placeholder="예: K팝"></div>
+        <div class="song-edit-field"><label for="editLimit">제한</label><input id="editLimit" placeholder="예: 기타"></div>
+        <div class="song-edit-field full"><label for="editEtc">추가설명</label><input id="editEtc"></div>
+        <div class="song-edit-field full song-edit-dates-field">
+          <div class="song-edit-date-heading"><label>날짜 정보</label><button type="button" class="song-edit-add-date" id="addDateRecordButton">＋ 날짜 추가</button></div>
+          <div id="editDateRows" class="song-edit-date-list"></div>
+          <p class="song-edit-help">부른 날짜와 시간을 수정하거나 추가할 수 있습니다. 날짜 뒤에 (1)처럼 회차를 입력할 수도 있습니다.</p>
+        </div>
+      </div>
+      <div class="feature-error" id="songError"></div>
+      <div class="song-edit-actions">
+        <button class="action-button primary" id="songSave">저장</button>
         <button class="action-button danger" id="deleteSongButton" hidden>삭제</button>
         <button class="action-button" id="songCancel">취소</button>
-        <button class="action-button primary" id="songSave">저장</button>
       </div>
     </div>
   </div>
@@ -1223,29 +1251,62 @@
       renderDateRecordInputs(datesFor(song||{}));
       $('deleteSongButton').hidden=index<0; $('songError').textContent='';modal('songModal');
     }
+    function normalizeManualDate(value,allowEpisodeSuffix=true) {
+      const m=String(value||'').trim().replace(/[./]/g,'-').match(/^(\d{4})-(\d{1,2})-(\d{1,2})(?:\((\d+)\))?$/);
+      if(!m)return '';
+      if(m[4]&&(!allowEpisodeSuffix||Number(m[4])<1))return '';
+      const y=+m[1],mo=+m[2],d=+m[3],date=new Date(y,mo-1,d);
+      if(date.getFullYear()!==y||date.getMonth()!==mo-1||date.getDate()!==d)return '';
+      const base=`${y}-${String(mo).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+      return m[4]?`${base}(${Number(m[4])})`:base;
+    }
     function addDateRecordInput(record={}) {
       const host=$('editDateRows');if(!host)return;
-      const row=document.createElement('div');row.className='date-record-row';
-      const date=document.createElement('input');date.type='date';date.className='record-date';date.value=dateString(record).slice(0,10);date.setAttribute('aria-label','부른 날짜');
-      const time=document.createElement('input');time.type='time';time.className='record-time';time.value=String(record.time||'').slice(0,5);time.setAttribute('aria-label','부른 시간');
-      const remove=document.createElement('button');remove.type='button';remove.className='date-record-remove';remove.textContent='×';remove.title='이 기록 삭제';remove.setAttribute('aria-label','이 기록 삭제');
-      remove.addEventListener('click',()=>{row.remove();if(!host.children.length)addDateRecordInput();});
-      row.append(date,time,remove);host.append(row);
+      host.querySelector('.edit-date-empty')?.remove();
+      const row=document.createElement('div');row.className='edit-song-date-row';
+      const dateWrap=document.createElement('div');dateWrap.className='song-autocomplete-wrap';
+      const date=document.createElement('input');date.type='text';date.autocomplete='off';date.className='edit-song-date-value';date.placeholder='YYYY-MM-DD 또는 YYYY-MM-DD(1)';date.value=dateString(record);date.setAttribute('aria-label','부른 날짜');
+      const suggestions=document.createElement('div');suggestions.className='song-autocomplete-list edit-song-date-suggestions';suggestions.setAttribute('role','listbox');
+      dateWrap.append(date,suggestions);
+      const time=document.createElement('input');time.type='text';time.inputMode='numeric';time.className='edit-song-time-value';time.placeholder='HH:MM';time.value=String(record.time||'');time.setAttribute('aria-label','부른 시간');
+      const remove=document.createElement('button');remove.type='button';remove.className='edit-date-remove-btn';remove.textContent='삭제';remove.title='이 기록 삭제';
+      const renderSuggestions=()=>{
+        const keyword=date.value.trim().replace(/[./]/g,'-').toLowerCase();suggestions.innerHTML='';
+        if(!keyword){suggestions.classList.remove('active');return;}
+        const source=[...(Array.isArray(state.stats?.registeredSongs)?state.stats.registeredSongs:[]),...(Array.isArray(state.stats?.unregisteredSongs)?state.stats.unregisteredSongs:[])];
+        const seen=new Set(),matches=[];
+        source.forEach(item=>(Array.isArray(item?.dateTimes)?item.dateTimes:[]).forEach(dt=>{
+          const value=String(dt?.date||'').trim(),normalized=value.replace(/[./]/g,'-');
+          if(value&&normalized.toLowerCase().includes(keyword)&&!seen.has(value)){seen.add(value);matches.push(value);}
+        }));
+        matches.sort((a,b)=>b.localeCompare(a,'ko')).slice(0,8).forEach(value=>{
+          const option=document.createElement('button');option.type='button';option.className='song-autocomplete-item';option.setAttribute('role','option');option.textContent=value;
+          option.addEventListener('mousedown',e=>e.preventDefault());option.addEventListener('click',()=>{date.value=value;suggestions.classList.remove('active');date.dispatchEvent(new Event('change',{bubbles:true}));});suggestions.append(option);
+        });
+        suggestions.classList.toggle('active',matches.length>0);
+      };
+      date.addEventListener('focus',renderSuggestions);date.addEventListener('input',renderSuggestions);date.addEventListener('blur',()=>setTimeout(()=>suggestions.classList.remove('active'),150));
+      remove.addEventListener('click',()=>{row.remove();if(!host.querySelector('.edit-song-date-row')){const empty=document.createElement('div');empty.className='edit-date-empty';empty.textContent='등록된 날짜 정보가 없습니다.';host.append(empty);}});
+      row.append(dateWrap,time,remove);host.append(row);
     }
     function renderDateRecordInputs(records=[]) {
       const host=$('editDateRows');host.innerHTML='';
-      (records.length?records:[{}]).forEach(record=>addDateRecordInput(record));
+      const normalized=normalizeSongDateTimes(records);
+      if(!normalized.length){const empty=document.createElement('div');empty.className='edit-date-empty';empty.textContent='등록된 날짜 정보가 없습니다.';host.append(empty);return;}
+      normalized.forEach(record=>addDateRecordInput(record));
     }
     function collectDateRecordInputs() {
       const records=[];
-      $('editDateRows').querySelectorAll('.date-record-row').forEach((row,i)=>{
-        const date=row.querySelector('.record-date').value.trim();
-        const time=row.querySelector('.record-time').value.trim();
-        if(!date&&!time)return;
-        if(!date)throw new Error(`${i+1}번째 부른 기록의 날짜를 입력해주세요.`);
+      $('editDateRows').querySelectorAll('.edit-song-date-row').forEach((row,i)=>{
+        const raw=row.querySelector('.edit-song-date-value')?.value.trim()||'';
+        const time=row.querySelector('.edit-song-time-value')?.value.trim()||'';
+        if(!raw&&!time)return;
+        const date=normalizeManualDate(raw,true);
+        if(!date)throw new Error(`${i+1}번째 날짜는 YYYY-MM-DD 또는 YYYY-MM-DD(회차) 형식으로 입력해주세요.`);
+        if(time&&!/^\d{1,2}:\d{2}(?::\d{2})?$/.test(time))throw new Error(`${i+1}번째 시간은 HH:MM 또는 HH:MM:SS 형식으로 입력해주세요.`);
         records.push({date,time});
       });
-      return records;
+      return normalizeSongDateTimes(records);
     }
     async function saveSong() {
       if(!state.authenticated||state.role!=='admin')return;
@@ -1586,6 +1647,7 @@ function exportAdminXlsx(){
     $('adminPassword').addEventListener('keydown',e=>{if(e.key==='Enter')login();});
     $('addDateRecordButton').addEventListener('click',()=>addDateRecordInput());
     $('songCancel').addEventListener('click',()=>modal('songModal',false));
+    $('songModalClose').addEventListener('click',()=>modal('songModal',false));
     $('songSave').addEventListener('click',saveSong);
     $('deleteSongButton').addEventListener('click',deleteSong);
     $('vodCancel').addEventListener('click',()=>modal('vodModal',false));
