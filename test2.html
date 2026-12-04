@@ -584,10 +584,10 @@
     .unregistered-register-button:hover{color:#526fe0;border-color:#bdccff;background:#f8faff}
     body.admin-mode .song-row-edit{display:inline-flex}
     @media(max-width:760px){.song-row{grid-template-columns:minmax(0,1fr) auto auto;gap:7px;padding:9px 4px}.song-row-meta{min-width:86px;gap:4px}.song-row-count{font-size:11px}.song-row-meta-bottom{gap:3px}.song-detail-label{max-width:105px;font-size:9px;padding:4px 3px}.song-row .genre{font-size:9px;padding:4px 5px}.song-row-edit{padding:5px 6px;font-size:10px}.admin-menu-option{padding:11px}}
-    .notice-modal-heading{display:flex;align-items:center;justify-content:space-between;gap:10px}
+    .notice-modal-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;padding-bottom:12px;border-bottom:1px solid var(--line)}
     .notice-modal-heading h2{margin:0}
     .notice-admin-label{margin-bottom:14px;color:var(--blue);font-size:11px;font-weight:700}
-    .notice-modal-content{min-height:90px;max-height:55vh;overflow:auto;padding:14px;border:1px solid var(--line);border-radius:9px;background:#fbfcff;color:#394255;font-size:13px;line-height:1.8;white-space:pre-wrap;overflow-wrap:anywhere}
+    .notice-modal-content{min-height:60px;max-height:55vh;overflow:auto;padding:14px 2px 4px;border:0;border-radius:0;background:transparent;color:#394255;font-size:13px;line-height:1.8;white-space:pre-wrap;overflow-wrap:anywhere}
     .notice-editor-wrap{margin-top:12px}
     .notice-format-toolbar{display:flex;gap:6px;margin-bottom:7px}
     .notice-editor{min-height:180px;max-height:42vh;overflow:auto;padding:12px;border:1px solid #dfe2e9;border-radius:8px;outline:none;font-size:13px;line-height:1.8;white-space:pre-wrap;overflow-wrap:anywhere}
@@ -782,7 +782,7 @@
 
   <div class="modal-backdrop" id="noticeModal" aria-hidden="true">
     <div class="feature-modal notice-feature-modal" role="dialog" aria-modal="true" aria-labelledby="noticeModalTitle">
-      <div class="notice-modal-heading"><h2 id="noticeModalTitle">공지사항</h2><button type="button" class="notice-top-close" id="noticeCloseButton" aria-label="공지 팝업 닫기" title="닫기">×</button></div>
+      <div class="notice-modal-heading"><h2 id="noticeModalTitle">공지사항</h2></div>
       <div id="noticeModalContent" class="notice-modal-content">공지사항이 없습니다.</div>
       <div id="noticeEditorWrap" class="notice-editor-wrap" hidden>
         <div class="notice-format-toolbar">
@@ -795,8 +795,9 @@
       </div>
       <div class="modal-actions">
         <button type="button" class="action-button primary" id="noticeSaveButton" hidden>저장</button>
-        <button type="button" class="action-button" id="noticeCancelEditButton" hidden>닫기</button>
+        <button type="button" class="action-button" id="noticeCancelEditButton" hidden>취소</button>
         <button type="button" class="action-button" id="noticeEditButton" hidden>수정</button>
+        <button type="button" class="action-button" id="noticeCloseButton">닫기</button>
       </div>
       <div class="feature-error" id="noticeError"></div>
     </div>
@@ -841,7 +842,6 @@
         <button type="button" class="song-edit-close" id="songModalClose" aria-label="닫기">✕</button>
       </div>
       <div class="song-edit-grid">
-        <label class="song-edit-target full" id="songEditTargetWrap"><span>등록 위치</span><select id="songEditTarget"><option value="registered">노래책에 등록</option><option value="unregistered">미등록곡에 추가</option></select></label>
         <div class="song-edit-field full"><label for="editTitle">노래 제목</label><input id="editTitle" maxlength="200"></div>
         <div class="song-edit-field full"><label for="editArtist">가수</label><input id="editArtist" maxlength="200"></div>
         <div class="song-edit-field"><label for="editGenre">장르</label><input id="editGenre" placeholder="예: K팝"></div>
@@ -941,6 +941,7 @@
       const title=document.createElement('div'); title.className='song-title'; title.textContent=song.title||'제목없음';
       title.title='클릭하면 가수명 - 노래제목 복사';
       title.addEventListener('click', async e=>{
+        if(!e.target.closest('.song-title-text'))return;
         e.stopPropagation();
         const text=`${song.artist||''} - ${song.title||''}`;
         try { await navigator.clipboard.writeText(text); }
@@ -1269,10 +1270,7 @@
       catch(e){console.error('Turnstile render error',e);}
     }
     function openAuth() {
-      if(state.authenticated) {
-        if(confirm(`${state.role==='admin'?'총괄관리자':'테스트관리자'}로 로그인되어 있습니다. 로그아웃할까요?`))logout();
-        return;
-      }
+      if(state.authenticated) { requestLogout(); return; }
       $('authError').textContent='';$('adminPassword').value='';state.turnstileToken='';modal('authModal');
       let tries=0;const timer=setInterval(()=>{tries++;if(window.turnstile){clearInterval(timer);renderTurnstile();}else if(tries>40)clearInterval(timer);},150);
     }
@@ -1293,6 +1291,19 @@
       return id;
     }
     function logout() {state.token='';state.role='';state.authenticated=false;localStorage.removeItem('badabi_session');updateAuthUI();toast('로그아웃되었습니다.');}
+    function requestLogout() {
+      if(!state.authenticated)return;
+      let backdrop=$('logoutConfirmModal');
+      if(!backdrop){
+        backdrop=document.createElement('div');backdrop.className='modal-backdrop';backdrop.id='logoutConfirmModal';backdrop.setAttribute('aria-hidden','true');
+        backdrop.innerHTML='<section class="feature-modal logout-confirm-modal" role="dialog" aria-modal="true" aria-labelledby="logoutConfirmTitle"><div class="logout-confirm-icon">↪</div><h2 id="logoutConfirmTitle">로그아웃할까요?</h2><p>관리자 세션을 종료하고 일반 노래책 화면으로 돌아갑니다.</p><div class="logout-confirm-actions"><button type="button" class="action-button" id="logoutConfirmCancel">취소</button><button type="button" class="action-button primary" id="logoutConfirmAccept">로그아웃</button></div></section>';
+        document.body.append(backdrop);
+        $('logoutConfirmCancel').addEventListener('click',()=>modal('logoutConfirmModal',false));
+        $('logoutConfirmAccept').addEventListener('click',()=>{modal('logoutConfirmModal',false);logout();});
+        backdrop.addEventListener('click',e=>{if(e.target===backdrop)modal('logoutConfirmModal',false);});
+      }
+      modal('logoutConfirmModal',true);
+    }
     async function saveFile(type,content) {
       if(!state.authenticated||!state.token||state.role!=='admin')throw new Error('총괄관리자 로그인이 필요합니다.');
       const r=await fetch(WORKER_URL,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({sessionToken:state.token,action:'save',fileType:type,content})});
@@ -1740,7 +1751,7 @@ function exportAdminXlsx(){
     $('adminMenuCheck').addEventListener('click',()=>inspectAdminSongData());
     $('adminMenuSearchData').addEventListener('click',()=>editAdminSearchData());
     $('adminMenuBulk').addEventListener('click',()=>bulkAddAdminSongDates());
-    $('adminMenuLogout').addEventListener('click',()=>{modal('adminMenuModal',false);logout();});
+    $('adminMenuLogout').addEventListener('click',()=>{modal('adminMenuModal',false);requestLogout();});
     $('noticeNavButton').addEventListener('click',openNoticeModal);
     $('noticeCloseButton').addEventListener('click',()=>modal('noticeModal',false));
     $('noticeEditButton').addEventListener('click',startNoticeEdit);
@@ -1750,7 +1761,7 @@ function exportAdminXlsx(){
     $('noticeModal').addEventListener('click',e=>{if(e.target===$('noticeModal'))modal('noticeModal',false);});
     document.querySelector('.brand').addEventListener('click',openAuth);
     $('addSongButton').addEventListener('click',()=>openSongEditor('registered',-1));
-    $('logoutButton').addEventListener('click',logout);
+    $('logoutButton').addEventListener('click',requestLogout);
     $('vodManageButton').addEventListener('click',openVodManager);
     $('authCancel').addEventListener('click',()=>modal('authModal',false));
     $('authSubmit').addEventListener('click',login);
@@ -1800,10 +1811,27 @@ function exportAdminXlsx(){
   // 검색 자동완성: 제목/가수/발음 일치 항목을 제안하고 기존 검색 필터에 연결
   function renderLegacySearchAutocomplete(){
     const host=$('songSearchAutocomplete'),q=normalize(searchInput.value);if(!host||!state.detailFilterState.autocomplete||!q){host?.classList.remove('active');return;}
-    const matches=state.songs.map(song=>({song,rank:normalize(song.title)===q?0:normalize(state.pronunciation[song.title]||'')===q?1:normalize(song.artist)===q?2:3}))
-      .filter(x=>{const s=x.song;return normalize(s.title).includes(q)||normalize(s.artist).includes(q)||normalize(state.pronunciation[s.title]||'').includes(q)||normalize(state.pronunciation[s.artist]||'').includes(q);})
-      .sort((a,b)=>a.rank-b.rank||collator.compare(a.song.title||'',b.song.title||'')).slice(0,8);
-    host.innerHTML='';matches.forEach(({song})=>{const b=document.createElement('button');b.type='button';b.className='legacy-search-suggestion';b.innerHTML=`<strong>${escapeHTML(song.title||'제목 없음')}</strong><span>${escapeHTML(song.artist||'가수 미상')}</span>`;b.addEventListener('mousedown',e=>e.preventDefault());b.addEventListener('click',()=>{searchInput.value=song.title||'';host.classList.remove('active');applyFilters();});host.append(b);});host.classList.toggle('active',matches.length>0);
+    const matches=[];
+    state.songs.forEach(song=>{
+      const title=String(song.title||'제목 없음'),artist=String(song.artist||'가수 미상');
+      const titleMatch=normalize(title).includes(q)||normalize(state.pronunciation[title]||'').includes(q);
+      const artistMatch=normalize(artist).includes(q)||normalize(state.pronunciation[artist]||'').includes(q);
+      if(titleMatch)matches.push({kind:'노래제목',value:title,search:title,rank:normalize(title)===q?0:1});
+      if(artistMatch)matches.push({kind:'가수명',value:artist,search:artist,rank:normalize(artist)===q?0:2});
+    });
+    const unique=new Map();
+    matches.sort((a,b)=>a.rank-b.rank||collator.compare(a.value,b.value)||a.kind.localeCompare(b.kind,'ko')).forEach(item=>{
+      const key=item.kind+'_'+normalize(item.value);if(!unique.has(key))unique.set(key,item);
+    });
+    const results=[...unique.values()].slice(0,8);
+    host.innerHTML='';results.forEach(item=>{
+      const b=document.createElement('button');b.type='button';b.className='legacy-search-suggestion';
+      const kind=document.createElement('span');kind.className='legacy-search-kind';kind.textContent=item.kind;
+      const value=document.createElement('strong');value.textContent=item.value;
+      b.append(kind,value);b.addEventListener('mousedown',e=>e.preventDefault());
+      b.addEventListener('click',()=>{searchInput.value=item.search;host.classList.remove('active');applyFilters();});
+      host.append(b);
+    });host.classList.toggle('active',results.length>0);
   }
   searchInput.addEventListener('input',renderLegacySearchAutocomplete);
   searchInput.addEventListener('focus',renderLegacySearchAutocomplete);
@@ -2046,19 +2074,6 @@ function exportAdminXlsx(){
       if(!importButton){importButton=document.createElement('button');importButton.type='button';importButton.id='importUnregisteredButton';importButton.className='small-button import-unregistered-button';importButton.textContent='미등록곡에서 가져오기';importButton.addEventListener('click',()=>document.dispatchEvent(new Event('badabi-open-import-unregistered')));heading.insertBefore(importButton,heading.querySelector('#songModalClose'));}
       importButton.hidden=!(index<0&&type==='registered'&&state.authenticated&&state.role==='admin');
     }
-    const wrap=$('songEditTargetWrap');if(wrap){
-      wrap.hidden=index>=0;
-      if(index<0){
-        const select=$('songEditTarget');select.value=type;
-        let toggle=$('songEditTargetToggle');
-        if(!toggle){toggle=document.createElement('div');toggle.id='songEditTargetToggle';toggle.className='song-target-toggle';wrap.append(toggle);}
-        toggle.replaceChildren();
-        [['registered','노래책에 등록'],['unregistered','미등록곡에 추가']].forEach(([value,label])=>{
-          const button=document.createElement('button');button.type='button';button.textContent=label;button.className=select.value===value?'selected':'';
-          button.addEventListener('click',()=>{select.value=value;select.dispatchEvent(new Event('change',{bubbles:true}));toggle.querySelectorAll('button').forEach(b=>b.classList.toggle('selected',b===button));});toggle.append(button);
-        });
-      }
-    }
   };
   // 노래 추가 창에서 기존 미등록곡을 골라 노래책으로 이동합니다.
   if(!$('importUnregisteredModal')){
@@ -2071,7 +2086,7 @@ function exportAdminXlsx(){
       const source=state.stats.unregisteredSongs||[];
       const matches=source.map((song,index)=>({song,index})).filter(x=>!q||normalize(`${x.song.title||''}${x.song.artist||''}`).includes(q));
       if(!matches.length){const empty=document.createElement('div');empty.className='stats-empty';empty.textContent=source.length?'검색 결과가 없습니다.':'이동할 미등록곡이 없습니다.';host.append(empty);return;}
-      matches.forEach(({song,index})=>{const button=document.createElement('button');button.type='button';button.className='import-unregistered-item';const title=document.createElement('strong');title.textContent=song.title||'제목 없음';const artist=document.createElement('span');artist.textContent=song.artist||'가수 미상';button.append(title,artist);button.addEventListener('click',()=>{const currentIndex=(state.stats.unregisteredSongs||[]).findIndex(x=>identity(x)===identity(song));if(currentIndex<0){toast('선택한 곡을 찾을 수 없습니다.');renderImportList();return;}const selected=state.stats.unregisteredSongs[currentIndex];closeImport();state.editing={type:'registered',index:-1,promoteFromIdentity:identity(selected)};$('songEditTargetWrap').hidden=true;$('songEditTarget').value='registered';$('songModalTitle').textContent='노래 추가';$('editTitle').value=selected.title||'';$('editArtist').value=selected.artist||'';$('editGenre').value=selected.genre||'';$('editLimit').value=selected.limit||'';$('editEtc').value=selected.etc||'';renderDateRecordInputs(datesFor(selected));$('deleteSongButton').hidden=true;$('songError').textContent='';$('editTitle').focus({preventScroll:true});});host.append(button);});
+      matches.forEach(({song,index})=>{const button=document.createElement('button');button.type='button';button.className='import-unregistered-item';const title=document.createElement('strong');title.textContent=song.title||'제목 없음';const artist=document.createElement('span');artist.textContent=song.artist||'가수 미상';button.append(title,artist);button.addEventListener('click',()=>{const currentIndex=(state.stats.unregisteredSongs||[]).findIndex(x=>identity(x)===identity(song));if(currentIndex<0){toast('선택한 곡을 찾을 수 없습니다.');renderImportList();return;}const selected=state.stats.unregisteredSongs[currentIndex];closeImport();state.editing={type:'registered',index:-1,promoteFromIdentity:identity(selected)};$('songModalTitle').textContent='노래 추가';$('editTitle').value=selected.title||'';$('editArtist').value=selected.artist||'';$('editGenre').value=selected.genre||'';$('editLimit').value=selected.limit||'';$('editEtc').value=selected.etc||'';renderDateRecordInputs(datesFor(selected));$('deleteSongButton').hidden=true;$('songError').textContent='';$('editTitle').focus({preventScroll:true});});host.append(button);});
     }
     document.addEventListener('badabi-open-import-unregistered',()=>{$('importUnregisteredSearch').value='';renderImportList();modal('importUnregisteredModal',true);});
     $('importUnregisteredClose').addEventListener('click',closeImport);
@@ -2079,7 +2094,6 @@ function exportAdminXlsx(){
     backdrop.addEventListener('click',e=>{if(e.target===backdrop)closeImport();});
   }
   $('adminMenuAddSong')?.addEventListener('click',()=>{returnToAdminMenu=true;},true);
-  const targetSelect=$('songEditTarget');if(targetSelect)targetSelect.addEventListener('change',()=>{if(state.editing.index<0)state.editing.type=targetSelect.value;});
   const oldCancelSong=$('songCancel').onclick;
   $('songCancel').addEventListener('click',()=>{if(returnToAdminMenu){returnToAdminMenu=false;modal('adminMenuModal',true);}});
   $('songModalClose').addEventListener('click',()=>{if(returnToAdminMenu){returnToAdminMenu=false;modal('adminMenuModal',true);}});
@@ -2245,7 +2259,7 @@ function exportAdminXlsx(){
     const songbookNav=document.querySelector('.nav-item[data-page="노래책"]');
     if(songbookNav)songbookNav.after(button);else noticeNav.after(button);
     const backdrop=document.createElement('div');backdrop.className='modal-backdrop';backdrop.id='neverPlayedRecommendModal';backdrop.setAttribute('aria-hidden','true');
-    backdrop.innerHTML='<section class="feature-modal never-played-modal" role="dialog" aria-modal="true" aria-labelledby="neverPlayedTitle"><div class="admin-menu-heading"><h2 id="neverPlayedTitle">한 번도 안 부른 노래 추천</h2><button type="button" class="notice-top-close" id="neverPlayedClose" aria-label="닫기">×</button></div><p class="feature-muted" id="neverPlayedDescription"></p><div id="neverPlayedList" class="never-played-list"></div><div class="modal-actions"><button type="button" class="action-button" id="neverPlayedRefresh">다시 추천</button><button type="button" class="action-button primary" id="neverPlayedDone">닫기</button></div></section>';
+    backdrop.innerHTML='<section class="feature-modal never-played-modal" role="dialog" aria-modal="true" aria-labelledby="neverPlayedTitle"><div class="admin-menu-heading never-played-heading"><h2 id="neverPlayedTitle">한 번도 안 부른 노래 추천</h2><div class="never-played-heading-actions"><button type="button" class="action-button" id="neverPlayedRefresh">다시 추천</button><button type="button" class="notice-top-close" id="neverPlayedClose" aria-label="닫기">×</button></div></div><p class="feature-muted" id="neverPlayedDescription"></p><div id="neverPlayedList" class="never-played-list"></div></section>';
     document.body.append(backdrop);
     function renderNeverPlayed(){
       const host=$('neverPlayedList');host.replaceChildren();
@@ -2261,10 +2275,21 @@ function exportAdminXlsx(){
     }
     const closeNeverPlayed=()=>modal('neverPlayedRecommendModal',false);
     button.addEventListener('click',()=>{renderNeverPlayed();modal('neverPlayedRecommendModal',true);});
-    $('neverPlayedClose').addEventListener('click',closeNeverPlayed);$('neverPlayedDone').addEventListener('click',closeNeverPlayed);
+    $('neverPlayedClose').addEventListener('click',closeNeverPlayed);
     $('neverPlayedRefresh').addEventListener('click',renderNeverPlayed);
     backdrop.addEventListener('click',e=>{if(e.target===backdrop)closeNeverPlayed();});
   }
+
+  const logoutAndNoticePolish=document.createElement('style');logoutAndNoticePolish.textContent=`
+    .logout-confirm-modal{width:min(390px,100%);padding:24px;gap:12px;text-align:center}
+    .logout-confirm-icon{width:42px;height:42px;margin:0 auto 2px;display:grid;place-items:center;border-radius:14px;background:#eef4ff;color:#6681c5;font-size:20px}
+    .logout-confirm-modal h2{margin:0;color:#34446b;font-size:17px}
+    .logout-confirm-modal p{margin:0;color:#7c879d;font-size:12px;line-height:1.7}
+    .logout-confirm-actions{display:flex;justify-content:center;gap:8px;margin-top:6px}
+    .logout-confirm-actions button{min-width:88px}
+    .never-played-heading-actions{display:flex;align-items:center;gap:7px}
+    .never-played-heading-actions .action-button{padding:7px 11px;font-size:11px}
+`;document.head.append(logoutAndNoticePolish);
 
   const finalVisualFix=document.createElement('style');finalVisualFix.textContent=`
     /* Keep song rows to exactly two lines: restriction + title, then artist. */
@@ -2303,9 +2328,6 @@ function exportAdminXlsx(){
     .summary-heading,.summary-heading span:not(.summary-dot){color:#9299a8!important}
     .summary-dot{color:#b9bfca!important}
     /* Song row layout is defined above to preserve the requested two-line structure. */
-    /* Add-only registration target toggle. */
-    #songEditTarget{display:none!important}
-    .song-target-toggle{display:flex;gap:6px;margin-left:auto;padding:3px;border:1px solid #e2e8f3;border-radius:9px;background:#f6f8fc}
     .song-target-toggle button{padding:7px 10px;border:0;border-radius:7px;background:transparent;color:#778196;font-size:11px;font-weight:650;cursor:pointer;white-space:nowrap}
     .song-target-toggle button.selected{background:#fff;color:#536fe0;box-shadow:0 1px 4px #26395b18}
     /* Never-played recommendation modal. */
