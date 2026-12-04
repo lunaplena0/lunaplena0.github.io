@@ -773,7 +773,6 @@
   <div class="modal-backdrop" id="noticeModal" aria-hidden="true">
     <div class="feature-modal notice-feature-modal" role="dialog" aria-modal="true" aria-labelledby="noticeModalTitle">
       <div class="notice-modal-heading"><h2 id="noticeModalTitle">공지사항</h2><button type="button" class="notice-top-close" id="noticeCloseButton" aria-label="공지 팝업 닫기" title="닫기">×</button></div>
-      <span class="notice-admin-label" id="noticeAdminLabel" hidden>관리자 편집 가능</span>
       <div id="noticeModalContent" class="notice-modal-content">공지사항이 없습니다.</div>
       <div id="noticeEditorWrap" class="notice-editor-wrap" hidden>
         <div class="notice-format-toolbar">
@@ -1093,7 +1092,7 @@
       const colors=['#E58A93','#E9A06A','#DCC75C','#78B98A','#78A9D6','#8176B5','#A879B3','#69AAA2'],radius=66,circ=2*Math.PI*radius;let offset=0;
       const segments=items.map((x,i)=>{const length=x.value/total*circ;const html=`<circle cx="75" cy="75" r="${radius}" fill="none" stroke="${colors[i%colors.length]}" stroke-width="28" stroke-dasharray="${length} ${circ-length}" stroke-dashoffset="${-offset}"></circle>`;offset+=length;return html;}).join('');
       const legend=items.map((x,i)=>`<div class="stats-legend-row"><span class="stats-legend-dot" style="background:${colors[i%colors.length]}"></span><span class="stats-legend-name">${escapeHTML(x.label)}</span><span class="stats-legend-value">${x.value}곡 · ${(x.value/total*100).toFixed(1)}%</span></div>`).join('');
-      return `<div class="stats-donut-wrap"><div class="stats-donut"><svg viewBox="0 0 150 150" aria-hidden="true"><g transform="rotate(-90 75 75)">${segments}</g></svg><div class="stats-donut-center"><strong>${total}</strong><span>곡</span></div></div><div class="stats-legend">${legend}</div></div>`;
+      return `<div class="stats-donut-wrap stats-donut-wrap-stacked"><div class="stats-donut"><svg viewBox="0 0 150 150" aria-hidden="true"><g transform="rotate(-90 75 75)">${segments}</g></svg><div class="stats-donut-center"><strong>${total}</strong><span>곡</span></div></div><div class="stats-legend">${legend}</div></div>`;
     }
     function makeRecentSongCards(items){
       if(!items.length)return '<div class="stats-empty">최근 30일 기록이 없습니다.</div>';
@@ -1224,7 +1223,7 @@
       renderNoticeContent(state.notice);$('noticeError').textContent='';$('noticeEditorWrap').hidden=true;
       $('noticeModalContent').hidden=false;$('noticeEditButton').hidden=!(state.authenticated&&state.role==='admin');
       $('noticeCancelEditButton').hidden=true;$('noticeSaveButton').hidden=true;
-      $('noticeAdminLabel').hidden=!(state.authenticated&&state.role==='admin');modal('noticeModal');
+      modal('noticeModal');
     }
     function startNoticeEdit(){
       if(!state.authenticated||state.role!=='admin'){toast('총괄관리자 로그인이 필요합니다.');return;}
@@ -2027,7 +2026,19 @@ function exportAdminXlsx(){
   openSongEditor=function(type,index=-1){
     returnToAdminMenu=returnToAdminMenu||!!(state.authenticated&&state.role==='admin'&&$('adminMenuModal')?.classList.contains('active'));
     oldOpenSongEditor(type,index);
-    const wrap=$('songEditTargetWrap');if(wrap){wrap.hidden=index>=0; if(index<0)$('songEditTarget').value=type;}
+    const wrap=$('songEditTargetWrap');if(wrap){
+      wrap.hidden=index>=0;
+      if(index<0){
+        const select=$('songEditTarget');select.value=type;
+        let toggle=$('songEditTargetToggle');
+        if(!toggle){toggle=document.createElement('div');toggle.id='songEditTargetToggle';toggle.className='song-target-toggle';wrap.append(toggle);}
+        toggle.replaceChildren();
+        [['registered','노래책에 등록'],['unregistered','미등록곡에 추가']].forEach(([value,label])=>{
+          const button=document.createElement('button');button.type='button';button.textContent=label;button.className=select.value===value?'selected':'';
+          button.addEventListener('click',()=>{select.value=value;select.dispatchEvent(new Event('change',{bubbles:true}));toggle.querySelectorAll('button').forEach(b=>b.classList.toggle('selected',b===button));});toggle.append(button);
+        });
+      }
+    }
   };
   $('adminMenuAddSong')?.addEventListener('click',()=>{returnToAdminMenu=true;},true);
   const targetSelect=$('songEditTarget');if(targetSelect)targetSelect.addEventListener('change',()=>{if(state.editing.index<0)state.editing.type=targetSelect.value;});
@@ -2152,6 +2163,102 @@ function exportAdminXlsx(){
     // 검색창·정렬의 불필요한 재렌더를 한 프레임으로 묶어 입력/선택 반응을 가볍게 함
   let filterFrame=0;const oldApply=applyFilters;
   applyFilters=function(){if(filterFrame)cancelAnimationFrame(filterFrame);filterFrame=requestAnimationFrame(()=>{filterFrame=0;oldApply();});};
+
+  // 제한 태그는 제목 위가 아닌 제목 왼쪽에 배치하고, 긴 제목은 끝까지 이동한 뒤 처음으로 순간 복귀합니다.
+  const previousTaggedMakeSongRow=makeSongRow;
+  makeSongRow=function(song,type='registered',index=0){
+    const row=previousTaggedMakeSongRow(song,type,index),title=row.querySelector('.song-title');
+    if(title){
+      const text=document.createElement('span');text.className='song-title-text';text.textContent=title.textContent;
+      title.parentNode.querySelectorAll(':scope > .song-row-limit').forEach(oldTag=>oldTag.remove());
+      title.replaceChildren(text);
+      const raw=String(song.limit||'').trim();
+      if(raw){
+        const tag=document.createElement('span');tag.className='song-row-limit';
+        if(/기타/.test(raw))tag.textContent='기타연주';
+        else if(/^\d+$/.test(raw))tag.textContent=raw+'개';
+        else tag.textContent=raw;
+        title.parentNode.insertBefore(tag,title);
+      }
+      const animate=()=>{
+        title.classList.remove('song-title-marquee');
+        title.style.removeProperty('--marquee-distance');
+        text.style.removeProperty('--marquee-duration');
+        if(text.scrollWidth>title.clientWidth+3){
+          const distance=Math.ceil(text.scrollWidth-title.clientWidth+18);
+          title.style.setProperty('--marquee-distance',`-${distance}px`);
+          text.style.setProperty('--marquee-duration',`${Math.max(5,distance/24)}s`);
+          title.classList.add('song-title-marquee');
+        }
+      };
+      requestAnimationFrame(animate);
+    }
+    return row;
+  };
+
+  // 공지 메뉴 바로 아래에 '한 번도 안 부른 노래 추천'을 제공하고, 메인 목록과 동일한 행/날짜 구조로 표시합니다.
+  const noticeNav=$('noticeNavButton');
+  if(noticeNav&&!$('neverPlayedRecommendButton')){
+    const button=document.createElement('button');button.type='button';button.id='neverPlayedRecommendButton';button.className='nav-item never-played-nav-item';
+    button.innerHTML='<span class="nav-icon">✧</span><span class="nav-label">안 부른 곡 추천</span>';
+    noticeNav.after(button);
+    const backdrop=document.createElement('div');backdrop.className='modal-backdrop';backdrop.id='neverPlayedRecommendModal';backdrop.setAttribute('aria-hidden','true');
+    backdrop.innerHTML='<section class="feature-modal never-played-modal" role="dialog" aria-modal="true" aria-labelledby="neverPlayedTitle"><div class="admin-menu-heading"><h2 id="neverPlayedTitle">한 번도 안 부른 노래 추천</h2><button type="button" class="notice-top-close" id="neverPlayedClose" aria-label="닫기">×</button></div><p class="feature-muted" id="neverPlayedDescription"></p><div id="neverPlayedList" class="never-played-list"></div><div class="modal-actions"><button type="button" class="action-button" id="neverPlayedRefresh">다시 추천</button><button type="button" class="action-button primary" id="neverPlayedDone">닫기</button></div></section>';
+    document.body.append(backdrop);
+    function renderNeverPlayed(){
+      const host=$('neverPlayedList');host.replaceChildren();
+      const pool=state.songs.filter(song=>countFor(song)===0).slice();
+      // 한 번에 최대 8곡을 무작위로 제안합니다.
+      for(let i=pool.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[pool[i],pool[j]]=[pool[j],pool[i]];}
+      const picks=pool.slice(0,8);
+      $('neverPlayedDescription').textContent=`아직 부른 기록이 없는 노래 ${pool.length}곡 중 ${picks.length}곡을 추천합니다.`;
+      if(!picks.length){const empty=document.createElement('div');empty.className='stats-empty';empty.textContent='아직 추천할 미청취 노래가 없습니다.';host.append(empty);return;}
+      const fragment=document.createDocumentFragment();
+      picks.forEach(song=>{const idx=state.songs.indexOf(song);const row=makeSongRow(song,'registered',idx);row.classList.add('never-played-song-row');fragment.append(row,makeDateDetail(song));});
+      host.append(fragment);
+    }
+    const closeNeverPlayed=()=>modal('neverPlayedRecommendModal',false);
+    button.addEventListener('click',()=>{renderNeverPlayed();modal('neverPlayedRecommendModal',true);});
+    $('neverPlayedClose').addEventListener('click',closeNeverPlayed);$('neverPlayedDone').addEventListener('click',closeNeverPlayed);
+    $('neverPlayedRefresh').addEventListener('click',renderNeverPlayed);
+    backdrop.addEventListener('click',e=>{if(e.target===backdrop)closeNeverPlayed();});
+  }
+
+  const finalVisualFix=document.createElement('style');finalVisualFix.textContent=`
+    /* Header hierarchy: title and page name black, aggregate counts muted. */
+    .breadcrumb,.breadcrumb span,.breadcrumb strong{color:#252936!important}
+    .summary-heading,.summary-heading span:not(.summary-dot){color:#9299a8!important}
+    .summary-dot{color:#b9bfca!important}
+    /* Inline restriction badge and title. */
+    .song-row .song-info-main{display:flex!important;align-items:center;gap:7px;min-width:0;width:100%}
+    .song-row .song-title{display:block;flex:1 1 auto;width:auto;min-width:0;max-width:100%;overflow:hidden;white-space:nowrap;text-overflow:clip}
+    .song-row .song-row-limit{flex:0 0 auto;margin:0!important;padding:3px 6px;font-size:10px}
+    .song-title-text{display:inline-block;white-space:nowrap;max-width:none}
+    .song-title-marquee .song-title-text{animation:songTitleMarquee var(--marquee-duration,7s) linear infinite}
+    @keyframes songTitleMarquee{0%,8%{transform:translateX(0)}92%,100%{transform:translateX(var(--marquee-distance,0px))}}
+    /* Add-only registration target toggle. */
+    #songEditTarget{display:none!important}
+    .song-target-toggle{display:flex;gap:6px;margin-left:auto;padding:3px;border:1px solid #e2e8f3;border-radius:9px;background:#f6f8fc}
+    .song-target-toggle button{padding:7px 10px;border:0;border-radius:7px;background:transparent;color:#778196;font-size:11px;font-weight:650;cursor:pointer;white-space:nowrap}
+    .song-target-toggle button.selected{background:#fff;color:#536fe0;box-shadow:0 1px 4px #26395b18}
+    /* Never-played recommendation modal. */
+    .never-played-nav-item{margin-bottom:3px}
+    .never-played-modal{width:min(620px,calc(100vw - 28px));max-height:min(82vh,760px);overflow:hidden;display:flex;flex-direction:column;gap:10px}
+    .never-played-modal .admin-menu-heading{display:flex;align-items:center;justify-content:space-between;flex:0 0 auto}
+    .never-played-modal .feature-muted{margin:0;color:#8993a5;font-size:11px}
+    .never-played-list{min-height:0;overflow:auto;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+    .never-played-song-row{min-height:58px;grid-template-columns:minmax(0,1fr) auto auto;padding:7px 2px}
+    .never-played-song-row .song-row-edit{display:none!important}
+    .never-played-song-row .song-info-main{min-width:0}
+    .never-played-song-row .song-title{font-size:12px}
+    .never-played-song-row .song-artist{font-size:11px}
+    .never-played-song-row+.song-dates{padding:7px!important}
+    /* Donut chart legend below the graphic. */
+    .stats-donut-wrap-stacked{display:flex;flex-direction:column;align-items:center;gap:12px}
+    .stats-donut-wrap-stacked .stats-donut{flex:0 0 auto}
+    .stats-donut-wrap-stacked .stats-legend{width:100%;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 12px}
+    @media(max-width:620px){.song-target-toggle button{padding:7px 8px;font-size:10px}.stats-donut-wrap-stacked .stats-legend{grid-template-columns:1fr}.never-played-song-row{grid-template-columns:minmax(0,1fr) auto}}
+  `;document.head.append(finalVisualFix);
 })();
 </script>
 
