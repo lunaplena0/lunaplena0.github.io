@@ -2376,26 +2376,53 @@ html body body :is(
             }catch(error){target.textContent="";}
         }
 
+        // 등록곡·미등록곡 기록이 공유하는 날짜별 항목을 초기화합니다.
+        function getOrCreateSongbookLogDay(days, date) {
+            let day = days.find(item => item && item.date === date);
+            if (!day) {
+                day = {
+                    date,
+                    recordAdded: 0,
+                    songAdded: 0,
+                    songDeleted: 0,
+                    songAddedNames: [],
+                    songDeletedNames: [],
+                    songUpdated: [],
+                    movedToUnregistered: [],
+                    movedToRegistered: [],
+                    jsonSaved: [],
+                    jsonReplaced: [],
+                    searchData: { added: [], deleted: [], changed: [] },
+                    vodAdded: [],
+                    vodDeleted: [],
+                    vodChanged: [],
+                    backup: false,
+                    recordsAdded: 0,
+                    recordsDeleted: 0,
+                    unregisteredAdded: [],
+                    unregisteredDeleted: [],
+                    unregisteredUpdated: []
+                };
+                days.push(day);
+            }
+            return day;
+        }
+
+        // 변경 기록 저장 후 최신 기록과 열려 있는 관리자 기록 화면을 갱신합니다.
+        function refreshSongbookLogViews() {
+            refreshLatestSongbookChange();
+            const view = document.getElementById("songManageLogs");
+            if (view && view.classList.contains("active")) renderSongbookLogs();
+        }
+
         async function appendSongbookLogEvent(event) {
             if (!hasSongbookLogEvent(event) || !isSongAuthenticated || songUserRole !== "admin") return;
             const response = await fetch(`${SONGBOOK_LOG_URL}${Date.now()}`, { cache: "no-store" });
             if (!response.ok) throw new Error("변경 기록을 불러오지 못했습니다.");
             const responseBody = await response.json().catch(() => ({}));
             if(!responseBody.success || !responseBody.found || !responseBody.data) throw new Error("변경 기록 데이터가 없어 기존 기록을 보호하기 위해 저장을 중단했습니다.");
-            const current = responseBody.data;
-            const days = Array.isArray(current.days) ? current.days : [];
-            const date = getSongbookLogDate();
-            let day = days.find(item => item && item.date === date);
-            if (!day) {
-                day = {
-                    date, recordAdded: 0,
-                    songAdded: 0, songDeleted: 0, songAddedNames: [], songDeletedNames: [],
-                    songUpdated: [], movedToUnregistered: [], movedToRegistered: [],
-                    jsonSaved: [], jsonReplaced: [], searchData: { added: [], deleted: [], changed: [] },
-                    vodAdded: [], vodDeleted: [], vodChanged: [], backup: false
-                };
-                days.push(day);
-            }
+            const days = Array.isArray(responseBody.data.days) ? responseBody.data.days : [];
+            const day = getOrCreateSongbookLogDay(days, getSongbookLogDate());
             day.recordAdded = Math.max(0, Number(day.recordAdded) || 0) + Math.max(0, Number(event.recordAdded) || 0);
             if (event.recordAddedRegistered !== undefined || event.recordAddedUnregistered !== undefined) {
                 day.recordAddedRegistered = Math.max(0, Number(day.recordAddedRegistered) || 0) + Math.max(0, Number(event.recordAddedRegistered) || 0);
@@ -2415,9 +2442,7 @@ html body body :is(
             day.backup = day.backup === true || event.backup === true;
             days.sort((a, b) => String(b.date).localeCompare(String(a.date)));
             await saveWorkerFile("songbooklog", { days });
-            refreshLatestSongbookChange();
-            const view = document.getElementById("songManageLogs");
-            if (view && view.classList.contains("active")) renderSongbookLogs();
+            refreshSongbookLogViews();
         }
 
         function hasSongStatsLogEvent(event) {
@@ -2438,10 +2463,8 @@ html body body :is(
             if(!response.ok)throw new Error("변경 기록을 불러오지 못했습니다.");
             const body=await response.json().catch(()=>({}));
             if(!body.success || !body.found || !body.data) throw new Error("변경 기록 데이터가 없어 기존 기록을 보호하기 위해 저장을 중단했습니다.");
-            const days=Array.isArray(body.data.days)?body.data.days:[];
-            const date=getSongbookLogDate();
-            let day=days.find(item=>item&&item.date===date);
-            if(!day){day={date,recordAdded:0,songAdded:0,songDeleted:0,songAddedNames:[],songDeletedNames:[],songUpdated:[],movedToUnregistered:[],movedToRegistered:[],jsonSaved:[],jsonReplaced:[],searchData:{added:[],deleted:[],changed:[]},vodAdded:[],vodDeleted:[],vodChanged:[],backup:false,recordsAdded:0,recordsDeleted:0,unregisteredAdded:[],unregisteredDeleted:[],unregisteredUpdated:[]};days.push(day);}
+            const days = Array.isArray(body.data.days) ? body.data.days : [];
+            const day = getOrCreateSongbookLogDay(days, getSongbookLogDate());
             day.recordsAdded=(Number(day.recordsAdded)||0)+(Number(event.recordsAdded)||0);
             day.recordsDeleted=(Number(day.recordsDeleted)||0)+(Number(event.recordsDeleted)||0);
             ["unregisteredAdded","unregisteredDeleted","unregisteredUpdated","movedToUnregistered","movedToRegistered"].forEach(key=>{
@@ -2450,9 +2473,7 @@ html body body :is(
             });
             days.sort((a,b)=>String(b.date).localeCompare(String(a.date)));
             await saveWorkerFile("songbooklog",{days});
-            refreshLatestSongbookChange();
-            const view=document.getElementById("songManageLogs");
-            if(view&&view.classList.contains("active"))renderSongbookLogs();
+            refreshSongbookLogViews();
         }
 
         function getUnregisteredStatsDiff(oldStats, newStats) {
@@ -3233,70 +3254,167 @@ html body body :is(
         }
         function toggleUnregisteredSongs(event){if(event){event.preventDefault();event.stopPropagation()}const section=document.querySelector("#songManageModal #songAddModal .song-unregistered-section");if(!section)return;const collapsed=section.classList.toggle("collapsed");const button=section.querySelector(".song-unregistered-header");if(button)button.setAttribute("aria-expanded",String(!collapsed))}
          
-         function downloadBlobFile(blob,filename){const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download=filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000)}
-         function downloadCurrentJson(type){
-            if(!isSongAuthenticated){openSongAuthModal();return;}
-            let content,filename;
-            if(type==="songlist"){filename="songlist.json";content=getCurrentSongListContent();}
-            else if(type==="songdata"){filename="songdata.json";content={notice:currentNoticeText||"",recommendationPopupEnabled:!!recommendationPopupEnabled};}
-            else if(type==="songPronunciation"){filename="songPronunciation.json";content=getCurrentPronunciationContent();}
-            else{return;}
-            downloadBlobFile(new Blob([JSON.stringify(content,null,2)],{type:"application/json;charset=utf-8"}),filename);
-            enqueueSongbookLogSave({backup:true,jsonSaved:[filename]});
-            showToastMessage(`${filename} 파일을 다운로드했습니다.`);
-         }
-
-        function replaceCurrentJson(type){
-            if(!isSongAuthenticated){openSongAuthModal();return;}
-            const fileNames={songlist:"songlist.json",songdata:"songdata.json",songPronunciation:"songPronunciation.json"};
-            const fileName=fileNames[type];
-            if(!fileName){showToastMessage("지원하지 않는 JSON 항목입니다.");return;}
-            const input=document.createElement("input");
-            input.type="file";input.accept=".json,application/json";input.style.display="none";
-            input.addEventListener("change",async()=>{
-                const file=input.files&&input.files[0];input.remove();if(!file)return;
-                try{
-                    const content=JSON.parse(await file.text());
-                    if(!content||typeof content!=="object"||Array.isArray(content))throw new Error("JSON 최상위 값은 객체여야 합니다.");
-                    if(type==="songlist"){
-                        for(const key of ["songs","unregisteredSongs","vodSources"]){if(!Array.isArray(content[key]))throw new Error(`songlist.json에 ${key} 배열이 없거나 형식이 올바르지 않습니다.`);}
-                        if(content.songs.some(song=>!song||typeof song!=="object"||Array.isArray(song)))throw new Error("songs 배열에는 노래 객체만 들어갈 수 있습니다.");
-                    }else if(type==="songdata"){
-                        if(typeof content.notice!=="string"||typeof content.recommendationPopupEnabled!=="boolean")throw new Error("songdata.json에는 notice 문자열과 recommendationPopupEnabled 논리값이 필요합니다.");
-                    }else if(type==="songPronunciation"){
-                        if(Object.values(content).some(value=>typeof value!=="string"))throw new Error("songPronunciation.json의 모든 값은 문자열이어야 합니다.");
-                    }
-                    const selectedFile=file.name||fileName;
-                    if(!confirm(`${fileName} 데이터를 교체할까요?\n\n선택한 파일: ${selectedFile}\n\n현재 서버 데이터가 이 파일의 내용으로 완전히 교체됩니다. 이 작업은 되돌릴 수 없으니 백업 여부를 확인해주세요.`))return;
-                    let replacementLog=null;
-                    if(type==="songlist"){
-                        const beforeStats=getCurrentStatsContent();
-                        const afterStats={registeredSongs:content.songs,unregisteredSongs:content.unregisteredSongs,vodSources:content.vodSources};
-                        const recordCounts=getAddedSongRecordCounts(beforeStats,afterStats);
-                        replacementLog={recordAdded:recordCounts.registered+recordCounts.unregistered,recordAddedRegistered:recordCounts.registered,recordAddedUnregistered:recordCounts.unregistered,...getVodDateDiff(beforeStats.vodSources,content.vodSources),jsonReplaced:[selectedFile]};
-                        await saveWorkerFile("songlist",content);
-                    }else if(type==="songdata"){
-                        replacementLog={jsonReplaced:[selectedFile]};
-                        await saveWorkerFile("songdata",content);
-                    }else{
-                        replacementLog={searchData:getSearchDataDiff(getCurrentPronunciationContent(),content),jsonReplaced:[selectedFile]};
-                        await saveWorkerFile("songPronunciation",content);
-                    }
-                    if(type==="songPronunciation"){
-                        songPronunciationSourceMap={...content};songPronunciationMap={};
-                        Object.entries(content).forEach(([key,value])=>{const normalized=normalizeSearchText(key);if(normalized)songPronunciationMap[normalized]=String(value);});
-                    }
-                    if(hasSongbookLogEvent(replacementLog)){
-                        try{await appendSongbookLogEvent(replacementLog);}catch(logError){console.error("JSON 교체 후 변경 기록 저장 실패:",logError);}
-                    }
-                    alert(`${fileName} 교체가 완료되었습니다. 최신 데이터를 불러오기 위해 페이지를 새로고침합니다.`);
-                    location.reload();
-                }catch(error){console.error("JSON 교체 실패:",error);showToastMessage(error.message||`${fileName} 교체에 실패했습니다.`);}
-            },{once:true});
-            document.body.appendChild(input);input.click();
+         function downloadBlobFile(blob, filename) {
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement("a");
+            link.href = url;
+            link.download = filename;
+            document.body.appendChild(link);
+            link.click();
+            link.remove();
+            setTimeout(() => URL.revokeObjectURL(url), 1000);
         }
 
-         function downloadSongExcelFile(){
+        function downloadCurrentJson(type) {
+            if (!isSongAuthenticated) {
+                openSongAuthModal();
+                return;
+            }
+
+            let content;
+            let filename;
+            switch (type) {
+                case "songlist":
+                    filename = "songlist.json";
+                    content = getCurrentSongListContent();
+                    break;
+                case "songdata":
+                    filename = "songdata.json";
+                    content = {
+                        notice: currentNoticeText || "",
+                        recommendationPopupEnabled: !!recommendationPopupEnabled
+                    };
+                    break;
+                case "songPronunciation":
+                    filename = "songPronunciation.json";
+                    content = getCurrentPronunciationContent();
+                    break;
+                default:
+                    return;
+            }
+
+            const json = JSON.stringify(content, null, 2);
+            const blob = new Blob([json], {
+                type: "application/json;charset=utf-8"
+            });
+            downloadBlobFile(blob, filename);
+            enqueueSongbookLogSave({ backup: true, jsonSaved: [filename] });
+            showToastMessage(`${filename} 파일을 다운로드했습니다.`);
+        }
+
+        function replaceCurrentJson(type) {
+            if (!isSongAuthenticated) {
+                openSongAuthModal();
+                return;
+            }
+
+            const fileNames = {
+                songlist: "songlist.json",
+                songdata: "songdata.json",
+                songPronunciation: "songPronunciation.json"
+            };
+            const fileName = fileNames[type];
+            if (!fileName) {
+                showToastMessage("지원하지 않는 JSON 항목입니다.");
+                return;
+            }
+
+            const input = document.createElement("input");
+            input.type = "file";
+            input.accept = ".json,application/json";
+            input.style.display = "none";
+            input.addEventListener("change", async () => {
+                const file = input.files && input.files[0];
+                input.remove();
+                if (!file) return;
+
+                try {
+                    const content = JSON.parse(await file.text());
+                    if (!content || typeof content !== "object" || Array.isArray(content)) {
+                        throw new Error("JSON 최상위 값은 객체여야 합니다.");
+                    }
+
+                    if (type === "songlist") {
+                        for (const key of ["songs", "unregisteredSongs", "vodSources"]) {
+                            if (!Array.isArray(content[key])) {
+                                throw new Error(`songlist.json에 ${key} 배열이 없거나 형식이 올바르지 않습니다.`);
+                            }
+                        }
+                        if (content.songs.some(song => !song || typeof song !== "object" || Array.isArray(song))) {
+                            throw new Error("songs 배열에는 노래 객체만 들어갈 수 있습니다.");
+                        }
+                    } else if (type === "songdata") {
+                        if (typeof content.notice !== "string" || typeof content.recommendationPopupEnabled !== "boolean") {
+                            throw new Error("songdata.json에는 notice 문자열과 recommendationPopupEnabled 논리값이 필요합니다.");
+                        }
+                    } else if (type === "songPronunciation") {
+                        if (Object.values(content).some(value => typeof value !== "string")) {
+                            throw new Error("songPronunciation.json의 모든 값은 문자열이어야 합니다.");
+                        }
+                    }
+
+                    const selectedFile = file.name || fileName;
+                    const confirmation = `${fileName} 데이터를 교체할까요?\n\n선택한 파일: ${selectedFile}\n\n현재 서버 데이터가 이 파일의 내용으로 완전히 교체됩니다. 이 작업은 되돌릴 수 없으니 백업 여부를 확인해주세요.`;
+                    if (!confirm(confirmation)) return;
+
+                    let replacementLog = null;
+                    if (type === "songlist") {
+                        const beforeStats = getCurrentStatsContent();
+                        const afterStats = {
+                            registeredSongs: content.songs,
+                            unregisteredSongs: content.unregisteredSongs,
+                            vodSources: content.vodSources
+                        };
+                        const recordCounts = getAddedSongRecordCounts(beforeStats, afterStats);
+                        replacementLog = {
+                            recordAdded: recordCounts.registered + recordCounts.unregistered,
+                            recordAddedRegistered: recordCounts.registered,
+                            recordAddedUnregistered: recordCounts.unregistered,
+                            ...getVodDateDiff(beforeStats.vodSources, content.vodSources),
+                            jsonReplaced: [selectedFile]
+                        };
+                        await saveWorkerFile("songlist", content);
+                    } else if (type === "songdata") {
+                        replacementLog = { jsonReplaced: [selectedFile] };
+                        await saveWorkerFile("songdata", content);
+                    } else {
+                        replacementLog = {
+                            searchData: getSearchDataDiff(getCurrentPronunciationContent(), content),
+                            jsonReplaced: [selectedFile]
+                        };
+                        await saveWorkerFile("songPronunciation", content);
+                    }
+
+                    if (type === "songPronunciation") {
+                        songPronunciationSourceMap = { ...content };
+                        songPronunciationMap = {};
+                        Object.entries(content).forEach(([key, value]) => {
+                            const normalized = normalizeSearchText(key);
+                            if (normalized) songPronunciationMap[normalized] = String(value);
+                        });
+                    }
+
+                    if (hasSongbookLogEvent(replacementLog)) {
+                        try {
+                            await appendSongbookLogEvent(replacementLog);
+                        } catch (logError) {
+                            console.error("JSON 교체 후 변경 기록 저장 실패:", logError);
+                        }
+                    }
+
+                    alert(`${fileName} 교체가 완료되었습니다. 최신 데이터를 불러오기 위해 페이지를 새로고침합니다.`);
+                    location.reload();
+                } catch (error) {
+                    console.error("JSON 교체 실패:", error);
+                    showToastMessage(error.message || `${fileName} 교체에 실패했습니다.`);
+                }
+            }, { once: true });
+
+            document.body.appendChild(input);
+            input.click();
+        }
+
+        function downloadSongExcelFile(){
             if(!isSongAuthenticated){openSongAuthModal();return}
             const songlistJson={notice:currentNoticeText||"",recommendationPopupEnabled:!!recommendationPopupEnabled,songs:getEditableSongContent()};
             const xmlEscape=value=>String(value??"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&apos;");
