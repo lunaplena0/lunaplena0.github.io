@@ -1736,7 +1736,6 @@ html body body :is(
 
         const SONG_LIST_URL = SONGBOOK_WORKER_URL + "/data/songlist?t=";
         const SONG_DATA_URL = SONGBOOK_WORKER_URL + "/data/songdata?t=";
-        const STATS_API_URL = SONG_LIST_URL; // 구형 코드 호환용 별칭
         const SONG_PRONUNCIATION_URL = SONGBOOK_WORKER_URL + "/data/pronunciation?t=";
         const SONGBOOK_LOG_URL = SONGBOOK_WORKER_URL + "/data/songbooklog?t=";
         let songPronunciationMap = {};
@@ -2800,14 +2799,27 @@ html body body :is(
         function getCurrentPronunciationContent() {
             return { ...(songPronunciationSourceMap || {}) };
         }
-        function enqueueAllSongJsonSave(statsLogEvent = null){
-            isSongLocallyMutating=true;
-            songSaveQueue=songSaveQueue.then(async()=>{
-                if(!isSongAuthenticated||!songSessionToken)throw new Error("로그인 세션이 만료되었습니다. 다시 로그인해주세요.");
-                await saveWorkerFile("songlist",getCurrentSongListContent());
-                await saveWorkerFile("songPronunciation",getCurrentPronunciationContent());
-                if(hasSongStatsLogEvent(statsLogEvent)) await appendSongStatsLogEvent(statsLogEvent);
-            }).catch(error=>{console.error("전체 JSON 저장 실패:",error);showToastMessage(error.message||"전체 JSON 저장에 실패했습니다.");}).finally(()=>{setTimeout(()=>{isSongLocallyMutating=false},1000)});
+        function enqueueAllSongJsonSave(statsLogEvent = null) {
+            isSongLocallyMutating = true;
+            songSaveQueue = songSaveQueue.then(async () => {
+                if (!isSongAuthenticated || !songSessionToken) {
+                    throw new Error("로그인 세션이 만료되었습니다. 다시 로그인해주세요.");
+                }
+
+                await saveWorkerFile("songlist", getCurrentSongListContent());
+                await saveWorkerFile("songPronunciation", getCurrentPronunciationContent());
+
+                if (hasSongStatsLogEvent(statsLogEvent)) {
+                    await appendSongStatsLogEvent(statsLogEvent);
+                }
+            }).catch(error => {
+                console.error("전체 JSON 저장 실패:", error);
+                showToastMessage(error.message || "전체 JSON 저장에 실패했습니다.");
+            }).finally(() => {
+                setTimeout(() => {
+                    isSongLocallyMutating = false;
+                }, 1000);
+            });
         }
 
         function enqueueSongServerSave(logEvent = null) {
