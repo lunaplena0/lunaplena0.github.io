@@ -2717,14 +2717,13 @@ html body body :is(
             if (!songSessionToken || !isSongAuthenticated) {
                 throw new Error("로그인 세션이 없습니다. 다시 로그인해주세요.");
             }
+            // 현재 Worker의 실제 데이터 파일만 허용합니다.
+            // 구형 fansongstats / songstatslog는 songlist / songbooklog에 통합되었습니다.
             const endpointMap = {
                 songlist: "/data/songlist",
                 songdata: "/data/songdata",
-                fansongstats: "/data/songlist", // 구형 호출 호환: 통합 songlist에 저장
                 songPronunciation: "/data/pronunciation",
-                pronunciation: "/data/pronunciation",
-                songbooklog: "/data/songbooklog",
-                songstatslog: "/data/songbooklog" // 구형 변경 기록 호출 호환
+                songbooklog: "/data/songbooklog"
             };
             const endpoint = endpointMap[fileType];
             if (!endpoint) throw new Error(`지원하지 않는 데이터 유형입니다: ${fileType}`);
@@ -2770,15 +2769,31 @@ html body body :is(
             });
         }
 
-        function getCurrentSongListContent(){
+        function getCurrentSongListContent() {
             return {
-                songs: (Array.isArray(allSongs) ? allSongs : []).map(song => ({...song, dateTimes: normalizeSongDateTimes(song.dateTimes)})),
-                unregisteredSongs: (Array.isArray(fansongStatsData.unregisteredSongs) ? fansongStatsData.unregisteredSongs : []).map(song => ({...song, dateTimes: normalizeSongDateTimes(song.dateTimes)})),
+                songs: (Array.isArray(allSongs) ? allSongs : []).map(song => ({
+                    ...song,
+                    dateTimes: normalizeSongDateTimes(song.dateTimes)
+                })),
+                unregisteredSongs: (Array.isArray(fansongStatsData.unregisteredSongs) ? fansongStatsData.unregisteredSongs : []).map(song => ({
+                    ...song,
+                    dateTimes: normalizeSongDateTimes(song.dateTimes)
+                })),
                 vodSources: Array.isArray(fansongStatsData.vodSources) ? fansongStatsData.vodSources : []
             };
         }
-        function getCurrentStatsContent(){return {vodSources:Array.isArray(fansongStatsData.vodSources)?fansongStatsData.vodSources:[],registeredSongs:Array.isArray(fansongStatsData.registeredSongs)?fansongStatsData.registeredSongs:[],unregisteredSongs:Array.isArray(fansongStatsData.unregisteredSongs)?fansongStatsData.unregisteredSongs:[]};}
-        function getCurrentPronunciationContent(){return {...(songPronunciationSourceMap||{})};}
+
+        function getCurrentStatsContent() {
+            return {
+                vodSources: Array.isArray(fansongStatsData.vodSources) ? fansongStatsData.vodSources : [],
+                registeredSongs: Array.isArray(fansongStatsData.registeredSongs) ? fansongStatsData.registeredSongs : [],
+                unregisteredSongs: Array.isArray(fansongStatsData.unregisteredSongs) ? fansongStatsData.unregisteredSongs : []
+            };
+        }
+
+        function getCurrentPronunciationContent() {
+            return { ...(songPronunciationSourceMap || {}) };
+        }
         function enqueueAllSongJsonSave(statsLogEvent = null){
             isSongLocallyMutating=true;
             songSaveQueue=songSaveQueue.then(async()=>{
