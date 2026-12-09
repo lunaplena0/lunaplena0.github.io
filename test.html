@@ -2750,9 +2750,9 @@ html body body :is(
             return result;
         }
 
-        function enqueueSongListOnlySave() {
+        function enqueueSongDataSave() {
             isSongLocallyMutating = true;
-            songSaveQueue = songSaveQueue.then(async () => {
+            const saveTask = songSaveQueue.then(async () => {
                 if (!isSongAuthenticated || !songSessionToken) {
                     throw new Error("로그인 세션이 만료되었습니다. 다시 로그인해주세요.");
                 }
@@ -2761,12 +2761,18 @@ html body body :is(
                     recommendationPopupEnabled: !!recommendationPopupEnabled
                 };
                 await saveWorkerFile("songdata", songDataContent);
-            }).catch(error => {
-                console.error("노래책 저장 실패:", error);
-                showToastMessage(error.message || "노래책 서버 저장에 실패했습니다.");
+            });
+
+            // 다음 저장 작업이 실패한 작업 때문에 중단되지 않도록 큐는 별도로 복구합니다.
+            songSaveQueue = saveTask.catch(error => {
+                console.error("공지/추천 설정 저장 실패:", error);
+                showToastMessage(error.message || "공지/추천 설정 서버 저장에 실패했습니다.");
             }).finally(() => {
                 setTimeout(() => { isSongLocallyMutating = false; }, 1000);
             });
+
+            // 호출한 쪽에서 실제 저장 성공 여부를 기다릴 수 있도록 원본 작업을 반환합니다.
+            return saveTask;
         }
 
         function getCurrentSongListContent() {
@@ -3596,7 +3602,7 @@ function plainNoticeToHtml(value){
             closeNoticeEditModal();
             renderNoticeContent(currentNoticeText||"공지사항이 없습니다.");
         }
-        function saveNoticeEdit(){
+        async function saveNoticeEdit(){
             if(!isSongAuthenticated)return;
             const editor=document.getElementById("noticeEditTextarea");
             if(!editor)return;
@@ -3609,8 +3615,13 @@ function plainNoticeToHtml(value){
             renderNoticeContent(currentNoticeText);
             closeNoticeEditModal();
             renderDailyRecommendations();
-            enqueueSongListOnlySave();
-            showToastMessage("노래공지와 추천 설정이 저장되었습니다.");
+
+            try {
+                await enqueueSongDataSave();
+                showToastMessage("노래공지와 추천 설정이 저장되었습니다.");
+            } catch (error) {
+                // 저장 실패 안내는 enqueueSongDataSave에서 표시합니다.
+            }
         }
 
         function serializeNoticeForStorage(editor){
