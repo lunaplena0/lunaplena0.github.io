@@ -1738,13 +1738,6 @@ html body body :is(
         const SONG_DATA_URL = SONGBOOK_WORKER_URL + "/data/songdata?t=";
         const SONG_PRONUNCIATION_URL = SONGBOOK_WORKER_URL + "/data/pronunciation?t=";
         const SONGBOOK_LOG_URL = SONGBOOK_WORKER_URL + "/data/songbooklog?t=";
-        const SONG_SEARCH_URL = SONGBOOK_WORKER_URL + "/search/songs";
-        const SONG_SUGGESTIONS_URL = SONGBOOK_WORKER_URL + "/search/suggestions";
-        const SONG_SORT_URL = SONGBOOK_WORKER_URL + "/songs/sort";
-        const SONG_STATS_OVERVIEW_URL = SONGBOOK_WORKER_URL + "/stats/overview";
-        const SONG_STATS_GENRES_URL = SONGBOOK_WORKER_URL + "/stats/genres";
-        const SONG_STATS_COUNTS_URL = SONGBOOK_WORKER_URL + "/stats/counts";
-        let songQueryRequestId = 0;
         let songPronunciationMap = {};
         let songPronunciationSourceMap = {};
 
@@ -4423,65 +4416,152 @@ function openRecommendModal() { generateRecommendations(); showModalOnTop("recom
         }
 
         function updateFilteredAndSorted() {
-            const requestId = ++songQueryRequestId;
-            const searchInput = document.getElementById("searchInput");
-            const requestBody = {
-                keyword: searchInput ? searchInput.value : "",
-                currentFilter,
-                currentCountFilterValue,
-                currentCountFilterOperator,
-                excludeZeroCount,
-                currentRecentFilter,
-                currentMonthFilter,
-                includeUnregistered: detailUnregisteredExpanded,
-                onlyUnregistered: detailOnlyUnregistered,
-                referenceDate: typeof localTodayString === "function"
-                    ? localTodayString()
-                    : new Date().toISOString().slice(0, 10)
+            const keyword = normalizeSearchText(document.getElementById("searchInput").value);
+            const now = new Date();
+
+            const unregisteredForMainList = detailUnregisteredExpanded
+                ? (Array.isArray(fansongStatsData.unregisteredSongs) ? fansongStatsData.unregisteredSongs : [])
+                    .map(song => ({ ...song, __isUnregisteredSong: true }))
+                : [];
+            const songsForMainList = detailUnregisteredExpanded
+                ? [...allSongs, ...unregisteredForMainList]
+                : allSongs;
+            filteredSongs = songsForMainList.filter(song => {
+                const title = song.title || '';
+                const artist = song.artist || '';
+                const genre = song.genre || '';
+                const limit = song.limit || '';
+                const etc = song.etc || '';
+                const titlePronunciation = getPronunciation(title);
+                const artistPronunciation = getPronunciation(artist);
+
+                const matchesKeyword = !keyword
+                    || normalizeSearchText(title).includes(keyword)
+                    || normalizeSearchText(titlePronunciation).includes(keyword)
+                    || normalizeSearchText(artist).includes(keyword)
+                    || normalizeSearchText(artistPronunciation).includes(keyword)
+                    || normalizeSearchText(genre).includes(keyword)
+                    || normalizeSearchText(limit).includes(keyword)
+                    || normalizeSearchText(etc).includes(keyword);
+                if (!matchesKeyword) return false;
+
+                const g = genre.toLowerCase();
+                const l = limit.toLowerCase();
+                let matchesGenre = true;
+                if (currentFilter === '기타연주') matchesGenre = l.includes('기타');
+                else if (currentFilter === 'k팝') matchesGenre = g.includes('k') || g.includes('가요');
+                else if (currentFilter === 'j팝') matchesGenre = g.includes('j') || g.includes('일본');
+                else if (currentFilter === '팝') matchesGenre = (g.includes('팝') || g.includes('pop')) && !g.includes('k') && !g.includes('j');
+                 else if (currentFilter.startsWith('장르:')) {
+                     const selectedGenre = currentFilter.slice(3).trim().toLowerCase();
+                     matchesGenre = g === selectedGenre;
+                 }
+                 else if (currentFilter === '그 외') {
+                     const isKpop = g.includes('k') || g.includes('가요');
+                     const isJpop = g.includes('j') || g.includes('일본');
+                     const isPop = (g.includes('팝') || g.includes('pop')) && !isKpop && !isJpop;
+                     matchesGenre = l.includes('기타') ? false : (g !== '' && !isKpop && !isJpop && !isPop);
+                 }
+
+                if (!matchesGenre) return false;
+                if (detailOnlyUnregistered && !song.__isUnregisteredSong) return false;
+
+                const dateTimes = song.dateTimes || [];
+                const matchesDateFilter = (dt) => matchesActiveSongDateFilter(
+                    dt && dt.date, currentMonthFilter, currentRecentFilter, now
+                );
+                const hasDateFilter = currentMonthFilter !== '전체' || currentRecentFilter !== '전체';
+                // 날짜 설정이 함께 선택되면, 부른 횟수도 해당 날짜 범위 안에서만 계산합니다.
+                const playCountToCheck = hasDateFilter ? dateTimes.filter(matchesDateFilter).length : dateTimes.length;
+                if (excludeZeroCount && playCountToCheck === 0) return false;
+                if (currentCountFilter !== '전체') {
+                    const countValue=Number(currentCountFilterValue);
+                    if(currentCountFilterOperator==='=' && playCountToCheck!==countValue) return false;
+                    if(currentCountFilterOperator==='>=' && playCountToCheck<countValue) return false;
+                    if(currentCountFilterOperator==='<=' && playCountToCheck>countValue) return false;
+                }
+                if (hasDateFilter && currentCountFilter === '전체' && playCountToCheck === 0) return false;
+                return true;
+            });
+
+            const getSearchRank = (song) => {
+                if (!keyword) return 0;
+
+                const title = normalizeSearchText(song.title);
+                const titlePronunciation = normalizeSearchText(getPronunciation(song.title));
+                const artist = normalizeSearchText(song.artist);
+                const artistPronunciation = normalizeSearchText(getPronunciation(song.artist));
+                const genre = normalizeSearchText(song.genre);
+                const limit = normalizeSearchText(song.limit);
+                const etc = normalizeSearchText(song.etc);
+
+                if (title === keyword) return 0;
+                if (titlePronunciation === keyword) return 1;
+                if (artist === keyword) return 2;
+                if (artistPronunciation === keyword) return 3;
+                if (genre === keyword || limit === keyword || etc === keyword) return 4;
+
+                if (title.includes(keyword)) return 10;
+                if (titlePronunciation.includes(keyword)) return 11;
+                if (artist.includes(keyword)) return 12;
+                if (artistPronunciation.includes(keyword)) return 13;
+                if (genre.includes(keyword) || limit.includes(keyword) || etc.includes(keyword)) return 14;
+
+                return 15;
             };
 
-            (async () => {
-                const searchResponse = await fetch(SONG_SEARCH_URL, {
-                    method: "POST",
-                    headers: { "Content-Type": "application/json" },
-                    cache: "no-store",
-                    body: JSON.stringify(requestBody)
-                });
-                const searchResult = await searchResponse.json();
-                if (!searchResponse.ok || !searchResult.success || !Array.isArray(searchResult.songs)) {
-                    throw new Error(searchResult.error || "노래 검색에 실패했습니다.");
+            sortedSongs = [...filteredSongs].sort((a, b) => {
+                // 날짜 정렬은 검색어 관련도보다 날짜 순서를 우선합니다.
+                if (currentSongSortMode === 'date') {
+                    const getSongSortDate = (song) => {
+                        const dates = (Array.isArray(song.dateTimes) ? song.dateTimes : [])
+                            .map(dt => parseStatsDate(dt && dt.date))
+                            .filter(Boolean)
+                            .map(date => date.getTime());
+                        if (!dates.length) return null;
+                        return currentSongDateSortDirection === 'oldest'
+                            ? Math.min(...dates) : Math.max(...dates);
+                    };
+                    const dateA = getSongSortDate(a);
+                    const dateB = getSongSortDate(b);
+                    if (dateA === null && dateB !== null) return 1;
+                    if (dateB === null && dateA !== null) return -1;
+                    if (dateA !== null && dateB !== null && dateA !== dateB) {
+                        return currentSongDateSortDirection === 'oldest'
+                            ? dateA - dateB : dateB - dateA;
+                    }
                 }
-                if (requestId !== songQueryRequestId) return;
 
-                const sortResponse = await fetch(SONG_SORT_URL, {
-                    method: "POST",
-                    headers: { "Content-Type": "application/json" },
-                    cache: "no-store",
-                    body: JSON.stringify({
-                        songs: searchResult.songs,
-                        keyword: requestBody.keyword,
-                        sortMode: currentSongSortMode,
-                        artistDirection: currentSongArtistSortDirection,
-                        countDirection: currentSongCountSortDirection,
-                        dateDirection: currentSongDateSortDirection
-                    })
-                });
-                const sortResult = await sortResponse.json();
-                if (!sortResponse.ok || !sortResult.success || !Array.isArray(sortResult.songs)) {
-                    throw new Error(sortResult.error || "노래 정렬에 실패했습니다.");
-                }
-                if (requestId !== songQueryRequestId) return;
+                const rankA = getSearchRank(a);
+                const rankB = getSearchRank(b);
+                if (rankA !== rankB) return rankA - rankB;
 
-                filteredSongs = searchResult.songs;
-                sortedSongs = sortResult.songs;
-                renderAllSongs();
-            })().catch(error => {
-                if (requestId !== songQueryRequestId) return;
-                console.error("Worker 검색/정렬 처리 실패:", error);
-                const container = document.getElementById("songContainer");
-                if (container && !sortedSongs.length) {
-                    container.innerHTML = '<p class="no-result" style="color:#ef4444;">노래 목록을 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.</p>';
+                if (currentSongSortMode === 'count') {
+                    const countA = Array.isArray(a.dateTimes) ? a.dateTimes.length : 0;
+                    const countB = Array.isArray(b.dateTimes) ? b.dateTimes.length : 0;
+                    if (countA !== countB) {
+                        return currentSongCountSortDirection === 'desc' ? countB - countA : countA - countB;
+                    }
+                } else {
+                    const artistA = (a.artist || '아티스트 미상').trim();
+                    const artistB = (b.artist || '아티스트 미상').trim();
+                    const artistCompare = artistA.localeCompare(artistB, 'ko', { sensitivity: 'base' });
+                    if (artistCompare !== 0) {
+                        return currentSongSortMode === 'artist' && currentSongArtistSortDirection === 'desc'
+                            ? -artistCompare : artistCompare;
+                    }
                 }
+
+                const titleA = (a.title || '').trim();
+                const titleB = (b.title || '').trim();
+                const titleCompare = titleA.localeCompare(titleB, 'ko', { sensitivity: 'base' });
+                if (titleCompare !== 0) return titleCompare;
+
+                const isGuitarA = String(a.limit || '').toLowerCase().includes('기타');
+                const isGuitarB = String(b.limit || '').toLowerCase().includes('기타');
+                if (isGuitarA !== isGuitarB) return isGuitarA ? 1 : -1;
+
+                return 0;
             });
         }
 
@@ -4851,80 +4931,120 @@ function openRecommendModal() { generateRecommendations(); showModalOnTop("recom
             return wrapper;
         }
 
-        let autocompleteRequestId = 0;
-
-        async function renderSongAutocomplete() {
+        function renderSongAutocomplete() {
             const input = document.getElementById("searchInput");
             const list = document.getElementById("songAutocompleteList");
             if (!input || !list) return;
 
             const rawKeyword = String(input.value || "").trim();
-            const requestId = ++autocompleteRequestId;
-            if (!normalizeSearchText(rawKeyword)) {
+            const keyword = normalizeSearchText(rawKeyword);
+
+            if (!keyword) {
                 list.innerHTML = "";
                 list.classList.remove("active");
                 return;
             }
 
-            try {
-                const response = await fetch(SONG_SUGGESTIONS_URL, {
-                    method: "POST",
-                    headers: { "Content-Type": "application/json" },
-                    cache: "no-store",
-                    body: JSON.stringify({ keyword: rawKeyword })
-                });
-                const result = await response.json();
-                if (!response.ok || !result.success || !Array.isArray(result.suggestions)) {
-                    throw new Error(result.error || "자동완성 검색에 실패했습니다.");
+            const matches = [];
+            const seenTitles = new Set();
+            const seenArtists = new Set();
+
+            allSongs.forEach(song => {
+                const title = String(song?.title || "").trim();
+                const artist = String(song?.artist || "").trim();
+                if (!title && !artist) return;
+
+                if (title) {
+                    const titleKey = normalizeSearchText(title);
+                    const pronunciationKey = normalizeSearchText(getPronunciation(title));
+                    if (titleKey.includes(keyword) || pronunciationKey.includes(keyword)) {
+                        if (!seenTitles.has(titleKey)) {
+                            let rank = 5;
+                            if (titleKey === keyword) rank = 0;
+                            else if (pronunciationKey === keyword) rank = 1;
+                            else if (titleKey.startsWith(keyword)) rank = 2;
+                            else if (pronunciationKey.startsWith(keyword)) rank = 3;
+                            else if (titleKey.includes(keyword)) rank = 4;
+                            matches.push({ type: "노래", value: title, rank, sortValue: title });
+                            seenTitles.add(titleKey);
+                        }
+                    }
                 }
-                if (requestId !== autocompleteRequestId || input.value.trim() !== rawKeyword) return;
 
-                const fragment = document.createDocumentFragment();
-                const suggestionScroll = document.createElement("div");
-                suggestionScroll.className = "song-autocomplete-suggestions";
+                if (artist) {
+                    const artistKey = normalizeSearchText(artist);
+                    const artistPronunciationKey = normalizeSearchText(getPronunciation(artist));
+                    if ((artistKey.includes(keyword) || artistPronunciationKey.includes(keyword)) && !seenArtists.has(artistKey)) {
+                        let rank = 5;
+                        if (artistKey === keyword) rank = 0;
+                        else if (artistPronunciationKey === keyword) rank = 1;
+                        else if (artistKey.startsWith(keyword)) rank = 2;
+                        else if (artistPronunciationKey.startsWith(keyword)) rank = 3;
+                        else if (artistKey.includes(keyword)) rank = 4;
+                        matches.push({ type: "가수", value: artist, rank, sortValue: artist });
+                        seenArtists.add(artistKey);
+                    }
+                }
+            });
 
-                if (songAutocompleteEnabled) {
-                    result.suggestions.forEach(({ type, value }) => {
-                        const button = document.createElement("button");
-                        button.type = "button";
-                        button.className = "song-autocomplete-item";
-                        button.setAttribute("role", "option");
+            matches.sort((a, b) => {
+                if (a.rank !== b.rank) return a.rank - b.rank;
+                if (a.type !== b.type) return a.type === "노래" ? -1 : 1;
+                return a.sortValue.localeCompare(b.sortValue, "ko", { sensitivity: "base" });
+            });
 
-                        const kind = document.createElement("span");
-                        kind.className = "song-autocomplete-kind";
-                        kind.dataset.kind = type;
-                        kind.textContent = type;
+            const limitedMatches = matches.slice(0, 8);
 
-                        const text = document.createElement("span");
-                        text.className = "song-autocomplete-text";
-                        text.textContent = value;
+            const fragment = document.createDocumentFragment();
+            const suggestionScroll = document.createElement("div");
+            suggestionScroll.className = "song-autocomplete-suggestions";
 
-                        button.append(kind, text);
-                        button.addEventListener("mousedown", event => event.preventDefault());
-                        button.addEventListener("click", () => {
-                            input.value = value;
-                            list.classList.remove("active");
-                            list.innerHTML = "";
-                            updateSearchClearButtonVisibility();
-                            updateFilteredAndSorted();
-                            renderAllSongs();
-                            input.focus();
-                        });
-                        suggestionScroll.appendChild(button);
+            if (songAutocompleteEnabled) {
+                limitedMatches.forEach(({ type, value }) => {
+                    const button = document.createElement("button");
+                    button.type = "button";
+                    button.className = "song-autocomplete-item";
+                    button.setAttribute("role", "option");
+
+                    const kind = document.createElement("span");
+                    kind.className = "song-autocomplete-kind";
+                    kind.dataset.kind = type;
+                    kind.textContent = type;
+
+                    const text = document.createElement("span");
+                    text.className = "song-autocomplete-text";
+                    text.textContent = value;
+
+                    button.append(kind, text);
+                    button.addEventListener("mousedown", event => event.preventDefault());
+                    button.addEventListener("click", () => {
+                        input.value = value;
+                        list.classList.remove("active");
+                        list.innerHTML = "";
+                        updateSearchClearButtonVisibility();
+                        updateFilteredAndSorted();
+                        renderAllSongs();
+                        input.focus();
                     });
-                }
-
-                list.classList.toggle("autocomplete-disabled", !songAutocompleteEnabled);
-                fragment.appendChild(suggestionScroll);
-                fragment.appendChild(renderSongAutocompleteToggle());
-                list.innerHTML = "";
-                list.appendChild(fragment);
-                list.classList.add("active");
-            } catch (error) {
-                if (requestId !== autocompleteRequestId) return;
-                console.error("Worker 자동완성 처리 실패:", error);
-                list.classList.remove("active");
+                    suggestionScroll.appendChild(button);
+                });
             }
+
+            if (songAutocompleteEnabled) {
+                list.classList.remove("autocomplete-disabled");
+            } else {
+                list.classList.add("autocomplete-disabled");
+            }
+
+            fragment.appendChild(suggestionScroll);
+
+            // 추천 단어 목록 아래에 자동완성 사용 여부를 표시합니다.
+            // OFF 상태에서도 이 영역을 통해 다시 ON으로 바꿀 수 있어야 합니다.
+            fragment.appendChild(renderSongAutocompleteToggle());
+
+            list.innerHTML = "";
+            list.appendChild(fragment);
+            list.classList.add("active");
         }
 
         function closeSongAutocomplete() {
@@ -5220,34 +5340,35 @@ function makeRecentSongCards(items){
     if(!items.length)return '<div class="stats-empty">최근 30일 기록이 없습니다.</div>';
     return '<div class="stats-top-song-list">'+items.map((x,i)=>`<div class="stats-top-song"><div class="stats-rank">${i+1}</div><div class="stats-top-song-main"><div class="stats-top-song-title">${escapeHtml(x.title)}</div><div class="stats-top-song-artist">${escapeHtml(x.artist)}</div></div><div class="stats-top-song-count">${x.value}회</div></div>`).join('')+'</div>';
 }
-async function openSongStatsDashboard(){
-    const modal=document.getElementById('songStatsDashboardModal'),content=document.getElementById('songStatsDashboardContent');
-    if(!modal||!content)return;
-    content.innerHTML='<div class="stats-empty">통계를 불러오는 중입니다...</div>';
+function openSongStatsDashboard(){
+    const modal=document.getElementById('songStatsDashboardModal'),content=document.getElementById('songStatsDashboardContent');if(!modal||!content)return;
+    const reg=Array.isArray(fansongStatsData.registeredSongs)?fansongStatsData.registeredSongs:[],unreg=Array.isArray(fansongStatsData.unregisteredSongs)?fansongStatsData.unregisteredSongs:[],all=[...reg,...unreg];
+    const countRanges=[
+        {label:'0번',min:0,max:0},
+        {label:'1번',min:1,max:1},
+        {label:'2번',min:2,max:2},
+        {label:'3번',min:3,max:3},
+        {label:'4번',min:4,max:4},
+        {label:'5번',min:5,max:5},
+        {label:'6번~9번',min:6,max:9},
+        {label:'10번~19번',min:10,max:19},
+        {label:'20번 이상',min:20,max:Infinity}
+    ];
+    const countItems=countRanges.map(range=>({
+        label:range.label,
+        value:reg.filter(s=>{
+            const n=Array.isArray(s.dateTimes)?s.dateTimes.length:0;
+            return n>=range.min&&n<=range.max;
+        }).length
+    }));
+    const genres={};reg.forEach(s=>{const g=String(s.genre||'기타/미지정').trim()||'기타/미지정';genres[g]=(genres[g]||0)+1;});
+    const genreItems=Object.entries(genres).sort((a,b)=>b[1]-a[1]).map(([label,value])=>({label,value}));
+    const artists={};all.forEach(s=>{const a=String(s.artist||'').trim();if(a&&a!=='동요')artists[a]=(artists[a]||0)+(Array.isArray(s.dateTimes)?s.dateTimes.length:0);});
+    const artistItems=Object.entries(artists).map(([label,value])=>({label,value})).filter(x=>x.value>0).sort((a,b)=>b.value-a.value||a.label.localeCompare(b.label,'ko')).slice(0,5);
+    const now=new Date();now.setHours(23,59,59,999);const cutoff=new Date(now);cutoff.setDate(cutoff.getDate()-29);cutoff.setHours(0,0,0,0);
+    const recentTop=list=>{const rows=list.map(s=>{let n=0;(Array.isArray(s.dateTimes)?s.dateTimes:[]).forEach(dt=>{const normalized=normalizeSongDateTime(dt),d=parseStatsDate(songDateBase(normalized.date));if(d&&d>=cutoff&&d<=now)n++;});return {title:s.title||'제목없음',artist:s.artist||'',value:n};}).filter(x=>x.value>0);if(!rows.length)return [];const maxCount=Math.max(...rows.map(x=>x.value));return rows.filter(x=>x.value===maxCount).sort((a,b)=>a.title.localeCompare(b.title,'ko'));};
+    content.innerHTML=`<div class="stats-chart-grid"><div class="stats-chart-card"><h4 class="stats-chart-title">노래 · 부른 횟수 비율</h4><p class="stats-chart-sub">등록된 곡의 전체 기록 횟수 기준입니다.</p>${makeStatsBars(countItems,Math.max(1,...countItems.map(x=>x.value)))}</div><div class="stats-chart-card"><h4 class="stats-chart-title">노래 · 장르 비율</h4><p class="stats-chart-sub">등록된 곡만 집계합니다.</p>${makeStatsDonut(genreItems,reg.length)}</div><div class="stats-chart-card full"><h4 class="stats-chart-title">가장 많이 부른 가수 TOP 5</h4><p class="stats-chart-sub">전체 기록 기준 · 가수명입니다.</p>${makeStatsBars(artistItems,Math.max(1,...artistItems.map(x=>x.value)))}</div><div class="stats-chart-card"><h4 class="stats-chart-title">최근 30일 · 노래책 등록곡 최다</h4><p class="stats-chart-sub">최다 횟수가 같으면 모두 표시합니다.</p>${makeRecentSongCards(recentTop(reg))}</div><div class="stats-chart-card"><h4 class="stats-chart-title">최근 30일 · 노래책 미등록곡 최다</h4><p class="stats-chart-sub">최다 횟수가 같으면 모두 표시합니다.</p>${makeRecentSongCards(recentTop(unreg))}</div></div>`;
     modal.classList.add('active');
-    try{
-        const referenceDate=typeof localTodayString==='function'?localTodayString():new Date().toISOString().slice(0,10);
-        const postStats=async(url)=>{
-            const response=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},cache:'no-store',body:JSON.stringify({referenceDate})});
-            const result=await response.json();
-            if(!response.ok||!result.success)throw new Error(result.error||'통계 데이터를 불러오지 못했습니다.');
-            return result;
-        };
-        const [overview,genres,counts]=await Promise.all([
-            postStats(SONG_STATS_OVERVIEW_URL),
-            postStats(SONG_STATS_GENRES_URL),
-            postStats(SONG_STATS_COUNTS_URL)
-        ]);
-        const countItems=Array.isArray(counts.items)?counts.items:[];
-        const genreItems=Array.isArray(genres.items)?genres.items:[];
-        const artistItems=Array.isArray(overview.artistItems)?overview.artistItems:[];
-        const recentRegistered=Array.isArray(overview.recentRegistered)?overview.recentRegistered:[];
-        const recentUnregistered=Array.isArray(overview.recentUnregistered)?overview.recentUnregistered:[];
-        content.innerHTML=`<div class="stats-chart-grid"><div class="stats-chart-card"><h4 class="stats-chart-title">노래 · 부른 횟수 비율</h4><p class="stats-chart-sub">등록된 곡의 전체 기록 횟수 기준입니다.</p>${makeStatsBars(countItems,Math.max(1,...countItems.map(x=>x.value)))}</div><div class="stats-chart-card"><h4 class="stats-chart-title">노래 · 장르 비율</h4><p class="stats-chart-sub">등록된 곡만 집계합니다.</p>${makeStatsDonut(genreItems,Number(genres.total)||0)}</div><div class="stats-chart-card full"><h4 class="stats-chart-title">가장 많이 부른 가수 TOP 5</h4><p class="stats-chart-sub">전체 기록 기준 · 가수명입니다.</p>${makeStatsBars(artistItems,Math.max(1,...artistItems.map(x=>x.value)))}</div><div class="stats-chart-card"><h4 class="stats-chart-title">최근 30일 · 노래책 등록곡 최다</h4><p class="stats-chart-sub">최다 횟수가 같으면 모두 표시합니다.</p>${makeRecentSongCards(recentRegistered)}</div><div class="stats-chart-card"><h4 class="stats-chart-title">최근 30일 · 노래책 미등록곡 최다</h4><p class="stats-chart-sub">최다 횟수가 같으면 모두 표시합니다.</p>${makeRecentSongCards(recentUnregistered)}</div></div>`;
-    }catch(error){
-        console.error('Worker 통계 처리 실패:',error);
-        content.innerHTML='<div class="stats-empty">통계를 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.</div>';
-    }
 }
 
 function openVodModal(){if(!isSongAuthenticated){openSongAuthModal();return;}if(songUserRole!=='admin'){showToastMessage('VOD 관리는 총괄관리자만 사용할 수 있습니다.');return;}resetVodForm();renderStatsVodList();showSongManageView('vod');requestAnimationFrame(()=>document.getElementById('statsVodDate')?.focus());}
