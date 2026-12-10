@@ -2476,45 +2476,6 @@ html body body :is(
             refreshSongbookLogViews();
         }
 
-        function getUnregisteredStatsDiff(oldStats, newStats) {
-            const before = Array.isArray(oldStats?.unregisteredSongs) ? oldStats.unregisteredSongs : [];
-            const after = Array.isArray(newStats?.unregisteredSongs) ? newStats.unregisteredSongs : [];
-            const beforeMap = new Map(before.map(song => [songIdentity(song), song]));
-            const afterMap = new Map(after.map(song => [songIdentity(song), song]));
-            const event = { recordsAdded: 0, recordsDeleted: 0, unregisteredAdded: [], unregisteredDeleted: [], unregisteredUpdated: [], songUpdatedDetails: [] };
-            afterMap.forEach((song, key) => {
-                const oldSong = beforeMap.get(key);
-                if (!oldSong) {
-                    event.unregisteredAdded.push(song.title || "제목없음");
-                } else {
-                    const fields = ["title", "artist", "genre", "limit", "etc"];
-                    if (fields.some(field => String(oldSong[field] ?? "") !== String(song[field] ?? ""))) {
-                        event.unregisteredUpdated.push(song.title || oldSong.title || "제목없음");
-                        const detail = buildSongChangeLog(oldSong, song, "unregistered");
-                        if (detail) event.songUpdatedDetails.push(detail);
-                    }
-                }
-            });
-            beforeMap.forEach((song, key) => {
-                if (!afterMap.has(key)) event.unregisteredDeleted.push(song.title || "제목없음");
-            });
-            const recordCounts = stats => {
-                const counts = new Map();
-                (Array.isArray(stats?.unregisteredSongs) ? stats.unregisteredSongs : []).forEach(song => {
-                    const identity = songIdentity(song);
-                    (Array.isArray(song?.dateTimes) ? song.dateTimes : []).forEach(record => {
-                        const key = `${identity}::${JSON.stringify(record)}`;
-                        counts.set(key, (counts.get(key) || 0) + 1);
-                    });
-                });
-                return counts;
-            };
-            const oldRecords = recordCounts(oldStats), newRecords = recordCounts(newStats);
-            newRecords.forEach((count, key) => { event.recordsAdded += Math.max(0, count - (oldRecords.get(key) || 0)); });
-            oldRecords.forEach((count, key) => { event.recordsDeleted += Math.max(0, count - (newRecords.get(key) || 0)); });
-            return event;
-        }
-
         function getSongStatsLogMessages(day, options = {}) {
             const messages = [];
             const added = Array.isArray(day.unregisteredAdded) ? day.unregisteredAdded : [];
@@ -2630,13 +2591,6 @@ html body body :is(
             await saveWorkerFile("songbooklog", { days });
         }
 
-        async function saveSongStatsLogDays(days) {
-            if (!isSongAuthenticated || songUserRole !== "admin") {
-                throw new Error("미등록곡 변경 기록을 관리할 권한이 없습니다.");
-            }
-            await saveWorkerFile("songbooklog", { days });
-        }
-
         async function deleteSongbookLogDay(date) {
             if(songUserRole!=="admin"||!confirm(`${formatSongbookLogDate(date)} 변경 기록을 삭제할까요?`))return;
             try{
@@ -2715,22 +2669,6 @@ html body body :is(
             before.forEach(item => { if (!matchedBefore.has(item)) deleted.push(String(item?.date || "")); });
             after.forEach(item => { if (!matchedAfter.has(item)) added.push(String(item?.date || "")); });
             return { vodAdded: added.filter(Boolean), vodDeleted: deleted.filter(Boolean), vodChanged: changed };
-        }
-
-        function getSonglistReplacementLog(oldSongs, newSongs) {
-            const before = new Set((Array.isArray(oldSongs) ? oldSongs : []).map(songIdentity));
-            const after = new Set((Array.isArray(newSongs) ? newSongs : []).map(songIdentity));
-            let songAdded = 0, songDeleted = 0;
-            const addedNames = [], deletedNames = [];
-            const beforeSongs = new Map((Array.isArray(oldSongs) ? oldSongs : []).map(song => [songIdentity(song), song]));
-            const afterSongs = new Map((Array.isArray(newSongs) ? newSongs : []).map(song => [songIdentity(song), song]));
-            const songUpdated = [];
-            after.forEach(key => {
-                if (!before.has(key)) { songAdded++; addedNames.push(afterSongs.get(key)?.title || "제목없음"); }
-                else { const detail = buildSongChangeLog(beforeSongs.get(key), afterSongs.get(key), "registered"); if (detail) songUpdated.push(detail); }
-            });
-            before.forEach(key => { if (!after.has(key)) { songDeleted++; deletedNames.push(beforeSongs.get(key)?.title || "제목없음"); } });
-            return { songAdded, songDeleted, songAddedNames: addedNames, songDeletedNames: deletedNames, songUpdated };
         }
 
         async function saveWorkerFile(fileType, content) {
