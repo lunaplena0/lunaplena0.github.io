@@ -1802,6 +1802,42 @@ html body body :is(
         let editingUnregisteredIndex = -1;
         let songSaveQueue = Promise.resolve();
         let isSongLocallyMutating = false;
+        let songSavePendingCount = 0;
+        let songSaveMutationReleaseTimer = null;
+
+        // 모든 서버 저장을 하나의 큐에서 순차 실행하고, 대기 작업이 남아 있으면 로컬 변경 보호를 유지합니다.
+        function enqueueSongSaveTask(task, onError = null) {
+            songSavePendingCount += 1;
+            isSongLocallyMutating = true;
+
+            if (songSaveMutationReleaseTimer !== null) {
+                clearTimeout(songSaveMutationReleaseTimer);
+                songSaveMutationReleaseTimer = null;
+            }
+
+            const saveTask = songSaveQueue.then(() => task());
+            songSaveQueue = saveTask.catch(error => {
+                if (typeof onError === "function") {
+                    try {
+                        onError(error);
+                    } catch (handlerError) {
+                        console.error("저장 오류 처리 실패:", handlerError);
+                    }
+                } else {
+                    console.error("서버 저장 작업 실패:", error);
+                }
+            }).finally(() => {
+                songSavePendingCount = Math.max(0, songSavePendingCount - 1);
+                if (songSavePendingCount === 0) {
+                    songSaveMutationReleaseTimer = setTimeout(() => {
+                        songSaveMutationReleaseTimer = null;
+                        if (songSavePendingCount === 0) isSongLocallyMutating = false;
+                    }, 1000);
+                }
+            });
+
+            return saveTask;
+        }
         let currentNoticeText = "";
         let noticeEditOriginalText = "";
         let recommendationPopupEnabled = false;
@@ -2721,6 +2757,20 @@ html body body :is(
             return await response.json();
         }
 
+        // Worker 응답의 공통 성공/존재/데이터 검증을 한 곳에서 처리합니다.
+        async function fetchSongbookData(fileType, timestamp = Date.now()) {
+            const response = await fetchSongbookFile(fileType, timestamp);
+            const messages = {
+                songlist: "songlist 데이터가 없거나 응답 형식이 올바르지 않습니다.",
+                songdata: "songdata 데이터가 없거나 응답 형식이 올바르지 않습니다.",
+                songPronunciation: "발음 검색 데이터가 없습니다."
+            };
+            if (!response.success || !response.found || !response.data) {
+                throw new Error(messages[fileType] || "노래책 데이터가 없거나 응답 형식이 올바르지 않습니다.");
+            }
+            return response.data;
+        }
+
         async function saveWorkerFile(fileType, content) {
             if (!songSessionToken || !isSongAuthenticated) {
                 throw new Error("로그인 세션이 없습니다. 다시 로그인해주세요.");
@@ -2752,8 +2802,7 @@ html body body :is(
         }
 
         function enqueueSongDataSave() {
-            isSongLocallyMutating = true;
-            const saveTask = songSaveQueue.then(async () => {
+            return enqueueSongSaveTask(async () => {
                 if (!isSongAuthenticated || !songSessionToken) {
                     throw new Error("로그인 세션이 만료되었습니다. 다시 로그인해주세요.");
                 }
@@ -2762,18 +2811,10 @@ html body body :is(
                     recommendationPopupEnabled: !!recommendationPopupEnabled
                 };
                 await saveWorkerFile("songdata", songDataContent);
-            });
-
-            // 다음 저장 작업이 실패한 작업 때문에 중단되지 않도록 큐는 별도로 복구합니다.
-            songSaveQueue = saveTask.catch(error => {
+            }, error => {
                 console.error("공지/추천 설정 저장 실패:", error);
                 showToastMessage(error.message || "공지/추천 설정 서버 저장에 실패했습니다.");
-            }).finally(() => {
-                setTimeout(() => { isSongLocallyMutating = false; }, 1000);
             });
-
-            // 호출한 쪽에서 실제 저장 성공 여부를 기다릴 수 있도록 원본 작업을 반환합니다.
-            return saveTask;
         }
 
         function getCurrentSongListContent() {
@@ -2802,8 +2843,7 @@ html body body :is(
             return { ...(songPronunciationSourceMap || {}) };
         }
         function enqueueAllSongJsonSave(statsLogEvent = null) {
-            isSongLocallyMutating = true;
-            songSaveQueue = songSaveQueue.then(async () => {
+            enqueueSongSaveTask(async () => {
                 if (!isSongAuthenticated || !songSessionToken) {
                     throw new Error("로그인 세션이 만료되었습니다. 다시 로그인해주세요.");
                 }
@@ -2814,19 +2854,14 @@ html body body :is(
                 if (hasSongStatsLogEvent(statsLogEvent)) {
                     await appendSongStatsLogEvent(statsLogEvent);
                 }
-            }).catch(error => {
+            }, error => {
                 console.error("전체 JSON 저장 실패:", error);
                 showToastMessage(error.message || "전체 JSON 저장에 실패했습니다.");
-            }).finally(() => {
-                setTimeout(() => {
-                    isSongLocallyMutating = false;
-                }, 1000);
             });
         }
 
         function enqueueSongServerSave(logEvent = null) {
-            isSongLocallyMutating = true;
-            songSaveQueue = songSaveQueue.then(async () => {
+            enqueueSongSaveTask(async () => {
                 if (!isSongAuthenticated || !songSessionToken) {
                     throw new Error("로그인 세션이 만료되었습니다. 다시 로그인해주세요.");
                 }
@@ -2848,23 +2883,19 @@ html body body :is(
                         showToastMessage("팬송 통계는 저장했지만 미등록곡 변경 기록 저장에 실패했습니다.");
                     }
                 }
-            }).catch(error => {
+            }, error => {
                 console.error("노래책/팬송 통계 저장 실패:", error);
                 showToastMessage(error.message || "서버 저장에 실패했습니다.");
-            }).finally(() => {
-                setTimeout(() => { isSongLocallyMutating = false; }, 1000);
             });
         }
 
         function enqueueSongbookLogSave(event) {
             if (!hasSongbookLogEvent(event) || !isSongAuthenticated || songUserRole !== "admin") return;
-            songSaveQueue = songSaveQueue.then(async () => {
-                try {
-                    await appendSongbookLogEvent(event);
-                } catch (error) {
-                    console.error("노래책 변경 기록 저장 실패:", error);
-                    showToastMessage("변경 기록 저장에 실패했습니다.");
-                }
+            enqueueSongSaveTask(async () => {
+                await appendSongbookLogEvent(event);
+            }, error => {
+                console.error("노래책 변경 기록 저장 실패:", error);
+                showToastMessage("변경 기록 저장에 실패했습니다.");
             });
         }
 
@@ -3495,8 +3526,13 @@ html body body :is(
             renderSearchDataList();showToastMessage("검색 데이터를 삭제했습니다.");
         }
         function enqueueSongPronunciationSave(){
-            isSongLocallyMutating=true;
-            songSaveQueue=songSaveQueue.then(async()=>{if(!isSongAuthenticated||!songSessionToken)throw new Error("로그인 세션이 만료되었습니다. 다시 로그인해주세요.");await saveWorkerFile("songPronunciation",getCurrentPronunciationContent());}).catch(error=>{console.error("검색 데이터 저장 실패:",error);showToastMessage(error.message||"검색 데이터 저장에 실패했습니다.");}).finally(()=>{setTimeout(()=>{isSongLocallyMutating=false},1000)});
+            enqueueSongSaveTask(async()=>{
+                if(!isSongAuthenticated||!songSessionToken)throw new Error("로그인 세션이 만료되었습니다. 다시 로그인해주세요.");
+                await saveWorkerFile("songPronunciation",getCurrentPronunciationContent());
+            },error=>{
+                console.error("검색 데이터 저장 실패:",error);
+                showToastMessage(error.message||"검색 데이터 저장에 실패했습니다.");
+            });
         }
 
 function isSameSongRegistration(a,b){
@@ -4213,9 +4249,7 @@ function plainNoticeToHtml(value){
 
         async function loadSongPronunciation(){
             try{
-                const responseBody = await fetchSongbookFile("songPronunciation");
-                if(!responseBody.success || !responseBody.found || !responseBody.data) throw new Error("발음 검색 데이터가 없습니다.");
-                const data=responseBody.data;
+                const data = await fetchSongbookData("songPronunciation");
                 songPronunciationMap={};
                 songPronunciationSourceMap={};
 
@@ -4240,14 +4274,10 @@ function plainNoticeToHtml(value){
             const container=document.getElementById("songContainer");
             try{
                 const timestamp = Date.now();
-                const [songListResponse, songDataResponse] = await Promise.all([
-                    fetchSongbookFile("songlist", timestamp),
-                    fetchSongbookFile("songdata", timestamp)
+                const [songListData, songData] = await Promise.all([
+                    fetchSongbookData("songlist", timestamp),
+                    fetchSongbookData("songdata", timestamp)
                 ]);
-                if(!songListResponse.success || !songListResponse.found || !songListResponse.data) throw new Error("songlist 데이터가 없거나 응답 형식이 올바르지 않습니다.");
-                if(!songDataResponse.success || !songDataResponse.found || !songDataResponse.data) throw new Error("songdata 데이터가 없거나 응답 형식이 올바르지 않습니다.");
-                const songListData=songListResponse.data;
-                const songData=songDataResponse.data;
                 currentNoticeText=normalizeNoticeText(songData.notice||"");
                 recommendationPopupEnabled=!!songData.recommendationPopupEnabled;
                 dailyRecommendDismissed=false;
