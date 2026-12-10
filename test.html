@@ -1728,6 +1728,23 @@ html body body :is(
 <label class="detail-filter-check"><input id="detailOnlyUnregisteredCheckbox" type="checkbox" onchange="toggleDetailOnlyUnregistered(this.checked)"/><span>노래책에 미등록된 노래만 보기</span></label>
 <label class="filter-unregistered-toggle" id="detailUnregisteredToggle"><input id="detailUnregisteredCheckbox" onchange="toggleDetailUnregisteredSongs(this.checked)" type="checkbox"/><span class="filter-unregistered-label">노래책에 미등록된 노래 보기</span><span class="filter-unregistered-count" id="detailUnregisteredCount">0곡</span></label><div class="filter-unregistered-list" hidden="" id="detailUnregisteredSongList"></div></div><div class="modal-actions"><button class="modal-btn modal-btn-refresh" onclick="resetDetailedFilters()" type="button">초기화</button><button class="modal-btn modal-btn-close" onclick="closeFilterModal()">확인</button></div></div></div></div>
 <script>
+/*
+ * 바다비 노래책 - 단일 HTML 내부 코드 안내
+ * 01 공통 상태 및 유틸리티
+ * 02 로그인 · 세션 · 권한
+ * 03 노래 수정 · 날짜 기록
+ * 04 Worker 통신 · 저장 큐 · 데이터 직렬화
+ * 05 관리자 도구 · 백업 · 노래 CRUD · 검색 데이터
+ * 06 공지 내용 · 서식 · 저장
+ * 07 팝업 · 상세 필터 · 사용자 인터페이스
+ * 08 오늘의 추천 · 추천 목록
+ * 09 검색 정규화 · 발음 데이터 · 초기 데이터 로딩
+ * 10 장르 · 필터 · 정렬 · 노래 목록 렌더링
+ * 11 자동완성 · 검색 입력 이벤트
+ *
+ * 이 단계에서는 실행 순서와 전역 함수 이름을 보존하기 위해
+ * 하나의 classic script 안에 두고, 기능 경계만 명확히 표시합니다.
+ */
 
         // 로그인/비밀번호 검증은 기존 Worker를 유지하고, 노래책 데이터는 신규 Worker를 사용합니다.
         const AUTH_WORKER_URL = "https://badabi-api.dalkkumli054.workers.dev/";
@@ -1797,6 +1814,7 @@ html body body :is(
 
         // 모든 팝업을 body의 최상단으로 올려 다른 팝업/레이아웃에 가려지지 않게 합니다.
         let modalLayerSequence = 1000;
+        /* ===== 01. 공통 상태 및 유틸리티 ===== */
         function showModalOnTop(modalOrId) {
             const modal = typeof modalOrId === "string" ? document.getElementById(modalOrId) : modalOrId;
             if (!modal) return;
@@ -1863,6 +1881,7 @@ html body body :is(
             });
         }
 
+        /* ===== 02. 로그인 · 세션 · 권한 ===== */
         async function openSongAuthModal() {
             // 인증 모달은 이 스크립트보다 뒤에서 생성되므로 클릭 시점에 DOM 참조를 확보합니다.
             songAuthModal = document.getElementById("songAuthModal");
@@ -2169,6 +2188,7 @@ html body body :is(
             }
         }
 
+        /* ===== 03. 노래 수정 · 날짜 기록 ===== */
         function openSongEditModal(index) {
             if (!isSongAuthenticated) {
                 openSongAuthModal();
@@ -2674,6 +2694,7 @@ html body body :is(
             return { vodAdded: added.filter(Boolean), vodDeleted: deleted.filter(Boolean), vodChanged: changed };
         }
 
+        /* ===== 04. Worker 통신 · 저장 큐 · 데이터 직렬화 ===== */
         async function saveWorkerFile(fileType, content) {
             if (!songSessionToken || !isSongAuthenticated) {
                 throw new Error("로그인 세션이 없습니다. 다시 로그인해주세요.");
@@ -2973,6 +2994,7 @@ html body body :is(
             }
         }
 
+        /* ===== 05. 관리자 도구 · 백업 · 노래 CRUD · 검색 데이터 ===== */
         function getUniqueSongValues(key) {
             const values=new Map(); (Array.isArray(allSongs)?allSongs:[]).forEach(song=>{const v=String(song?.[key]??"").trim();if(v&&!values.has(v.toLocaleLowerCase()))values.set(v.toLocaleLowerCase(),v)}); return [...values.values()].sort((a,b)=>a.localeCompare(b,"ko"));
         }
@@ -3493,6 +3515,7 @@ function addNewSong(target='registered'){
             showToastMessage(selected?"미등록 곡을 노래책과 팬송 통계에 등록했습니다.":"노래책과 팬송 통계에 노래를 추가했습니다.");
         }
 
+        /* ===== 06. 공지 내용 · 서식 · 저장 ===== */
         function normalizeNoticeText(value) {
             if (value == null) return "";
             let text = String(value);
@@ -3769,7 +3792,8 @@ function plainNoticeToHtml(value){
                 .replace(/^\n+|\n+$/g,"");
         }
 
-function openRecommendModal() { generateRecommendations(); showModalOnTop("recommendModal"); }
+/* ===== 07. 팝업 · 상세 필터 · 사용자 인터페이스 ===== */
+        function openRecommendModal() { generateRecommendations(); showModalOnTop("recommendModal"); }
         function closeRecommendModal() { document.getElementById("recommendModal").classList.remove("active"); }
         function openNoticeModal(){
             if (isSongAuthenticated) {
@@ -3879,6 +3903,7 @@ function openRecommendModal() { generateRecommendations(); showModalOnTop("recom
             });
         }
 
+        /* ===== 08. 오늘의 추천 · 추천 목록 ===== */
         function getDailyRecommendationSeed() {
             // 모든 사용자에게 동일하게 한국시간(KST, UTC+9) 기준 날짜를 적용
             const now = new Date();
@@ -4154,6 +4179,7 @@ function openRecommendModal() { generateRecommendations(); showModalOnTop("recom
             requestAnimationFrame(update);
         }
 
+        /* ===== 09. 검색 정규화 · 발음 데이터 · 초기 데이터 로딩 ===== */
         function normalizeSearchText(text) {
     return String(text ?? "")
         .normalize("NFC")
@@ -4253,6 +4279,7 @@ function openRecommendModal() { generateRecommendations(); showModalOnTop("recom
             });
         }
 
+        /* ===== 10. 장르 · 필터 · 정렬 · 노래 목록 렌더링 ===== */
         function isMainQuickGenre(song) {
             const genre = String(song?.genre || '').toLowerCase().trim();
             const limit = String(song?.limit || '').toLowerCase();
@@ -4831,6 +4858,7 @@ function openRecommendModal() { generateRecommendations(); showModalOnTop("recom
 
         let songAutocompleteEnabled = localStorage.getItem("badabi_song_autocomplete_enabled") !== "false";
 
+        /* ===== 11. 자동완성 · 검색 입력 이벤트 ===== */
         function setSongAutocompleteEnabled(enabled) {
             songAutocompleteEnabled = !!enabled;
             localStorage.setItem("badabi_song_autocomplete_enabled", String(songAutocompleteEnabled));
