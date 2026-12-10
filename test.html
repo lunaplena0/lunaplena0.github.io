@@ -1754,10 +1754,17 @@ html body body :is(
         let songTurnstileToken = "";
         let songTurnstileWidgetId = null;
 
-        const SONG_LIST_URL = SONGBOOK_WORKER_URL + "/data/songlist?t=";
-        const SONG_DATA_URL = SONGBOOK_WORKER_URL + "/data/songdata?t=";
-        const SONG_PRONUNCIATION_URL = SONGBOOK_WORKER_URL + "/data/pronunciation?t=";
-        const SONGBOOK_LOG_URL = SONGBOOK_WORKER_URL + "/data/songbooklog?t=";
+        const SONGBOOK_DATA_ENDPOINTS = Object.freeze({
+            songlist: "/data/songlist",
+            songdata: "/data/songdata",
+            songPronunciation: "/data/pronunciation",
+            songbooklog: "/data/songbooklog"
+        });
+
+        const SONG_LIST_URL = SONGBOOK_WORKER_URL + SONGBOOK_DATA_ENDPOINTS.songlist + "?t=";
+        const SONG_DATA_URL = SONGBOOK_WORKER_URL + SONGBOOK_DATA_ENDPOINTS.songdata + "?t=";
+        const SONG_PRONUNCIATION_URL = SONGBOOK_WORKER_URL + SONGBOOK_DATA_ENDPOINTS.songPronunciation + "?t=";
+        const SONGBOOK_LOG_URL = SONGBOOK_WORKER_URL + SONGBOOK_DATA_ENDPOINTS.songbooklog + "?t=";
         let songPronunciationMap = {};
         let songPronunciationSourceMap = {};
 
@@ -2695,19 +2702,31 @@ html body body :is(
         }
 
         /* ===== 04. Worker 통신 · 저장 큐 · 데이터 직렬화 ===== */
+        async function fetchSongbookFile(fileType, timestamp = Date.now()) {
+            const endpoint = SONGBOOK_DATA_ENDPOINTS[fileType];
+            if (!endpoint) throw new Error(`지원하지 않는 데이터 유형입니다: ${fileType}`);
+
+            const response = await fetch(`${SONGBOOK_WORKER_URL}${endpoint}?t=${timestamp}`, {
+                cache: "no-store"
+            });
+            if (!response.ok) {
+                const messages = {
+                    songlist: "노래책 데이터를 불러오지 못했습니다.",
+                    songdata: "노래책 설정 데이터를 불러오지 못했습니다.",
+                    songPronunciation: "발음 검색 데이터를 불러오지 못했습니다.",
+                    songbooklog: "변경 기록을 불러오지 못했습니다."
+                };
+                throw new Error(messages[fileType] || "노래책 데이터를 불러오지 못했습니다.");
+            }
+            return await response.json();
+        }
+
         async function saveWorkerFile(fileType, content) {
             if (!songSessionToken || !isSongAuthenticated) {
                 throw new Error("로그인 세션이 없습니다. 다시 로그인해주세요.");
             }
-            // 현재 Worker의 실제 데이터 파일만 허용합니다.
-            // 구형 fansongstats / songstatslog는 songlist / songbooklog에 통합되었습니다.
-            const endpointMap = {
-                songlist: "/data/songlist",
-                songdata: "/data/songdata",
-                songPronunciation: "/data/pronunciation",
-                songbooklog: "/data/songbooklog"
-            };
-            const endpoint = endpointMap[fileType];
+            // 저장 가능한 데이터 경로는 SONGBOOK_DATA_ENDPOINTS 한 곳에서 관리합니다.
+            const endpoint = SONGBOOK_DATA_ENDPOINTS[fileType];
             if (!endpoint) throw new Error(`지원하지 않는 데이터 유형입니다: ${fileType}`);
             const response = await fetch(`${SONGBOOK_WORKER_URL}${endpoint}`, {
                 method: "POST",
@@ -4194,10 +4213,7 @@ function plainNoticeToHtml(value){
 
         async function loadSongPronunciation(){
             try{
-                const response=await fetch(SONG_PRONUNCIATION_URL+Date.now(),{cache:"no-store"});
-                if(!response.ok)throw new Error("발음 검색 데이터를 불러오지 못했습니다.");
-
-                const responseBody=await response.json();
+                const responseBody = await fetchSongbookFile("songPronunciation");
                 if(!responseBody.success || !responseBody.found || !responseBody.data) throw new Error("발음 검색 데이터가 없습니다.");
                 const data=responseBody.data;
                 songPronunciationMap={};
@@ -4223,13 +4239,11 @@ function plainNoticeToHtml(value){
             if(isSongLocallyMutating)return;
             const container=document.getElementById("songContainer");
             try{
-                const timestamp=Date.now();
-                const [songListRes, songDataRes] = await Promise.all([
-                    fetch(SONG_LIST_URL+timestamp,{cache:"no-store"}),
-                    fetch(SONG_DATA_URL+timestamp,{cache:"no-store"})
+                const timestamp = Date.now();
+                const [songListResponse, songDataResponse] = await Promise.all([
+                    fetchSongbookFile("songlist", timestamp),
+                    fetchSongbookFile("songdata", timestamp)
                 ]);
-                if(!songListRes.ok || !songDataRes.ok) throw new Error("신규 노래책 데이터를 불러오지 못했습니다.");
-                const [songListResponse, songDataResponse] = await Promise.all([songListRes.json(),songDataRes.json()]);
                 if(!songListResponse.success || !songListResponse.found || !songListResponse.data) throw new Error("songlist 데이터가 없거나 응답 형식이 올바르지 않습니다.");
                 if(!songDataResponse.success || !songDataResponse.found || !songDataResponse.data) throw new Error("songdata 데이터가 없거나 응답 형식이 올바르지 않습니다.");
                 const songListData=songListResponse.data;
