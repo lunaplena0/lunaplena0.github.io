@@ -2205,7 +2205,7 @@ function renderFanVodRecommendations(){const list=document.getElementById("vodRe
 async function loadFanVodRecommendations(){try{const r=await fetch(FANVODLIST_URL+Date.now(),{cache:"no-store"});if(!r.ok)throw new Error();const data=await r.json();const vods=Array.isArray(data.vods)?data.vods:[];const source=vods.map(v=>({title:String(v.title||"").trim(),date:String(v.date||"").trim(),url:String(v.link||v.url||"").trim(),todayRecommend:v.todayRecommend===true||String(v.todayRecommend||"").toUpperCase()==="Y"||String(v.todayRecommend||"").toLowerCase()==="TRUE"})).filter(v=>(v.title||v.url)&&v.todayRecommend);const day=fanVodKstDateKey();fanVodRecommendationData=source.slice().sort((a,b)=>fanVodSeedHash(day+"|"+a.title+"|"+a.date+"|"+a.url)-fanVodSeedHash(day+"|"+b.title+"|"+b.date+"|"+b.url)).slice(0,3);renderFanVodRecommendations();}catch(e){console.error("fanvodlist.json 불러오기 실패:",e);fanVodRecommendationData=[];renderFanVodRecommendations();}}
 loadFanVodRecommendations();
 
-const FANSONG_STATS_URL = ADMIN_WORKER_URL + "?type=fansongstats&t=";
+const SONGBOOK_RECOMMENDATION_DATA_URL = "https://badabi-songbook.dalkkumli054.workers.dev/data/songlist?t=";
 let fanSongRecommendationData = [];
 let fanSongRecommendationSource = [];
 
@@ -2271,54 +2271,60 @@ function applyDailyFanSongRecommendations(){
 
 async function loadFanSongRecommendations(){
     try{
-        const response=await fetch(FANSONG_STATS_URL+Date.now(),{cache:"no-store"});
-        if(!response.ok)throw new Error();
-        const data=await response.json();
-        
-        const registered = Array.isArray(data.registeredSongs)?data.registeredSongs:[];
-        const unregistered = Array.isArray(data.unregisteredSongs)?data.unregisteredSongs:[];
-        const allSongs = [...registered, ...unregistered];
-        
-        const vodSources = Array.isArray(data.vodSources) ? data.vodSources : (data.vods || []);
+        // 최신 노래책 Worker의 통합 songlist.json을 사용합니다.
+        const response=await fetch(SONGBOOK_RECOMMENDATION_DATA_URL+Date.now(),{cache:"no-store"});
+        if(!response.ok)throw new Error(`노래책 데이터 요청 실패 (${response.status})`);
 
-        fanSongRecommendationSource = [];
+        const result=await response.json();
+        if(!result || result.success!==true || result.found!==true || !result.data || typeof result.data!=="object"){
+            throw new Error(result?.error || "최신 songlist 데이터 형식이 올바르지 않습니다.");
+        }
 
-        allSongs.forEach(song => {
-            if(!song || !song.title) return;
-            const title = String(song.title || "").trim();
-            const artist = String(song.artist || "").trim();
-            
-            // 💡 [수정] 아티스트가 "?" 이거나 "동요"인 경우 추천 목록 소스에서 제외
-            if (artist === "?" || artist === "동요") return;
+        const data=result.data;
+        // 최신 구조: songs(등록곡), unregisteredSongs(미등록곡), vodSources(VOD 주소)
+        const registered=Array.isArray(data.songs)?data.songs:[];
+        const unregistered=Array.isArray(data.unregisteredSongs)?data.unregisteredSongs:[];
+        const allSongs=[...registered,...unregistered];
+        const vodSources=Array.isArray(data.vodSources)?data.vodSources:[];
 
-            const dateTimes = Array.isArray(song.dateTimes) ? song.dateTimes : [];
+        fanSongRecommendationSource=[];
 
-            if (dateTimes.length > 0) {
-                dateTimes.forEach(dt => {
-                    const targetDate = String(dt.date || "").trim();
-                    const targetTime = String(dt.time || "").trim();
-                    
-                    const matchedVod = vodSources.find(v => String(v.date || "").trim() === targetDate);
-                    const baseUrl = matchedVod ? (matchedVod.link || matchedVod.url || "") : "";
-                    
-                    if (baseUrl) {
-                        const seconds = timeToSeconds(targetTime);
-                        const finalUrl = `${baseUrl}?change_second=${seconds}`;
-                        
-                        fanSongRecommendationSource.push({
-                            title: title,
-                            artist: artist,
-                            limit: String(song.limit || "").trim(),
-                            url: finalUrl
-                        });
-                    }
+        allSongs.forEach(song=>{
+            if(!song || !song.title)return;
+            const title=String(song.title||"").trim();
+            const artist=String(song.artist||"").trim();
+
+            // 아티스트가 "?" 이거나 "동요"인 경우 추천 목록에서 제외
+            if(artist==="?" || artist==="동요")return;
+
+            // 최신 songlist에는 곡별 부른 날짜/시간이 dateTimes에 함께 저장됩니다.
+            const dateTimes=Array.isArray(song.dateTimes)?song.dateTimes:[];
+
+            dateTimes.forEach(dt=>{
+                const targetDate=String(dt?.date||"").trim();
+                const targetTime=String(dt?.time||"").trim();
+                if(!targetDate)return;
+
+                const matchedVod=vodSources.find(v=>String(v?.date||"").trim()===targetDate);
+                const baseUrl=matchedVod?String(matchedVod.url||matchedVod.link||"").trim():"";
+                if(!/^https?:\/\//i.test(baseUrl))return;
+
+                const seconds=timeToSeconds(targetTime);
+                const separator=baseUrl.includes("?")?"&":"?";
+                const finalUrl=`${baseUrl}${separator}change_second=${seconds}`;
+
+                fanSongRecommendationSource.push({
+                    title,
+                    artist,
+                    limit:String(song.limit||"").trim(),
+                    url:finalUrl
                 });
-            }
+            });
         });
 
         applyDailyFanSongRecommendations();
     }catch(error){
-        console.error("노래 추천 목록 불러오기 실패:", error);
+        console.error("최신 노래책 노래 추천 목록 불러오기 실패:",error);
         fanSongRecommendationSource=[];
         fanSongRecommendationData=[];
         renderFanSongRecommendations();
