@@ -1513,7 +1513,7 @@
         <div class="admin-modal-title">다시보기 관리</div>
         <div class="admin-modal-subtitle">날짜, 영상 정보와 오늘의 다시보기 추천 여부를 설정합니다.</div>
         <div class="admin-edit-grid">
-            <label class="admin-field"><span>날짜</span><input id="edit-vod-date" class="admin-input" type="date" required></label>
+            <label class="admin-field"><span>날짜</span><input id="edit-vod-date" class="admin-input" type="text" inputmode="text" placeholder="YYYY-MM-DD 또는 YYYY-MM-DD(1)" autocomplete="off" required><small class="admin-field-help">직접 입력 · 예: 2026-04-20 또는 2026-04-20(1)</small></label>
             <label class="admin-field"><span>제목</span><input id="edit-vod-title" class="admin-input" placeholder="다시보기 제목을 입력해주세요"></label>
             <label class="admin-field"><span>재생 시간</span><input id="edit-vod-duration" class="admin-input" type="text" inputmode="numeric" placeholder="예: 0:44:07" aria-describedby="edit-vod-duration-help"><small id="edit-vod-duration-help" class="admin-field-help">시:분:초 형식으로 입력해주세요. 예: 0:44:07</small></label>
             <label class="admin-field admin-field-full"><span>태그</span><input id="edit-vod-tags" class="admin-input" placeholder="예: 소통, 노래, 게임"></label>
@@ -1936,7 +1936,7 @@
         if (!vod) return;
         isAddingVod = false;
         editingVodId = id;
-        editVodDate.value = getVODBaseDate(vod.date);
+        editVodDate.value = String(vod.date || "").trim();
         editVodTitle.value = vod.title || "";
         editVodDuration.value = vod.duration || "";
         editVodTags.value = Array.isArray(vod.tags) ? vod.tags.join(", ") : "";
@@ -2030,7 +2030,7 @@
                 const date = editVodDate.value.trim();
                 const title = editVodTitle.value.trim();
                 const duration = editVodDuration.value.trim();
-                if (!date || !title || !link) throw new Error("날짜, 제목, 링크를 모두 입력해주세요.");
+                if (!isValidVODDateInput(date) || !title || !link) throw new Error("날짜(YYYY-MM-DD 또는 YYYY-MM-DD(1)), 제목, 링크를 올바르게 입력해주세요.");
                 if (duration && !/^\d{1,2}:\d{2}:\d{2}$/.test(duration)) throw new Error("재생 시간은 시:분:초 형식으로 입력해주세요. 예: 0:44:07");
                 const tags = editVodTags.value.split(",").map(tag => tag.trim()).filter(Boolean);
                 VOD_DATA.push({
@@ -2058,7 +2058,7 @@
                 const date = editVodDate.value.trim();
                 const title = editVodTitle.value.trim();
                 const duration = editVodDuration.value.trim();
-                if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || Number.isNaN(new Date(`${date}T00:00:00`).getTime())) throw new Error("올바른 날짜를 선택해주세요.");
+                if (!isValidVODDateInput(date)) throw new Error("날짜는 YYYY-MM-DD 또는 YYYY-MM-DD(1) 형식으로 입력해주세요.");
                 if (!title) throw new Error("제목을 입력해주세요.");
                 if (duration && !/^\d{1,2}:\d{2}:\d{2}$/.test(duration)) throw new Error("재생 시간은 시:분:초 형식으로 입력해주세요. 예: 0:44:07");
                 vod.date = date;
@@ -2217,22 +2217,47 @@
         return String(dateString || "").trim().replace(/\(\d+\)$/, "");
     }
 
-    // 같은 날짜의 VOD가 여러 개면 등록 순서대로 (1), (2)...를 부여합니다.
-    // 실제 저장 데이터에도 회차를 유지하되, 일반 방문자에게는 날짜만 노출합니다.
+    function isValidVODDateInput(value) {
+        const match = String(value || "").trim().match(/^(\d{4})-(\d{2})-(\d{2})(?:\((\d+)\))?$/);
+        if (!match || (match[4] && Number(match[4]) < 1)) return false;
+        const year = Number(match[1]);
+        const month = Number(match[2]);
+        const day = Number(match[3]);
+        const date = new Date(year, month - 1, day);
+        return date.getFullYear() === year && date.getMonth() === month - 1 && date.getDate() === day;
+    }
+
+    // 직접 입력한 회차 표기는 유지합니다. 같은 날짜에 회차가 없는 항목들이
+    // 여러 개 존재할 때만 비어 있는 회차를 사용하지 않은 번호로 자동 지정합니다.
     function applyVODDateOccurrences() {
-        const totals = new Map();
+        const groups = new Map();
         VOD_DATA.forEach(vod => {
             const baseDate = getVODBaseDate(vod.date);
-            totals.set(baseDate, (totals.get(baseDate) || 0) + 1);
+            if (!groups.has(baseDate)) groups.set(baseDate, []);
+            groups.get(baseDate).push(vod);
         });
-        const indexes = new Map();
-        VOD_DATA.forEach(vod => {
-            const baseDate = getVODBaseDate(vod.date);
-            const index = (indexes.get(baseDate) || 0) + 1;
-            indexes.set(baseDate, index);
-            vod.date = totals.get(baseDate) > 1 ? `${baseDate}(${index})` : baseDate;
-            if (!vod.raw) vod.raw = {};
-            vod.raw.date = vod.date;
+        groups.forEach((items, baseDate) => {
+            const used = new Set();
+            items.forEach(vod => {
+                const match = String(vod.date || "").trim().match(/\((\d+)\)$/);
+                if (match) used.add(Number(match[1]));
+            });
+            if (items.length > 1) {
+                let next = 1;
+                items.forEach(vod => {
+                    if (!/\(\d+\)$/.test(String(vod.date || "").trim())) {
+                        while (used.has(next)) next++;
+                        vod.date = `${baseDate}(${next})`;
+                        used.add(next++);
+                    }
+                });
+            } else if (!/\(\d+\)$/.test(String(items[0].date || "").trim())) {
+                items[0].date = baseDate;
+            }
+            items.forEach(vod => {
+                if (!vod.raw) vod.raw = {};
+                vod.raw.date = vod.date;
+            });
         });
     }
 
