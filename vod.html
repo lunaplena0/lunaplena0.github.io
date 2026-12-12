@@ -1511,9 +1511,9 @@
     <div class="admin-modal admin-edit-modal" role="dialog" aria-modal="true">
         <button type="button" class="admin-modal-close" id="vod-edit-close" aria-label="닫기">×</button>
         <div class="admin-modal-title">다시보기 관리</div>
-        <div class="admin-modal-subtitle">영상 설명과 오늘의 다시보기 추천 여부를 설정합니다.</div>
+        <div class="admin-modal-subtitle">날짜, 영상 정보와 오늘의 다시보기 추천 여부를 설정합니다.</div>
         <div class="admin-edit-grid">
-            <label class="admin-field"><span>날짜</span><input id="edit-vod-date" class="admin-input" readonly></label>
+            <label class="admin-field"><span>날짜</span><input id="edit-vod-date" class="admin-input" type="date" required></label>
             <label class="admin-field"><span>제목</span><input id="edit-vod-title" class="admin-input" placeholder="다시보기 제목을 입력해주세요"></label>
             <label class="admin-field"><span>재생 시간</span><input id="edit-vod-duration" class="admin-input" type="text" inputmode="numeric" placeholder="예: 0:44:07" aria-describedby="edit-vod-duration-help"><small id="edit-vod-duration-help" class="admin-field-help">시:분:초 형식으로 입력해주세요. 예: 0:44:07</small></label>
             <label class="admin-field admin-field-full"><span>태그</span><input id="edit-vod-tags" class="admin-input" placeholder="예: 소통, 노래, 게임"></label>
@@ -1649,6 +1649,7 @@
 
                 });
 
+            applyVODDateOccurrences();
             createMonthOptions();
             createTagOptions();
             renderVODList();
@@ -1899,7 +1900,8 @@
         if (!isAdminAuthenticated || adminUserRole !== "admin") return;
         isAddingVod = true;
         editingVodId = "";
-        editVodDate.value = new Date().toISOString().slice(0, 10);
+        const today = new Date();
+        editVodDate.value = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}-${String(today.getDate()).padStart(2, "0")}`;
         editVodTitle.value = "";
         editVodDuration.value = "";
         editVodTags.value = "";
@@ -1934,7 +1936,7 @@
         if (!vod) return;
         isAddingVod = false;
         editingVodId = id;
-        editVodDate.value = vod.date || "";
+        editVodDate.value = getVODBaseDate(vod.date);
         editVodTitle.value = vod.title || "";
         editVodDuration.value = vod.duration || "";
         editVodTags.value = Array.isArray(vod.tags) ? vod.tags.join(", ") : "";
@@ -1945,7 +1947,7 @@
         if (document.getElementById("edit-vod-link")) document.getElementById("edit-vod-link").value = vod.url || "";
         vodEditBackdrop.querySelector(".admin-modal-title").textContent = "다시보기 관리";
         vodEditBackdrop.querySelector(".admin-modal-subtitle").textContent = "영상 설명, 이용 제한 및 오늘의 다시보기 추천 여부를 설정합니다.";
-        editVodDate.readOnly = true;
+        editVodDate.readOnly = false;
         editVodTitle.readOnly = false;
         vodEditDelete.hidden = false;
         vodEditStatus.textContent = "";
@@ -2001,6 +2003,7 @@
         if (!confirm(`「${vod.title}」 다시보기를 삭제할까요?\n삭제 후 저장하면 되돌릴 수 없습니다.`)) return;
         const backup = VOD_DATA.slice();
         VOD_DATA.splice(index, 1);
+        applyVODDateOccurrences();
         try {
             await saveFanVodList();
             createMonthOptions();
@@ -2008,6 +2011,7 @@
             renderVODList();
         } catch (error) {
             VOD_DATA = backup;
+            applyVODDateOccurrences();
             renderVODList();
             alert(error.message || "삭제에 실패했습니다.");
         }
@@ -2015,7 +2019,8 @@
 
 
     async function saveVODEdit() {
-        if (adminUserRole !== "admin") return;
+        if (!isAdminAuthenticated || adminUserRole !== "admin") return;
+        const backup = VOD_DATA.map(vod => ({ ...vod, tags: [...(vod.tags || [])], raw: { ...(vod.raw || {}) } }));
         vodEditSave.disabled = true;
         vodEditStatus.style.color = "#0284c7";
         vodEditStatus.textContent = "저장 중...";
@@ -2050,13 +2055,17 @@
             } else {
                 const vod = VOD_DATA.find(item => item.id === editingVodId);
                 if (!vod) throw new Error("수정할 다시보기를 찾을 수 없습니다.");
+                const date = editVodDate.value.trim();
                 const title = editVodTitle.value.trim();
                 const duration = editVodDuration.value.trim();
+                if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || Number.isNaN(new Date(`${date}T00:00:00`).getTime())) throw new Error("올바른 날짜를 선택해주세요.");
                 if (!title) throw new Error("제목을 입력해주세요.");
                 if (duration && !/^\d{1,2}:\d{2}:\d{2}$/.test(duration)) throw new Error("재생 시간은 시:분:초 형식으로 입력해주세요. 예: 0:44:07");
+                vod.date = date;
                 vod.title = title;
                 vod.duration = duration;
                 if (!vod.raw) vod.raw = {};
+                vod.raw.date = date;
                 vod.raw.duration = duration;
                 vod.tags = editVodTags.value.split(",").map(tag => tag.trim()).filter(Boolean);
                 vod.description = editVodDescription.value.trim();
@@ -2064,6 +2073,7 @@
                 vod.adultVerified = editVodAdult.checked;
                 vod.todayRecommend = editVodTodayRecommend.checked;
             }
+            applyVODDateOccurrences();
             await saveFanVodList();
             vodEditStatus.style.color = "#059669";
             vodEditStatus.textContent = "저장되었습니다.";
@@ -2072,6 +2082,10 @@
             renderVODList();
             setTimeout(closeVODEditModal, 400);
         } catch (error) {
+            VOD_DATA = backup;
+            createMonthOptions();
+            createTagOptions();
+            renderVODList();
             vodEditStatus.style.color = "#ef4444";
             vodEditStatus.textContent = error.message || "저장에 실패했습니다.";
         } finally {
@@ -2199,10 +2213,33 @@
     }
 
 
-    function formatDate(dateString) {
+    function getVODBaseDate(dateString) {
+        return String(dateString || "").trim().replace(/\(\d+\)$/, "");
+    }
 
+    // 같은 날짜의 VOD가 여러 개면 등록 순서대로 (1), (2)...를 부여합니다.
+    // 실제 저장 데이터에도 회차를 유지하되, 일반 방문자에게는 날짜만 노출합니다.
+    function applyVODDateOccurrences() {
+        const totals = new Map();
+        VOD_DATA.forEach(vod => {
+            const baseDate = getVODBaseDate(vod.date);
+            totals.set(baseDate, (totals.get(baseDate) || 0) + 1);
+        });
+        const indexes = new Map();
+        VOD_DATA.forEach(vod => {
+            const baseDate = getVODBaseDate(vod.date);
+            const index = (indexes.get(baseDate) || 0) + 1;
+            indexes.set(baseDate, index);
+            vod.date = totals.get(baseDate) > 1 ? `${baseDate}(${index})` : baseDate;
+            if (!vod.raw) vod.raw = {};
+            vod.raw.date = vod.date;
+        });
+    }
+
+    function formatDate(dateString) {
+        const baseDate = getVODBaseDate(dateString);
         const date =
-            new Date(dateString + "T00:00:00");
+            new Date(baseDate + "T00:00:00");
 
         if (Number.isNaN(date.getTime())) {
             return dateString;
@@ -2219,7 +2256,11 @@
             String(date.getDate())
                 .padStart(2, "0");
 
-        return `${year}.${month}.${day}`;
+        const formatted = `${year}.${month}.${day}`;
+        const occurrence = String(dateString || "").match(/\((\d+)\)$/);
+        return isAdminAuthenticated && adminUserRole === "admin" && occurrence
+            ? `${formatted}(${occurrence[1]})`
+            : formatted;
 
     }
 
@@ -2452,14 +2493,15 @@
         thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 29);
         thirtyDaysAgo.setHours(0, 0, 0, 0);
         const recentItems = validDurations.filter(({ vod }) => {
-            const date = new Date(`${vod.date}T12:00:00`);
+            const date = new Date(`${getVODBaseDate(vod.date)}T12:00:00`);
             return !Number.isNaN(date.getTime()) && date >= thirtyDaysAgo && date <= now;
         });
         // 같은 날짜의 다시보기 여러 개는 해당 날짜 방송시간으로 합산한 뒤,
         // 방송 기록이 있는 날짜 수로 나눠 평균 방송시간을 계산합니다.
         const dailyTotals = new Map();
         recentItems.forEach(({ vod, seconds }) => {
-            dailyTotals.set(vod.date, (dailyTotals.get(vod.date) || 0) + seconds);
+            const baseDate = getVODBaseDate(vod.date);
+            dailyTotals.set(baseDate, (dailyTotals.get(baseDate) || 0) + seconds);
         });
         const recentDailyAverage = dailyTotals.size
             ? [...dailyTotals.values()].reduce((sum, seconds) => sum + seconds, 0) / dailyTotals.size
