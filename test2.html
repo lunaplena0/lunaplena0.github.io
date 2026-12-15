@@ -1933,6 +1933,231 @@ body>footer{position:relative!important;z-index:3!important;flex:0 0 auto!import
  body>footer{display:block!important;position:relative!important;flex:0 0 auto!important}
 }
 </style>
+
+<style id="layout-scroll-final-fix">
+/*
+  최종 레이아웃 보정
+  - 데스크톱: 뷰포트 안에 3열을 고정하고 가운데 목록만 독립 스크롤
+  - 모바일: 새 노래책처럼 문서 전체가 자연스럽게 세로 스크롤
+*/
+:root {
+  --songbook-footer-height: 36px;
+}
+
+html, body {
+  width: 100%;
+  min-width: 0;
+  margin: 0;
+}
+
+body {
+  display: flex !important;
+  flex-direction: column !important;
+  min-height: 100dvh !important;
+  height: 100dvh !important;
+  overflow: hidden !important;
+  overflow-x: hidden !important;
+}
+
+/* 데스크톱 3열: 메뉴 / 노래 목록 / 이미지 */
+.main-container.songbook-layout.three-column-layout {
+  display: grid !important;
+  grid-template-columns: 208px minmax(0, 1fr) clamp(230px, 25vw, 360px) !important;
+  grid-template-rows: minmax(0, 1fr) !important;
+  gap: 0 !important;
+  width: 100% !important;
+  max-width: 1600px !important;
+  height: calc(100dvh - var(--songbook-footer-height)) !important;
+  min-height: 0 !important;
+  max-height: calc(100dvh - var(--songbook-footer-height)) !important;
+  flex: 1 1 auto !important;
+  margin: 0 auto !important;
+  padding: 0 !important;
+  overflow: hidden !important;
+  align-items: stretch !important;
+  box-sizing: border-box !important;
+}
+
+.main-container.songbook-layout.three-column-layout > .songbook-sidebar {
+  grid-column: 1 !important;
+  grid-row: 1 !important;
+  display: flex !important;
+  flex-direction: column !important;
+  width: auto !important;
+  min-width: 0 !important;
+  min-height: 0 !important;
+  height: 100% !important;
+  overflow-x: hidden !important;
+  overflow-y: auto !important;
+  box-sizing: border-box !important;
+}
+
+.main-container.songbook-layout.three-column-layout > .songbook-content {
+  grid-column: 2 !important;
+  grid-row: 1 !important;
+  display: flex !important;
+  flex-direction: column !important;
+  width: auto !important;
+  min-width: 0 !important;
+  min-height: 0 !important;
+  height: 100% !important;
+  max-height: 100% !important;
+  padding: 20px clamp(14px, 2vw, 28px) 12px !important;
+  margin: 0 !important;
+  gap: 0 !important;
+  overflow: hidden !important;
+  box-sizing: border-box !important;
+}
+
+.main-container.songbook-layout.three-column-layout > .right-image-panel {
+  grid-column: 3 !important;
+  grid-row: 1 !important;
+  display: block !important;
+  width: auto !important;
+  min-width: 0 !important;
+  min-height: 0 !important;
+  height: 100% !important;
+  max-height: 100% !important;
+  overflow: hidden !important;
+  box-sizing: border-box !important;
+}
+
+/* 검색/필터는 높이를 차지하고, 목록은 남은 높이를 전부 사용 */
+.songbook-content .search-container,
+.songbook-content .filter-row,
+.songbook-content .sort-toolbar,
+.songbook-content .genre-filter-row,
+.songbook-content .filter-panel {
+  flex-shrink: 0 !important;
+}
+
+.songbook-content .song-list-scroll-wrapper {
+  display: block !important;
+  flex: 1 1 0 !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  min-height: 0 !important;
+  height: 0 !important;
+  max-height: none !important;
+  overflow-x: hidden !important;
+  overflow-y: auto !important;
+  overscroll-behavior: contain !important;
+  -webkit-overflow-scrolling: touch !important;
+  scrollbar-gutter: stable !important;
+  box-sizing: border-box !important;
+}
+
+.songbook-content #songContainer {
+  display: flex !important;
+  flex-direction: column !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  min-height: min-content !important;
+  height: auto !important;
+  overflow: visible !important;
+}
+
+/* 목록이 길어져도 부모의 높이를 밀어내지 않도록 함 */
+.songbook-content,
+.songbook-content .song-list-scroll-wrapper,
+.songbook-content #songContainer {
+  contain: layout style;
+}
+
+body > footer {
+  display: block !important;
+  position: relative !important;
+  z-index: 5 !important;
+  flex: 0 0 var(--songbook-footer-height) !important;
+  width: 100% !important;
+  min-height: var(--songbook-footer-height) !important;
+  height: var(--songbook-footer-height) !important;
+  margin: 0 !important;
+  padding: 5px 10px !important;
+  box-sizing: border-box !important;
+  overflow: hidden !important;
+}
+
+/* 좁은 데스크톱/태블릿에서는 세 열을 유지하면서 좌우 폭을 줄임 */
+@media (min-width: 761px) and (max-width: 1050px) {
+  .main-container.songbook-layout.three-column-layout {
+    grid-template-columns: 176px minmax(0, 1fr) 190px !important;
+  }
+  .main-container.songbook-layout.three-column-layout > .songbook-content {
+    padding-left: 12px !important;
+    padding-right: 12px !important;
+  }
+}
+
+/* 모바일: 새 노래책처럼 문서가 세로로 흐르고 전체 페이지가 스크롤 */
+@media (max-width: 760px) {
+  html, body {
+    height: auto !important;
+    min-height: 100% !important;
+  }
+  body {
+    display: flex !important;
+    flex-direction: column !important;
+    min-height: 100dvh !important;
+    height: auto !important;
+    overflow-x: hidden !important;
+    overflow-y: auto !important;
+  }
+  .main-container.songbook-layout.three-column-layout {
+    display: flex !important;
+    flex-direction: column !important;
+    width: 100% !important;
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    flex: 1 0 auto !important;
+    overflow: visible !important;
+  }
+  .main-container.songbook-layout.three-column-layout > .songbook-sidebar {
+    order: 0 !important;
+    width: 100% !important;
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    overflow: visible !important;
+  }
+  .main-container.songbook-layout.three-column-layout > .songbook-content {
+    order: 1 !important;
+    width: 100% !important;
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    padding: 12px 14px 18px !important;
+    overflow: visible !important;
+  }
+  .main-container.songbook-layout.three-column-layout > .right-image-panel {
+    display: none !important;
+  }
+  .songbook-content .song-list-scroll-wrapper {
+    display: flex !important;
+    flex: 0 0 auto !important;
+    width: 100% !important;
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    overflow: visible !important;
+    overscroll-behavior: auto !important;
+  }
+  .songbook-content #songContainer {
+    min-height: 0 !important;
+    height: auto !important;
+  }
+  body > footer {
+    flex: 0 0 auto !important;
+    width: 100% !important;
+    height: auto !important;
+    min-height: 0 !important;
+    overflow: visible !important;
+    margin-top: 0 !important;
+  }
+}
+</style>
+
 </head><body><div class="main-container songbook-layout three-column-layout"><aside class="songbook-sidebar"><div class="sidebar-brand"><div class="title-summary-box"><h1 class="page-title">♫바다비 노래책<button aria-label="노래책 로그인 / 인증" class="song-auth-quick-btn" id="songTitleLoginTrigger" onclick="openSongAuthModal()" title="로그인 / 인증">⌑</button></h1><div class="stats-summary-row"><div class="stats-summary" id="statsSummary">통계 계산 중...</div></div></div><button aria-expanded="false" aria-label="메뉴 열기" class="mobile-menu-toggle" id="mobileMenuToggle" onclick="toggleMobileSongbookMenu()" type="button"><svg aria-hidden="true" viewbox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"></path></svg></button></div><div class="sidebar-actions"><button class="header-action-btn sidebar-action-btn" onclick="openNoticeModal()"><svg class="btn-icon-svg" viewbox="0 0 24 24"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"></path></svg>
  노래공지
  </button><button class="header-action-btn sidebar-action-btn" onclick="openRecommendModal()"><svg class="btn-icon-svg" viewbox="0 0 24 24"><path d="M14 9V5a3 3 0 0 0-3-3l-4 9v11h11.28a2 2 0 0 0 2-1.7l1.38-9a2 2 0 0 0-2-2.3zM7 22H4a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2h3"></path></svg>노래추천</button><button class="header-action-btn sidebar-action-btn" id="statsDashboardBtn" onclick="openSongStatsDashboard()"><svg class="btn-icon-svg" viewbox="0 0 24 24"><path d="M4 19V5"></path><path d="M4 19h16"></path><rect height="5" rx=".6" width="2.8" x="7" y="11"></rect><rect height="8" rx=".6" width="2.8" x="11" y="8"></rect><rect height="11" rx=".6" width="2.8" x="15" y="5"></rect></svg>
