@@ -234,6 +234,9 @@
       transition: none;
     }
     .song-row:hover { background: #f8faff; }
+    .song-group-heading{display:flex;align-items:center;gap:10px;padding:15px 7px 7px;margin-top:5px;border-bottom:1px solid var(--line);color:var(--text);font-size:13px;font-weight:750;line-height:1.4;}
+    .song-group-heading::after{content:"";height:1px;flex:1;background:var(--line);}
+    .song-group-heading:first-child{margin-top:0;padding-top:8px;}
     .song-cover {
       width: 46px;
       height: 46px;
@@ -1476,9 +1479,25 @@
       if($('genreTopSelect'))$('genreTopSelect').value=state.selectedGenre||'';
       if($('settingsGenreSelect'))$('settingsGenreSelect').value=state.selectedGenre||'';
     }
+    function songGroupLabel(song) {
+      if(state.sort.startsWith('가수순'))return String(song.artist||'가수 미상').trim()||'가수 미상';
+      if(!state.sort.startsWith('날짜순'))return '';
+      const desc=state.sort.endsWith('↓');
+      const records=datesFor(song).map(record=>({record,key:dateSortKey(record)})).filter(item=>item.key);
+      if(!records.length)return '날짜 기록 없음';
+      records.sort((a,b)=>compareDateSortKeys(a.key,b.key));
+      const chosen=desc?records[records.length-1]:records[0];
+      return dateString(chosen.record)||'날짜 기록 없음';
+    }
     function renderSongRows(list) {
       const fragment=document.createDocumentFragment();
+      let previousGroup=null;
       list.forEach(song=>{
+        const group=songGroupLabel(song);
+        if(group&&group!==previousGroup){
+          const heading=document.createElement('div');heading.className='song-group-heading';heading.textContent=group;heading.setAttribute('aria-label',`${group} 구분`);fragment.append(heading);
+          previousGroup=group;
+        }
         const registeredIndex=state.songs.findIndex(x=>identity(x)===identity(song));
         const isRegistered=registeredIndex>=0;
         const source=isRegistered?state.songs:(state.stats.unregisteredSongs||[]);
