@@ -1239,20 +1239,15 @@
     overflow-y: auto;
   }
 }
-/* 페이지 안내사항 모달 상단 빈 칸/잔상 제거 */
 #pageInfoModal .page-info-content {
-  padding-top: 14px !important;
-  overflow: auto;
-}
-#pageInfoModal .page-info-content::before,
-#pageInfoModal .page-info-content::after,
-#pageInfoModal .page-info-content > p:first-child::before {
-  content: none !important;
-  display: none !important;
+  padding: 14px 4px 8px;
 }
 #pageInfoModal .page-info-content > p:first-child {
-  margin-top: 0 !important;
-  clear: both;
+  margin-top: 0;
+}
+/* 모달 제목/닫기 버튼은 실수로 드래그되지 않게 */
+#pageInfoModal .notice-modal-heading {
+  user-select: none;
 }
 </style>
 </head>
@@ -2044,7 +2039,12 @@
       $('noticeSaveButton').hidden=true;
       modal('noticeModal');
     }
-    function openPageInfoModal(){ modal('pageInfoModal',true); }
+    function openPageInfoModal() {
+  window.getSelection?.()?.removeAllRanges();
+  const content = document.querySelector('#pageInfoModal .page-info-content');
+  if (content) content.scrollTop = 0;
+  modal('pageInfoModal', true);
+}
     function startNoticeEdit(){
       if(!state.authenticated||state.role!=='admin'){toast('총괄관리자 로그인이 필요합니다.');return;}
       const editor=$('noticeEditor'),raw=normalizeNoticeText(state.notice||'');
