@@ -1239,6 +1239,21 @@
     overflow-y: auto;
   }
 }
+/* 페이지 안내사항 모달 상단 빈 칸/잔상 제거 */
+#pageInfoModal .page-info-content {
+  padding-top: 14px !important;
+  overflow: auto;
+}
+#pageInfoModal .page-info-content::before,
+#pageInfoModal .page-info-content::after,
+#pageInfoModal .page-info-content > p:first-child::before {
+  content: none !important;
+  display: none !important;
+}
+#pageInfoModal .page-info-content > p:first-child {
+  margin-top: 0 !important;
+  clear: both;
+}
 </style>
 </head>
 <body>
@@ -3075,8 +3090,6 @@ function exportAdminXlsx(){
   });
   window.__openBadabiAdminTool=openAdminTool;
 
-  // 관리자 도구의 입력/목록을 기존 노래책 컴포넌트 톤에 맞춥니다.
-
 
   // 추천 기준은 songdata.json에 저장하여 모든 방문자에게 동일하게 적용합니다.
   function openRecommendationSettings(){
@@ -3123,7 +3136,7 @@ function exportAdminXlsx(){
       for(let i=pool.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[pool[i],pool[j]]=[pool[j],pool[i]];}
       const picks=pool.slice(0,4);
       $('neverPlayedDescription').textContent=`${maxCount}회 이하 · ${selectedGenres.length?selectedGenres.join(', '):'전체'} · ${pool.length}곡 중 ${picks.length}곡 추천`;
-      if(!picks.length){const empty=document.createElement('div');empty.className='stats-empty';empty.textContent='아직 추천할 미청취 노래가 없습니다.';host.append(empty);return;}
+      if(!picks.length){const empty=document.createElement('div');empty.className='stats-empty';empty.textContent='아직 추천할 노래가 없습니다.';host.append(empty);return;}
       const fragment=document.createDocumentFragment();
       picks.forEach(song=>{const idx=state.songs.indexOf(song);const row=makeSongRow(song,'registered',idx);row.classList.add('never-played-song-row');fragment.append(row,makeDateDetail(song));});
       host.append(fragment);
