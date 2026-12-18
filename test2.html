@@ -999,37 +999,47 @@
 
 
 
-    /* 검색 필터 버튼과 모든 드롭다운을 페이지의 파란색 포인트 UI로 통일 */
-    .filter-button { gap:8px; }
-    .filter-button-icon { width:17px; height:17px; flex:0 0 17px; display:block; }
-    .filter-button .plus { display:none; }
-    select {
-      box-sizing:border-box;
-      min-height:35px;
-      padding:7px 34px 7px 11px;
-      border:1px solid #dfe4ef;
-      border-radius:8px;
-      color:var(--text);
-      background-color:#fff;
-      background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%2377839a' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
-      background-repeat:no-repeat;
-      background-position:right 10px center;
-      appearance:none;
-      -webkit-appearance:none;
-      font:inherit;
-      font-size:12px;
-      line-height:1.35;
-      cursor:pointer;
+    /* 정렬 드롭다운: 기존 select 전역 스타일과 분리해 전용 UI로 표시 */
+    .sort-native-select { display:none !important; }
+    .sort-dropdown { position:relative; display:inline-block; min-width:190px; }
+    .sort-dropdown-trigger {
+      position:relative; width:100%; min-height:35px; padding:7px 32px 7px 11px;
+      display:flex; align-items:center; justify-content:space-between; gap:10px;
+      border:1px solid #dfe4ef; border-radius:8px; color:var(--text);
+      background:#fff; font:inherit; font-size:12px; font-weight:650;
+      line-height:1.35; text-align:left; cursor:pointer;
       transition:border-color .15s ease, box-shadow .15s ease, background-color .15s ease;
-      color-scheme:light;
     }
-    select:hover { border-color:#bdcafa; background-color:#fbfcff; }
-    select:focus-visible { outline:none; border-color:#8298eb; box-shadow:0 0 0 3px rgba(82,111,224,.12); }
-    select option, select optgroup { color:#30394b; background:#fff; }
-    select optgroup { font-weight:700; }
-    .sort-select { padding-right:34px; }
+    .sort-dropdown-trigger::after {
+      content:""; position:absolute; right:11px; width:14px; height:14px;
+      background:center/14px 14px no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%2377839a' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+      pointer-events:none;
+    }
+    .sort-dropdown-trigger:hover { border-color:#bdcafa; background:#fbfcff; }
+    .sort-dropdown-trigger:focus-visible { outline:none; border-color:#8298eb; box-shadow:0 0 0 3px rgba(82,111,224,.12); }
+    .sort-dropdown-menu {
+      position:absolute; z-index:80; top:calc(100% + 6px); right:0;
+      width:max-content; min-width:100%; max-width:min(290px, calc(100vw - 32px));
+      padding:6px; border:1px solid #e1e6f0; border-radius:10px;
+      background:#fff; box-shadow:0 10px 28px rgba(34,48,82,.14);
+      display:none; color:#30394b;
+    }
+    .sort-dropdown.open .sort-dropdown-menu { display:block; }
+    .sort-dropdown-group + .sort-dropdown-group { margin-top:5px; padding-top:5px; border-top:1px solid #edf0f5; }
+    .sort-dropdown-group-title { padding:5px 9px 4px; color:#7b8497; font-size:10px; font-weight:750; letter-spacing:.02em; }
+    .sort-dropdown-option {
+      width:100%; min-height:33px; padding:6px 9px; border:0; border-radius:6px;
+      display:block; background:transparent; color:#394256; font:inherit;
+      font-size:12px; text-align:left; white-space:nowrap; cursor:pointer;
+    }
+    .sort-dropdown-option:hover { background:#f2f5ff; color:#526fe0; }
+    .sort-dropdown-option[aria-selected="true"] { background:#edf1ff; color:#526fe0; font-weight:750; }
+    .settings-sort-options .sort-dropdown { display:block; width:100%; min-width:0; }
     @media(max-width:700px) {
-      select { min-height:36px; border-radius:8px; padding-left:9px; padding-right:30px; background-position:right 8px center; font-size:11px; }
+      .sort-dropdown { min-width:0; }
+      .sort-dropdown-trigger { min-height:36px; padding:7px 29px 7px 9px; font-size:11px; }
+      .sort-dropdown-trigger::after { right:8px; }
+      .sort-dropdown-menu { max-width:calc(100vw - 36px); }
     }
 
 </style>
@@ -1085,16 +1095,16 @@
             <button class="small-button" id="vodManageButton" hidden>VOD 관리</button>
             <select class="sort-select" id="sortSelect" aria-label="노래 정렬">
               <optgroup label="가수별 정렬">
-                <option value="가수순↑">가수별 보기 [ # · 0 · 가 · A ]</option>
-                <option value="가수순↓">가수별 보기 [ A · 가 · 0 · # ]</option>
+                <option value="가수순↑">[ # · 0 · 가 · A ]</option>
+                <option value="가수순↓">[ A · 가 · 0 · # ]</option>
               </optgroup>
               <optgroup label="횟수별 정렬">
-                <option value="횟수순↓">횟수별 보기 [ 많이 부른 순 ]</option>
-                <option value="횟수순↑">횟수별 보기 [ 적게 부른 순 ]</option>
+                <option value="횟수순↓">[ 많이 부른 순 ]</option>
+                <option value="횟수순↑">[ 적게 부른 순 ]</option>
               </optgroup>
               <optgroup label="날짜별 정렬">
-                <option value="날짜순↑">날짜별 보기 [ 데뷔 날짜순 ]</option>
-                <option value="날짜순↓">날짜별 보기 [ 최근 날짜순 ]</option>
+                <option value="날짜순↑">[ 데뷔 날짜순 ]</option>
+                <option value="날짜순↓">[ 최근 날짜순 ]</option>
               </optgroup>
             </select>
           </div>
@@ -1127,9 +1137,9 @@
             <div class="filter-group-title"><span>정렬 선택</span><span>⌄</span></div>
             <div class="filter-options settings-sort-options">
               <select class="sort-select settings-sort-select" id="settingsSortSelect" aria-label="정렬 방식">
-                <optgroup label="가수별 정렬"><option value="가수순↑">가수별 보기 [ # · 0 · 가 · A ]</option><option value="가수순↓">가수별 보기 [ A · 가 · 0 · # ]</option></optgroup>
-                <optgroup label="횟수별 정렬"><option value="횟수순↓">횟수별 보기 [ 많이 부른 순 ]</option><option value="횟수순↑">횟수별 보기 [ 적게 부른 순 ]</option></optgroup>
-                <optgroup label="날짜별 정렬"><option value="날짜순↑">날짜별 보기 [ 데뷔 날짜순 ]</option><option value="날짜순↓">날짜별 보기 [ 최근 날짜순 ]</option></optgroup>
+                <optgroup label="가수별 정렬"><option value="가수순↑">[ # · 0 · 가 · A ]</option><option value="가수순↓">[ A · 가 · 0 · # ]</option></optgroup>
+                <optgroup label="횟수별 정렬"><option value="횟수순↓">[ 많이 부른 순 ]</option><option value="횟수순↑">[ 적게 부른 순 ]</option></optgroup>
+                <optgroup label="날짜별 정렬"><option value="날짜순↑">[ 데뷔 날짜순 ]</option><option value="날짜순↓">[ 최근 날짜순 ]</option></optgroup>
               </select>
               <select class="sort-select" id="settingsGenreSelect" aria-label="장르 선택"><option value="">전체 장르</option></select>
             </div>
@@ -2234,6 +2244,7 @@
     function changeSongSort(value){
       state.sort=value;
       ['sortSelect','unregisteredSortSelect','settingsSortSelect'].forEach(id=>{const select=$(id);if(select)select.value=value;});
+      document.querySelectorAll('.sort-dropdown').forEach(root=>root._refresh?.());
       document.querySelectorAll('[data-sort]').forEach(button=>button.classList.toggle('selected',button.dataset.sort===value));
       applyFilters();
       renderUnregistered();
@@ -2241,6 +2252,34 @@
     document.querySelectorAll('[data-sort]').forEach(button=>button.addEventListener('click',()=>changeSongSort(button.dataset.sort)));
     $('includeUnregisteredToggle').addEventListener('change',e=>{state.includeUnregistered=!!e.target.checked;applyFilters();});
     ['sortSelect','unregisteredSortSelect','settingsSortSelect'].forEach(id=>$(id)?.addEventListener('change',e=>changeSongSort(e.target.value)));
+    function initSortDropdown(id){
+      const select=$(id);if(!select||select.dataset.customized==='true')return;
+      select.dataset.customized='true';select.classList.add('sort-native-select');
+      const groups=[...select.querySelectorAll('optgroup')];
+      const root=document.createElement('div');root.className='sort-dropdown';
+      const trigger=document.createElement('button');trigger.type='button';trigger.className='sort-dropdown-trigger';trigger.setAttribute('aria-haspopup','listbox');trigger.setAttribute('aria-expanded','false');
+      const menu=document.createElement('div');menu.className='sort-dropdown-menu';menu.setAttribute('role','listbox');
+      const entries=(groups.length?groups:[{label:'정렬 방식',querySelectorAll:()=>[...select.options]}]);
+      entries.forEach(group=>{
+        const section=document.createElement('div');section.className='sort-dropdown-group';
+        const heading=document.createElement('div');heading.className='sort-dropdown-group-title';heading.textContent=group.label||'정렬 방식';section.append(heading);
+        [...group.querySelectorAll('option')].forEach(option=>{
+          const item=document.createElement('button');item.type='button';item.className='sort-dropdown-option';item.textContent=option.textContent;item.dataset.value=option.value;item.setAttribute('role','option');
+          item.addEventListener('click',()=>{select.value=option.value;changeSongSort(option.value);root.classList.remove('open');trigger.setAttribute('aria-expanded','false');trigger.focus();});
+          section.append(item);
+        });
+        menu.append(section);
+      });
+      trigger.addEventListener('click',()=>{const open=!root.classList.contains('open');document.querySelectorAll('.sort-dropdown.open').forEach(el=>{el.classList.remove('open');el.querySelector('.sort-dropdown-trigger')?.setAttribute('aria-expanded','false');});root.classList.toggle('open',open);trigger.setAttribute('aria-expanded',String(open));});
+      root.append(trigger,menu);select.parentNode.insertBefore(root,select);
+      root._refresh=()=>{const chosen=select.selectedOptions[0];const group=chosen?.parentElement?.label||'정렬 방식';trigger.textContent=`${group.replace(' 정렬',' 보기')} ${chosen?.textContent||''}`;menu.querySelectorAll('.sort-dropdown-option').forEach(item=>{const selected=item.dataset.value===select.value;item.setAttribute('aria-selected',String(selected));});};
+      root._refresh();
+      document.addEventListener('click',event=>{if(!root.contains(event.target)){root.classList.remove('open');trigger.setAttribute('aria-expanded','false');}});
+      select.addEventListener('change',root._refresh);
+    }
+    ['sortSelect','settingsSortSelect'].forEach(initSortDropdown);
+    function refreshSortDropdowns(){document.querySelectorAll('.sort-dropdown').forEach(root=>root._refresh?.());}
+
     document.querySelectorAll('.nav-item[data-page]').forEach(b=>b.addEventListener('click',()=>setPage(b.dataset.page)));
     function downloadAdminJson(name,data){
       const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json;charset=utf-8'});
