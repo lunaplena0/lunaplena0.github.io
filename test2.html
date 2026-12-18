@@ -760,7 +760,7 @@
     .song-list .list-top {position:sticky;top:0;z-index:8;background:rgba(255,255,255,.96);backdrop-filter:blur(12px);padding-top:12px;padding-bottom:12px;border-bottom:1px solid var(--line);}
     #songRows, #unregisteredList {min-width:0;}
     .song-limit-tag{display:inline-flex;align-items:center;margin-right:7px;padding:2px 7px;border-radius:5px;background:#eaf4fb;color:#47718c;font-size:10px;font-weight:700;vertical-align:middle;white-space:nowrap;}
-    .song-row-limit.limit-guitar{background:#3f625d;color:#a8e6cf;}
+    .song-row-limit.limit-guitar{background:#a8e6cf;color:#3f625d;}
     .song-row-limit.limit-200{background:#fff2df;color:#a66a20;}
     .song-row-limit.limit-300{background:#f2eaff;color:#7954ad;}
     .song-row .song-info-main{display:flex;flex-direction:column;align-items:stretch;gap:3px;min-width:0;width:100%;}
@@ -1058,7 +1058,7 @@
     .recommend-popup-toggle-field input { width:16px; height:16px; flex:0 0 auto; accent-color:#526fe0; }
     .recommend-popup-toggle-field span { line-height:1.45; }
 
-    /* 모바일에서는 하단 메뉴를 고정하지 않고 현재 페이지 콘텐츠 다음에 배치 */
+    /* 모바일 하단 메뉴는 화면 아래에 고정 */
     @media (min-width: 701px) {
       .sidebar { grid-column: 1; grid-row: 1; }
       .main { grid-column: 2; grid-row: 1; }
@@ -1073,7 +1073,7 @@
         height: auto;
         min-height: 100dvh;
         overflow: visible;
-        padding-bottom: 0;
+        padding-bottom: 68px;
       }
       .main {
         order: 1;
@@ -1099,14 +1099,18 @@
       }
       .sidebar {
         order: 2;
-        position: static;
-        inset: auto;
-        z-index: 10;
+        position: fixed;
+        top: auto;
+        right: 0;
+        bottom: 0;
+        left: 0;
+        inset: auto 0 0;
+        z-index: 100;
         width: 100%;
         height: 64px;
         min-height: 64px;
         flex: 0 0 64px;
-        margin-top: 8px;
+        margin-top: 0;
         flex-direction: row;
         justify-content: space-around;
         gap: 3px;
@@ -2131,7 +2135,7 @@
           const event=oldSong?{songUpdated:[{scope:type==='unregistered'?'unregistered':'registered',before:oldSong,after:item,fields:['title','artist','genre','limit','etc'].filter(key=>(oldSong[key]||'')!==(item[key]||'')).map(key=>({label:key,before:oldSong[key]||'',after:item[key]||''}))}]}:type==='registered'?{songAdded:1,songAddedNames:[item.title]}:{};
           const beforeCount=Number(oldStats?.dateTimes?.length)||0,addedRecords=Math.max(0,datesFor(item).length-beforeCount);
           if(addedRecords){event.recordAdded=addedRecords;event.recordAddedRegistered=type==='registered'?addedRecords:0;event.recordAddedUnregistered=type==='unregistered'?addedRecords:0;}
-          if(state.editing?.promoteFromIdentity&&type==='registered')event.movedToRegistered=[item.title];
+          if(state.editing?.promoteFromIdentity&&type==='registered')event.movedToRegistered=[{title:item.title,limit:item.limit||''}];
           if(Object.keys(event).length)try{await window.__appendBadabiLog?.(event);}catch(error){console.warn('변경 기록 저장 실패',error);toast('노래 정보는 저장했지만 변경 기록 저장에 실패했습니다.');}
         }
       } catch(e){$('songError').textContent=e.message||'저장하지 못했습니다.';}
@@ -2144,7 +2148,7 @@
       state.songs.push({...song});
       state.stats.registeredSongs.push(cloneSong(song,Array.isArray(song.dateTimes)?song.dateTimes:[]));
       state.stats.unregisteredSongs.splice(index,1);
-      try{await saveAll();populateMonths();renderGenreFilters();applyFilters();renderStats();renderUnregistered();toast('미등록곡을 노래책에 등록했습니다.');try{await window.__appendBadabiLog?.({movedToRegistered:[title]});}catch(error){console.warn(error);}}
+      try{await saveAll();populateMonths();renderGenreFilters();applyFilters();renderStats();renderUnregistered();toast('미등록곡을 노래책에 등록했습니다.');try{await window.__appendBadabiLog?.({movedToRegistered:[{title,limit:song.limit||''}]});}catch(error){console.warn(error);}}
       catch(e){toast(e.message||'등록 저장에 실패했습니다.');}
     }
     async function deleteSong() {
@@ -2186,9 +2190,9 @@
       if(Number(day.artistBulkChanged))messages.push(`가수명 일괄 수정 (${Number(day.artistBulkChanged)}곡)`);
       if(added)messages.push(`노래책에 노래 ${added}개 추가${addedNames.length?` (${addedNames.join(', ')})`:''}`);
       if(deleted)messages.push(`노래책에서 노래 ${deleted}개 삭제${deletedNames.length?` (${deletedNames.join(', ')})`:''}`);
-      if(movedIn.length)messages.push([`미등록곡에서 노래책으로 ${movedIn.length}개 이동`,...movedIn.map(name=>`- ${name}`)].join('\n'));
+      if(movedIn.length)messages.push([`미등록곡에서 노래책으로 ${movedIn.length}개 이동`,...movedIn.map(item=>{const title=typeof item==='string'?item:(item?.title||'제목 없음');const limit=typeof item==='object'&&item?String(item.limit||'').trim():'';return `- ${limit?`[${/기타/.test(limit)?'기타 전용':/^\d+$/.test(limit)?limit+'개':limit}] `:''}${title}`;})].join('\n'));
       if(movedOut.length)messages.push([`노래책에서 미등록곡으로 ${movedOut.length}개 이동`,...movedOut.map(name=>`- ${name}`)].join('\n'));
-      updates.forEach(item=>{const before=item?.before||{},after=item?.after||{};const fields=Array.isArray(item?.fields)?item.fields:[];const lines=[`${item?.scope==='unregistered'?'미등록곡':'노래책'} 수정`,`- ${before.title||'제목없음'} → ${after.title||'제목없음'}`,...fields.map(f=>`ㄴ${f.label||'항목'}: ${f.before||'없음'} → ${f.after||'없음'}`)];messages.push(lines.join('\n'));});
+      updates.forEach(item=>{const before=item?.before||{},after=item?.after||{};const fields=Array.isArray(item?.fields)?item.fields:[];const lines=[`${item?.scope==='unregistered'?'미등록곡':'노래책'} 수정`,`- ${before.title||'제목없음'} → ${after.title||'제목없음'}`,...fields.map(f=>` ㄴ ${f.label||'항목'}: ${f.before||'없음'} → ${f.after||'없음'}`)];messages.push(lines.join('\n'));});
       jsonSaved.forEach(x=>messages.push(`JSON 저장 (${x})`));jsonReplaced.forEach(x=>messages.push(`JSON 교체 (${x})`));
       const searchAdded=Array.isArray(search.added)?search.added.length:0,searchDeleted=Array.isArray(search.deleted)?search.deleted.length:0,searchChanged=Array.isArray(search.changed)?search.changed.length:0;
       if(searchAdded||searchDeleted||searchChanged)messages.push(`검색 데이터 변경 (추가 ${searchAdded} · 삭제 ${searchDeleted} · 수정 ${searchChanged})`);
@@ -2238,7 +2242,7 @@
         const list=document.createElement('ul');list.className='log-entry-list';
         messages.forEach(message=>String(message).split('\n').forEach((line,index)=>{
           const li=document.createElement('li');li.textContent=line;
-          if(index>0||/^·/.test(line))li.classList.add('log-subitem');
+          if(index>0||/^\s*ㄴ/.test(line)||/^·/.test(line))li.classList.add('log-subitem');
           list.append(li);
         }));
         card.append(list);host.append(card);
