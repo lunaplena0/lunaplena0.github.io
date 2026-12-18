@@ -174,7 +174,8 @@
       border-radius: 7px;
       background: #fff;
     }
-    .search-icon { color: #a1a6b1; font-size: 19px; }
+    .search-icon { flex: 0 0 18px; width:18px; height:18px; display:inline-flex; align-items:center; justify-content:center; color:#a1a6b1; line-height:0; }
+    .search-icon svg { display:block; width:18px; height:18px; }
     .search-wrap input {
       width: 100%;
       min-width: 0;
@@ -244,7 +245,9 @@
       transition: none;
     }
     .song-row:hover { background: #f8faff; }
-    .song-group-heading{display:flex;align-items:center;gap:10px;padding:9px 7px 4px;margin-top:2px;border-bottom:1px solid var(--line);color:var(--text);font-size:16px;font-weight:800;line-height:1.4;}
+    .song-group-heading{display:flex;align-items:center;gap:8px;padding:9px 7px 4px;margin-top:2px;border-bottom:0;color:var(--text);font-size:16px;font-weight:800;line-height:1.4;}
+    .song-group-heading-icon{flex:0 0 18px;width:18px;height:18px;display:inline-flex;align-items:center;justify-content:center;color:var(--muted);}
+    .song-group-heading-icon svg{display:block;width:18px;height:18px;}
     .song-group-heading:first-child{margin-top:0;padding-top:5px;}
     @media(max-width:760px){.song-group-heading{font-size:15px;padding:7px 5px 3px;margin-top:1px}}
     .song-cover {
@@ -1002,7 +1005,7 @@
 
       <section class="toolbar" aria-label="검색 및 필터">
         <label class="search-wrap">
-          <span class="search-icon">⌕</span>
+          <span class="search-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="10.8" cy="10.8" r="6.6"></circle><path d="m16 16 4.2 4.2"></path></svg></span>
           <input id="songSearch" type="search" placeholder="노래, 가수 검색..." autocomplete="off">
         </label>
         <div class="filter-control-row">
@@ -1505,7 +1508,12 @@
       list.forEach(song=>{
         const group=songGroupLabel(song);
         if(group&&group!==previousGroup){
-          const heading=document.createElement('div');heading.className='song-group-heading';heading.textContent=group;heading.setAttribute('aria-label',`${group} 구분`);fragment.append(heading);
+          const heading=document.createElement('div');heading.className='song-group-heading';heading.setAttribute('aria-label',`${group} 구분`);
+          const icon=document.createElement('span');icon.className='song-group-heading-icon';icon.setAttribute('aria-hidden','true');
+          icon.innerHTML=state.sort.startsWith('가수순')
+            ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="3.5"></circle><path d="M5 20c.6-3.3 3.2-5.2 7-5.2s6.4 1.9 7 5.2"></path></svg>'
+            : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15.5" rx="2"></rect><path d="M7.5 3.5v3M16.5 3.5v3M3.5 9.5h17"></path></svg>';
+          const label=document.createElement('span');label.textContent=group;heading.append(icon,label);fragment.append(heading);
           previousGroup=group;
         }
         const registeredIndex=state.songs.findIndex(x=>identity(x)===identity(song));
