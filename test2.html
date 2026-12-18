@@ -414,7 +414,12 @@
       white-space:nowrap;
     }
     .summary-dot { color:#aeb4c1; font-weight:400; }
-    .toolbar { display:flex; flex-direction:row; align-items:center; gap:10px; flex:0 0 auto; margin-bottom:12px; }
+    .toolbar { display:flex; flex-direction:column; align-items:stretch; gap:9px; flex:0 0 auto; margin-bottom:12px; }
+    .toolbar-main-row { display:flex; flex-direction:row; align-items:center; gap:10px; min-width:0; width:100%; }
+    .toolbar-main-row .legacy-search-container { flex:1 1 0; min-width:0; width:auto; }
+    .toolbar-select-row { display:flex; align-items:center; justify-content:space-between; gap:10px; width:100%; min-width:0; }
+    .toolbar-select-row .list-actions { margin-left:auto; }
+    .toolbar-select-row .genre-top-select { min-width:150px; }
     .search-wrap { width:auto; max-width:none; flex:1 1 0; min-width:0; }
     .filter-control-row { display:flex; flex:0 0 auto; justify-content:flex-end; }
     .toast-message {
@@ -466,7 +471,12 @@
       .add-main { width: 49px; height: 49px; flex-basis: 49px; font-size: 27px; }
       h1 { font-size: 23px; }
       .page-description { font-size: 11px; }
-      .toolbar { align-items: center; flex-direction:row; gap: 7px; margin-bottom: 22px; }
+      .toolbar { align-items:stretch; flex-direction:column; gap:8px; margin-bottom:12px; }
+      .toolbar-main-row { align-items:center; gap:7px; }
+      .toolbar-select-row { gap:8px; }
+      .toolbar-select-row .genre-top-select { min-width:0; width:108px; max-width:108px; flex:0 0 108px; }
+      .toolbar-select-row #sortSelect { width:172px; max-width:172px; min-width:172px; }
+      .toolbar-select-row .list-actions { margin-left:auto; }
       .search-wrap { width:auto; min-width:0; flex:1 1 0; height:43px; padding:0 10px; }
       .search-wrap input { font-size: 12px; }
       .filter-button { flex:0 0 auto; height:43px; padding:0 12px; font-size:12px; white-space:nowrap; }
@@ -490,6 +500,9 @@
       .sidebar .nav-item { min-width: 47px; }
       .filter-button { padding: 0 9px; }
       .genre { display: none; }
+      .toolbar-select-row { gap:6px; }
+      .toolbar-select-row .genre-top-select { width:100px; max-width:100px; flex-basis:100px; }
+      .toolbar-select-row #sortSelect { width:155px; max-width:155px; min-width:155px; }
     }
 
 
@@ -921,7 +934,7 @@
     .recommend-genre-options input{accent-color:var(--blue)}
     #filterButton{background:transparent!important;background-color:transparent!important;box-shadow:none!important;border-color:var(--line)!important;color:var(--text)!important}
     #filterButton:hover,#filterButton:focus-visible{background:#f4f7ff!important;background-color:#f4f7ff!important;border-color:#d8e2ff!important;color:var(--text)!important;box-shadow:0 0 0 2px rgba(116,158,205,.10)!important}
-    @media(max-width:760px){.list-top{background:#fff!important;background-color:#fff!important;box-shadow:none!important;border-color:transparent!important;gap:8px}.list-top .genre-top-select{min-width:0;width:108px;max-width:108px;flex:0 0 108px}#sortSelect{width:172px;max-width:172px;min-width:172px}.list-top .list-count{min-width:0;flex:1 1 auto}.list-top .list-count select{width:100%;min-width:0}.recommend-genre-options{grid-template-columns:1fr}.vod-row-actions{gap:4px}}
+    @media(max-width:760px){.toolbar-select-row{background:#fff;box-shadow:none;border:0}.toolbar-select-row .genre-top-select{min-width:0;width:108px;max-width:108px;flex:0 0 108px}#sortSelect{width:172px;max-width:172px;min-width:172px}.recommend-genre-options{grid-template-columns:1fr}.vod-row-actions{gap:4px}}
 
 
 
@@ -938,35 +951,12 @@
     .filter-button:hover { background:#f4f7ff; border-color:#d8e2ff; }
     /* 통계·변경 기록 화면에서는 노래책 전용 상단 경로와 곡 수를 표시하지 않음 */
     .top-line.non-songbook-page { display:none; }
-    /* 모바일 장르·정렬 가로 영역: 삼성 브라우저의 자동 색상 보정에도 흰색 유지 */
+    /* 검색·장르·정렬은 상단 고정 영역, 노래목록만 독립 스크롤 */
+    .toolbar-select-row select { color-scheme:light; background-color:#fff; }
+    .song-list { min-height:0; overflow-y:auto; }
     @media (max-width:760px) {
-      .song-list .list-top {
-        position:sticky;
-        top:0;
-        z-index:12;
-        display:flex;
-        width:100%;
-        box-sizing:border-box;
-        color-scheme:light;
-        background:#fff !important;
-        background-color:#fff !important;
-        background-image:none !important;
-        opacity:1 !important;
-        filter:none !important;
-        box-shadow:none !important;
-        -webkit-backdrop-filter:none !important;
-        backdrop-filter:none !important;
-        isolation:isolate;
-      }
-      .song-list .list-top::before,
-      .song-list .list-top::after {
-        content:none !important;
-        background:none !important;
-      }
-      .song-list .list-top select {
-        color-scheme:light;
-        background-color:#fff !important;
-      }
+      .toolbar-select-row { position:relative; z-index:2; }
+      .toolbar-select-row select { color-scheme:light; background-color:#fff !important; }
       .song-list { overflow-y:auto; -webkit-overflow-scrolling:touch; }
     }
 </style>
@@ -1004,14 +994,30 @@
       </div>
 
       <section class="toolbar" aria-label="검색 및 필터">
-        <label class="search-wrap">
-          <span class="search-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="10.8" cy="10.8" r="6.6"></circle><path d="m16 16 4.2 4.2"></path></svg></span>
-          <input id="songSearch" type="search" placeholder="노래, 가수 검색..." autocomplete="off">
-        </label>
-        <div class="filter-control-row">
-          <button class="filter-button" id="filterButton" aria-expanded="false">
-            <span class="plus">＋</span> 설정
-          </button>
+        <div class="toolbar-main-row">
+          <label class="search-wrap">
+            <span class="search-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="10.8" cy="10.8" r="6.6"></circle><path d="m16 16 4.2 4.2"></path></svg></span>
+            <input id="songSearch" type="search" placeholder="노래, 가수 검색..." autocomplete="off">
+          </label>
+          <div class="filter-control-row">
+            <button class="filter-button" id="filterButton" aria-expanded="false">
+              <span class="plus">＋</span> 설정
+            </button>
+          </div>
+        </div>
+        <div class="toolbar-select-row" aria-label="노래목록 선택 및 정렬">
+          <select class="sort-select genre-top-select" id="genreTopSelect" aria-label="장르 선택"><option value="">전체 장르</option></select>
+          <div class="list-actions">
+            <button class="small-button" id="vodManageButton" hidden>VOD 관리</button>
+            <select class="sort-select" id="sortSelect" aria-label="노래 정렬">
+              <option value="가수순↑">가수별 보기 [ # · 0 · 가 · A ]</option>
+              <option value="가수순↓">가수별 보기 [ A · 가 · 0 · # ]</option>
+              <option value="횟수순↓">횟수별 보기 [ 많이 부른 순 ]</option>
+              <option value="횟수순↑">횟수별 보기 [ 적게 부른 순 ]</option>
+              <option value="날짜순↑">날짜별 보기 [ 데뷔 날짜순 ]</option>
+              <option value="날짜순↓">날짜별 보기 [ 최근 날짜순 ]</option>
+            </select>
+          </div>
         </div>
 
         <div class="filter-panel" id="filterPanel">
@@ -1053,20 +1059,6 @@
       </section>
 
       <section class="song-list" aria-label="노래 목록">
-        <div class="list-top">
-          <div class="list-count"><select class="sort-select genre-top-select" id="genreTopSelect" aria-label="장르 선택"><option value="">전체 장르</option></select></div>
-          <div class="list-actions">
-            <button class="small-button" id="vodManageButton" hidden>VOD 관리</button>
-            <select class="sort-select" id="sortSelect" aria-label="노래 정렬">
-              <option value="가수순↑">가수별 보기 [ # · 0 · 가 · A ]</option>
-              <option value="가수순↓">가수별 보기 [ A · 가 · 0 · # ]</option>
-              <option value="횟수순↓">횟수별 보기 [ 많이 부른 순 ]</option>
-              <option value="횟수순↑">횟수별 보기 [ 적게 부른 순 ]</option>
-              <option value="날짜순↑">날짜별 보기 [ 데뷔 날짜순 ]</option>
-              <option value="날짜순↓">날짜별 보기 [ 최근 날짜순 ]</option>
-            </select>
-          </div>
-        </div>
         <div id="songRows"></div>
         <div class="empty-note" id="emptyNote" hidden>검색 결과가 없습니다.</div>
       </section>
