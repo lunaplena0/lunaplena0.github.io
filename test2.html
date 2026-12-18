@@ -920,8 +920,7 @@
     .filter-button:hover { background:#f4f7ff; border-color:#d8e2ff; }
     /* 통계·변경 기록 화면에서는 노래책 전용 상단 경로와 곡 수를 표시하지 않음 */
     .top-line.non-songbook-page { display:none; }
-    /* 모바일 장르·정렬 가로 영역: 본문과 같은 배경 변수를 사용해
-       삼성 인터넷 다크 모드에서도 본문과 동일한 색상 변환이 적용되도록 함 */
+    /* 모바일 장르·정렬 가로 영역: 삼성 브라우저의 자동 색상 보정에도 흰색 유지 */
     @media (max-width:760px) {
       .song-list .list-top {
         position:sticky;
@@ -930,12 +929,25 @@
         display:flex;
         width:100%;
         box-sizing:border-box;
-        background:var(--page) !important;
-        background-color:var(--page) !important;
+        color-scheme:light;
+        background:#fff !important;
+        background-color:#fff !important;
         background-image:none !important;
+        opacity:1 !important;
+        filter:none !important;
         box-shadow:none !important;
         -webkit-backdrop-filter:none !important;
         backdrop-filter:none !important;
+        isolation:isolate;
+      }
+      .song-list .list-top::before,
+      .song-list .list-top::after {
+        content:none !important;
+        background:none !important;
+      }
+      .song-list .list-top select {
+        color-scheme:light;
+        background-color:#fff !important;
       }
       .song-list { overflow-y:auto; -webkit-overflow-scrolling:touch; }
     }
@@ -1535,7 +1547,7 @@
       const slices=items.map((item,i)=>{const length=circumference*(item.value/total);const circle=`<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="${colors[i%colors.length]}" stroke-width="${stroke}" stroke-dasharray="${length.toFixed(3)} ${(circumference-length).toFixed(3)}" stroke-dashoffset="${(-offset).toFixed(3)}" transform="rotate(-90 ${cx} ${cy})"></circle>`;offset+=length;return circle;}).join('');
       let boundary=0;const separators=items.map(item=>{boundary+=item.value/total;const angle=-Math.PI/2+boundary*Math.PI*2;const inner=r-stroke/2-1,outer=r+stroke/2+1;return `<line x1="${(cx+inner*Math.cos(angle)).toFixed(3)}" y1="${(cy+inner*Math.sin(angle)).toFixed(3)}" x2="${(cx+outer*Math.cos(angle)).toFixed(3)}" y2="${(cy+outer*Math.sin(angle)).toFixed(3)}" stroke="#fff" stroke-width="2.5"></line>`;}).join('');
       const legend=items.map((x,i)=>`<div class="stats-legend-row"><span class="stats-legend-dot" style="background:${colors[i%colors.length]}"></span><span class="stats-legend-name">${escapeHTML(x.label)}</span><span class="stats-legend-value">${x.value}곡 · ${(x.value/total*100).toFixed(1)}%</span></div>`).join('');
-      return `<div class="stats-donut-wrap stats-donut-wrap-stacked"><div class="stats-donut stats-pie"><svg viewBox="0 0 170 170" role="img" aria-label="장르별 노래 비율 원형 그래프">${slices}${separators}<circle cx="${cx}" cy="${cy}" r="43" fill="#fff"></circle></svg><div class="stats-donut-center"><strong>${total}</strong><span>곡</span></div></div><div class="stats-legend">${legend}</div></div>`;
+      return `<div class="stats-donut-wrap stats-donut-wrap-stacked"><div class="stats-donut stats-pie"><svg viewBox="0 0 170 170" role="img" aria-label="장르별 노래 비율 원형 그래프">${slices}${separators}<circle cx="${cx}" cy="${cy}" r="43" fill="none"></circle></svg><div class="stats-donut-center"><strong>${total}</strong><span>곡</span></div></div><div class="stats-legend">${legend}</div></div>`;
     }
     function makeRecentSongCards(items){
       if(!items.length)return '<div class="stats-empty">최근 30일 기록이 없습니다.</div>';
