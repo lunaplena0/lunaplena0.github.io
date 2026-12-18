@@ -1053,6 +1053,10 @@
       .list-actions .styled-select { min-width:0; }
     }
 
+
+    .recommend-popup-toggle-field { display:flex; align-items:center; gap:9px; }
+    .recommend-popup-toggle-field input { width:16px; height:16px; flex:0 0 auto; accent-color:#526fe0; }
+    .recommend-popup-toggle-field span { line-height:1.45; }
 </style>
 </head>
 <body>
@@ -1243,7 +1247,7 @@
           <button type="button" class="admin-menu-option" id="adminMenuSearchData"><span>⌕</span><span><strong>검색 데이터 관리</strong><small>검색 발음 사전을 확인하고 JSON으로 수정합니다.</small></span></button>
         </div>
         <div class="admin-menu-group">
-          <button type="button" class="admin-menu-option" id="adminMenuRecommendSettings"><span>✧</span><span><strong>한 번도 안 부른 노래 추천 설정</strong><small>추천 횟수와 장르를 설정합니다.</small></span></button>
+          <button type="button" class="admin-menu-option" id="adminMenuRecommendSettings"><span>✧</span><span><strong>노래 추천 설정</strong><small>추천 횟수와 장르를 설정합니다.</small></span></button>
           <button type="button" class="admin-menu-option" id="adminMenuArtist"><span>가</span><span><strong>가수명 일괄 수정</strong><small>등록곡과 미등록곡의 가수명을 함께 변경합니다.</small></span></button>
           <button type="button" class="admin-menu-option" id="adminMenuLogs"><span>◷</span><span><strong>변경 기록</strong><small>노래책과 미등록곡의 변경 내역을 확인합니다.</small></span></button>
           <button type="button" class="admin-menu-option" id="adminMenuCheck"><span>✓</span><span><strong>노래 데이터 검사</strong><small>중복 곡과 필수 정보 누락 여부를 확인합니다.</small></span></button>
@@ -1322,8 +1326,9 @@
   </div>
   <div class="modal-backdrop" id="recommendSettingsModal" aria-hidden="true">
     <section class="feature-modal recommend-settings-modal" role="dialog" aria-modal="true" aria-labelledby="recommendSettingsTitle">
-      <div class="notice-modal-heading"><h2 id="recommendSettingsTitle">한 번도 안 부른 노래 추천 설정</h2><button type="button" class="notice-top-close" id="recommendSettingsClose" aria-label="닫기">X</button></div>
+      <div class="notice-modal-heading"><h2 id="recommendSettingsTitle">노래 추천 설정</h2><button type="button" class="notice-top-close" id="recommendSettingsClose" aria-label="닫기">X</button></div>
       <div class="recommend-settings-body">
+        <label class="recommend-setting-field recommend-popup-toggle-field"><input type="checkbox" id="recommendPopupEnabled"><span>오늘의 노래 추천 팝업 표시</span></label>
         <label class="recommend-setting-field">부른 횟수 기준
           <select id="recommendMaxCount"><option value="0">0회 (한 번도 안 부른 곡)</option><option value="1">1회 이하</option><option value="2">2회 이하</option><option value="3">3회 이하</option><option value="4">4회 이하</option><option value="5">5회 이하</option><option value="10">10회 이하</option><option value="20">20회 이하</option></select>
         </label>
@@ -1848,13 +1853,10 @@
       $('noticeModalContent').hidden=true;$('noticeEditorWrap').hidden=false;
       $('noticeEditButton').hidden=true;$('noticeSaveButton').hidden=false;
       $('noticeError').textContent='';
-      if($('recommendPopupEnabled'))$('recommendPopupEnabled').checked=!!state.recommendationPopupEnabled;
       editor.focus();
     }
     async function saveNoticeEdit(){
       if(!state.authenticated||state.role!=='admin')return;
-      const previousRecommendation=!!state.recommendationPopupEnabled;
-      if($('recommendPopupEnabled'))state.recommendationPopupEnabled=$('recommendPopupEnabled').checked;
       const editor=$('noticeEditor');const previous=state.notice;
       state.notice=sanitizeNoticeHtml(editor.innerHTML).replace(/<div><br><\/div>/g,'\n').replace(/<div>/g,'').replace(/<\/div>/g,'\n').replace(/<br\s*\/?\s*>/gi,'\n').replace(/\n{3,}/g,'\n\n').trim();
       $('noticeSaveButton').disabled=true;$('noticeError').textContent='저장 중...';
@@ -1863,9 +1865,8 @@
         try{const cached=JSON.parse(localStorage.getItem(DATA_CACHE_KEY)||'{}');cached.songdata={notice:state.notice,recommendationPopupEnabled:!!state.recommendationPopupEnabled,recommendationMaxCount:state.recommendationMaxCount||0,recommendationGenres:state.recommendationGenres||[]};localStorage.setItem(DATA_CACHE_KEY,JSON.stringify(cached));}catch(e){console.warn('공지 캐시 갱신 실패',e);}
         renderNoticeContent(state.notice);$('noticeEditorWrap').hidden=true;$('noticeModalContent').hidden=false;
         $('noticeEditButton').hidden=false;$('noticeSaveButton').hidden=true;$('noticeError').textContent='';toast('공지를 저장했습니다.');
-      }catch(e){state.notice=previous;state.recommendationPopupEnabled=previousRecommendation;$('noticeError').textContent=e.message||'공지 저장에 실패했습니다.';}
+      }catch(e){state.notice=previous;$('noticeError').textContent=e.message||'공지 저장에 실패했습니다.';}
       finally{$('noticeSaveButton').disabled=false;}
-      if(!$('noticeEditorWrap').hidden)state.recommendationPopupEnabled=previousRecommendation;
       window.__renderBadabiDailyRecommendations?.();
     }
 
@@ -2578,15 +2579,12 @@ function exportAdminXlsx(){
     const container=document.createElement('div');container.className='legacy-search-container';searchWrap.parentNode.insertBefore(container,searchWrap);container.append(searchWrap,list);
     const toggle=document.createElement('label');toggle.className='legacy-autocomplete-toggle';toggle.innerHTML='<input id="songAutocompleteEnabled" type="checkbox"><span>검색 자동완성</span>';
     container.after(toggle);
-    const enabled=localStorage.getItem('badabi_song_autocomplete_enabled')!=='false';$('songAutocompleteEnabled').checked=enabled;state.detailFilterState.autocomplete=enabled;
+    let enabled=true;
+    try { const saved=localStorage.getItem('badabi_song_autocomplete_enabled'); enabled=saved===null?true:saved==='true'; }
+    catch(error) { console.warn('검색 자동완성 설정을 읽지 못했습니다.',error); }
+    $('songAutocompleteEnabled').checked=enabled;state.detailFilterState.autocomplete=enabled;
   }
 
-  // 공지 편집에서 이전 버전의 추천 팝업 사용 설정을 유지
-  const noticeEditorWrap=$('noticeEditorWrap');
-  if(noticeEditorWrap&&!$('recommendPopupEnabled')){
-    const label=document.createElement('label');label.className='legacy-recommend-setting';label.innerHTML='<input type="checkbox" id="recommendPopupEnabled"><span>오늘의 노래 추천 팝업 표시</span>';
-    noticeEditorWrap.append(label);
-  }
   window.__renderBadabiDailyRecommendations=renderLegacyDailyRecommendations;
   window.__syncBadabiDataViews=()=>{renderLegacyDailyRecommendations();renderLegacySearchAutocomplete();};
 
@@ -2618,7 +2616,13 @@ function exportAdminXlsx(){
   searchInput.addEventListener('input',renderLegacySearchAutocomplete);
   searchInput.addEventListener('focus',renderLegacySearchAutocomplete);
   searchInput.addEventListener('blur',()=>setTimeout(()=>$('songSearchAutocomplete')?.classList.remove('active'),150));
-  $('songAutocompleteEnabled')?.addEventListener('change',e=>{state.detailFilterState.autocomplete=e.target.checked;localStorage.setItem('badabi_song_autocomplete_enabled',String(e.target.checked));if(!e.target.checked)$('songSearchAutocomplete')?.classList.remove('active');else renderLegacySearchAutocomplete();});
+  $('songAutocompleteEnabled')?.addEventListener('change',e=>{
+    const enabled=!!e.target.checked;
+    state.detailFilterState.autocomplete=enabled;
+    try { localStorage.setItem('badabi_song_autocomplete_enabled',enabled?'true':'false'); }
+    catch(error) { console.warn('검색 자동완성 설정을 저장하지 못했습니다.',error); }
+    if(!enabled)$('songSearchAutocomplete')?.classList.remove('active');else renderLegacySearchAutocomplete();
+  });
 
   // 이전 노래책의 부른 횟수 필터를 복원합니다.
   function syncCountFilterOptions(){
@@ -2893,6 +2897,7 @@ function exportAdminXlsx(){
   function openRecommendationSettings(){
     if(!state.authenticated||state.role!=='admin'){toast('총괄관리자 로그인이 필요합니다.');return;}
     const select=$('recommendMaxCount');select.value=String(state.recommendationMaxCount||0);
+    $('recommendPopupEnabled').checked=!!state.recommendationPopupEnabled;
     const host=$('recommendGenreOptions');host.replaceChildren();
     const genres=allGenres();
     genres.forEach(genre=>{const label=document.createElement('label');const input=document.createElement('input');input.type='checkbox';input.value=genre;input.checked=!state.recommendationGenres.length||state.recommendationGenres.includes(genre);const span=document.createElement('span');span.textContent=genre;label.append(input,span);host.append(label);});
@@ -2902,14 +2907,16 @@ function exportAdminXlsx(){
   $('recommendSettingsClose')?.addEventListener('click',()=>{modal('recommendSettingsModal',false);if(state.authenticated&&state.role==='admin')modal('adminMenuModal',true);});
   $('recommendSettingsModal')?.addEventListener('click',e=>{if(e.target===$('recommendSettingsModal')){modal('recommendSettingsModal',false);if(state.authenticated&&state.role==='admin')modal('adminMenuModal',true);}});
   $('recommendSettingsSave')?.addEventListener('click',async()=>{
-    const previous={max:state.recommendationMaxCount,genres:[...(state.recommendationGenres||[])]};
+    const previous={max:state.recommendationMaxCount,genres:[...(state.recommendationGenres||[])],popup:!!state.recommendationPopupEnabled};
     const selected=[...$('recommendGenreOptions').querySelectorAll('input:checked')].map(x=>x.value);
+    state.recommendationPopupEnabled=$('recommendPopupEnabled').checked;
     state.recommendationMaxCount=Math.max(0,Math.min(20,Number($('recommendMaxCount').value)||0));
     state.recommendationGenres=selected.length===allGenres().length?[]:selected;
     const button=$('recommendSettingsSave');button.disabled=true;
     try{await saveFile('songdata',{notice:state.notice||'',recommendationPopupEnabled:!!state.recommendationPopupEnabled,recommendationMaxCount:state.recommendationMaxCount,recommendationGenres:state.recommendationGenres});try{const cache=JSON.parse(localStorage.getItem(DATA_CACHE_KEY)||'{}');cache.songdata={...(cache.songdata||{}),notice:state.notice||'',recommendationPopupEnabled:!!state.recommendationPopupEnabled,recommendationMaxCount:state.recommendationMaxCount,recommendationGenres:state.recommendationGenres};localStorage.setItem(DATA_CACHE_KEY,JSON.stringify(cache));}catch(e){console.warn(e);}modal('recommendSettingsModal',false);modal('adminMenuModal',true);toast('추천 설정을 저장했습니다.');}
-    catch(e){state.recommendationMaxCount=previous.max;state.recommendationGenres=previous.genres;alert(e.message||'추천 설정 저장에 실패했습니다.');}
+    catch(e){state.recommendationPopupEnabled=previous.popup;state.recommendationMaxCount=previous.max;state.recommendationGenres=previous.genres;$('recommendPopupEnabled').checked=previous.popup;alert(e.message||'추천 설정 저장에 실패했습니다.');}
     finally{button.disabled=false;}
+    window.__renderBadabiDailyRecommendations?.();
   });
 
   // 노래책 메뉴 바로 아래에 노래 추천 메뉴를 배치합니다.
