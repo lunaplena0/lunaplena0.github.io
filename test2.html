@@ -38,7 +38,7 @@
       height: 100dvh;
       min-height: 0;
       display: grid;
-      grid-template-columns: 220px minmax(560px, 1fr) minmax(280px, 25vw);
+      grid-template-columns: 220px minmax(640px, 1fr) minmax(210px, 19vw);
       grid-template-rows: minmax(0, 1fr);
       overflow: hidden;
     }
@@ -102,7 +102,7 @@
       max-height: 100dvh;
       min-height: 0;
       margin: 0;
-      padding: 18px 28px 10px;
+      padding: 18px 14px 10px 28px;
       min-width: 0;
       display: flex;
       flex-direction: column;
@@ -728,11 +728,11 @@
 </style>
 
 <style id="badabi-final-filter-sort-layout-fix">
-.toolbar{position:relative;z-index:100!important}.filter-panel{z-index:9999!important;max-height:min(78vh,680px)!important;overflow:auto!important}.song-list,.list-top{position:relative;z-index:1}
+.toolbar{position:relative;z-index:100!important}.filter-control-row{position:relative;z-index:101!important}.filter-panel{z-index:9999!important;max-height:min(78vh,680px)!important;overflow:auto!important;isolation:isolate}.song-list,.list-top{position:relative;z-index:1}
 .count-filter-options{align-items:center}.count-filter-options .date-filter{min-width:112px;flex:1 1 120px}.count-filter-exclude-zero{display:inline-flex;align-items:center;gap:6px;padding:7px 9px;border:1px solid var(--line);border-radius:7px;color:var(--muted);font-size:12px;white-space:nowrap}.count-filter-exclude-zero input{accent-color:#6ca9d0}.count-filter-exclude-zero.disabled{opacity:.45}
-.settings-sort-options .sort-select{min-width:0;flex:1 1 170px}.settings-genre-select{min-width:120px}
-@media(min-width:1101px){.app{grid-template-columns:220px minmax(600px,1fr) minmax(230px,22vw)!important}.main{padding-right:18px!important}}
-.stats-pie{position:relative}.stats-pie .stats-donut-center{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;flex-direction:column;pointer-events:none;color:#26364a;text-shadow:none}.stats-pie .stats-donut-center strong{font-size:18px;line-height:1.15;font-weight:800}.stats-pie .stats-donut-center span{font-size:11px;color:#64748b;font-weight:600}
+.settings-sort-options{display:flex;flex-direction:column;align-items:stretch;gap:8px}.settings-sort-options .sort-select{width:100%;min-width:0;min-height:38px;flex:1 1 auto;border:1px solid var(--line);background:#fff;color:var(--text);font-size:12px}.settings-sort-options .genre-top-select{min-height:unset;padding:7px 9px;border:1px solid transparent;border-radius:7px;background:transparent;color:var(--text);font-size:13px;font-weight:700;cursor:pointer}.settings-sort-options .genre-top-select:hover{border-color:var(--line);background:#fafbfe}
+@media(min-width:1101px){.app{grid-template-columns:220px minmax(640px,1fr) minmax(210px,19vw)!important}.main{padding-right:14px!important}}
+.stats-pie{position:relative;width:148px;height:148px;flex:0 0 148px}.stats-pie svg{overflow:visible}.stats-pie .stats-donut-center{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;flex-direction:column;pointer-events:none;color:#26364a;text-shadow:none}.stats-pie .stats-donut-center strong{font-size:18px;line-height:1.15;font-weight:800}.stats-pie .stats-donut-center span{font-size:11px;color:#64748b;font-weight:600}@media(max-width:760px){.stats-pie{width:116px;height:116px;flex-basis:116px}}
 </style>
 </head>
 <body>
@@ -809,7 +809,7 @@
                 <option value="횟수순↓">횟수별 보기 [ 많이 부른 순 ]</option><option value="횟수순↑">횟수별 보기 [ 적게 부른 순 ]</option>
                 <option value="날짜순↑">날짜별 보기 [ 데뷔 날짜순 ]</option><option value="날짜순↓">날짜별 보기 [ 최근 날짜순 ]</option>
               </select>
-              <select class="sort-select settings-genre-select" id="settingsGenreSelect" aria-label="장르 선택"><option value="">전체 장르</option></select>
+              <select class="sort-select genre-top-select" id="settingsGenreSelect" aria-label="장르 선택"><option value="">전체 장르</option></select>
             </div>
             <div id="genreOptions" hidden></div>
           </div>
@@ -1096,10 +1096,38 @@
     const collator=new Intl.Collator('ko',{numeric:true,sensitivity:'base'});
     function sortList(list) {
       const a=[...list], desc=state.sort.endsWith('↓');
-      if(state.sort.startsWith('가수순')) a.sort((x,y)=>(artistKey(x.artist)-artistKey(y.artist)||collator.compare(x.artist||'',y.artist||'')||collator.compare(x.title||'',y.title||''))*(desc?-1:1));
-      else if(state.sort.startsWith('횟수순')) a.sort((x,y)=>(countFor(y)-countFor(x)||collator.compare(x.artist||'',y.artist||''))*(desc?1:-1));
-      else a.sort((x,y)=>(dateSort(datesFor(x).sort(dateSort)[0]||{},datesFor(y).sort(dateSort)[0]||{})||collator.compare(x.artist||'',y.artist||''))*(desc?-1:1));
-      return a;
+      if(state.sort.startsWith('가수순')) {
+        a.sort((x,y)=>(artistKey(x.artist)-artistKey(y.artist)||collator.compare(x.artist||'',y.artist||'')||collator.compare(x.title||'',y.title||''))*(desc?-1:1));
+        return a;
+      }
+      if(state.sort.startsWith('횟수순')) {
+        a.sort((x,y)=>(countFor(y)-countFor(x)||collator.compare(x.artist||'',y.artist||''))*(desc?1:-1));
+        return a;
+      }
+      const songDateTime=song=>{
+        const values=datesFor(song).map(record=>{
+          const date=dateString(record).replace(/\(\d+\)$/,'');
+          const match=date.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
+          if(!match)return null;
+          const day=Date.UTC(Number(match[1]),Number(match[2])-1,Number(match[3]));
+          const parts=String(record.time||'0').trim().split(':').map(Number);
+          if(parts.some(value=>!Number.isFinite(value)))return day;
+          let seconds=0;
+          if(parts.length>=3)seconds=(parts[0]*3600)+(parts[1]*60)+parts[2];
+          else if(parts.length===2)seconds=(parts[0]*60)+parts[1];
+          else seconds=parts[0]||0;
+          return day+(seconds*1000);
+        }).filter(value=>value!==null);
+        if(!values.length)return null;
+        return desc?Math.max(...values):Math.min(...values);
+      };
+      const dated=a.map(song=>({song,value:songDateTime(song)})).filter(item=>item.value!==null);
+      dated.sort((x,y)=>{
+        const difference=x.value-y.value;
+        if(difference)return desc?-difference:difference;
+        return collator.compare(x.song.artist||'',y.song.artist||'')||collator.compare(x.song.title||'',y.song.title||'');
+      });
+      return dated.map(item=>item.song);
     }
     function populateMonths() {
       const months=[...new Set(state.songs.flatMap(datesFor).map(x=>dateString(x).slice(0,7)).filter(x=>/^\d{4}-\d{2}$/.test(x)))].sort().reverse();
@@ -1679,10 +1707,16 @@
     
     filterButton.addEventListener('click',()=>{const open=filterPanel.classList.toggle('open');filterButton.setAttribute('aria-expanded',String(open));});
     document.addEventListener('click',e=>{if(!e.target.closest('.toolbar')){filterPanel.classList.remove('open');filterButton.setAttribute('aria-expanded','false');}});
-    document.querySelectorAll('[data-sort]').forEach(b=>b.addEventListener('click',()=>{state.sort=b.dataset.sort;document.querySelectorAll('[data-sort]').forEach(x=>x.classList.toggle('selected',x===b));$('sortSelect').value=state.sort;$('unregisteredSortSelect').value=state.sort;applyFilters();renderUnregistered();}));
+    function changeSongSort(value){
+      state.sort=value;
+      ['sortSelect','unregisteredSortSelect','settingsSortSelect'].forEach(id=>{const select=$(id);if(select)select.value=value;});
+      document.querySelectorAll('[data-sort]').forEach(button=>button.classList.toggle('selected',button.dataset.sort===value));
+      applyFilters();
+      renderUnregistered();
+    }
+    document.querySelectorAll('[data-sort]').forEach(button=>button.addEventListener('click',()=>changeSongSort(button.dataset.sort)));
     $('includeUnregisteredToggle').addEventListener('change',e=>{state.includeUnregistered=!!e.target.checked;applyFilters();});
-    $('sortSelect').addEventListener('change',e=>{state.sort=e.target.value;$('unregisteredSortSelect').value=state.sort;document.querySelectorAll('[data-sort]').forEach(x=>x.classList.toggle('selected',x.dataset.sort===state.sort));applyFilters();renderUnregistered();});
-    $('unregisteredSortSelect').addEventListener('change',e=>{state.sort=e.target.value;$('sortSelect').value=state.sort;document.querySelectorAll('[data-sort]').forEach(x=>x.classList.toggle('selected',x.dataset.sort===state.sort));applyFilters();renderUnregistered();});
+    ['sortSelect','unregisteredSortSelect','settingsSortSelect'].forEach(id=>$(id)?.addEventListener('change',e=>changeSongSort(e.target.value)));
     document.querySelectorAll('.nav-item[data-page]').forEach(b=>b.addEventListener('click',()=>setPage(b.dataset.page)));
     function downloadAdminJson(name,data){
       const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json;charset=utf-8'});
@@ -2100,35 +2134,8 @@ function exportAdminXlsx(){
     ['sortSelect','unregisteredSortSelect','settingsSortSelect'].forEach(id=>{if($(id))$(id).value=state.sort;});
     window.__syncBadabiCountFilterOptions?.();applyFilters();renderUnregistered();
   });
-  // 정렬 방향을 표시 문구와 일치시킵니다.
-  state.sort='가수순↑';
-  sortList=function(list){
-    const a=[...list],mode=String(state.sort||'가수순↑'),desc=mode.endsWith('↓'),kind=mode.replace(/[↑↓]$/,'');
-    const songDateValue=(song,which)=>{
-      const values=datesFor(song).map(record=>parseStatsDate(dateString(record).replace(/\(\d+\)$/,''))).filter(Boolean).map(d=>d.getTime());
-      if(!values.length)return null;return which==='oldest'?Math.min(...values):Math.max(...values);
-    };
-    a.sort((x,y)=>{
-      if(kind==='가수순'){
-        const cmp=artistKey(x.artist)-artistKey(y.artist)||collator.compare(x.artist||'',y.artist||'')||collator.compare(x.title||'',y.title||'');
-        return desc?-cmp:cmp;
-      }
-      if(kind==='횟수순'){
-        const countCmp=countFor(x)-countFor(y);
-        if(countCmp)return desc?-countCmp:countCmp;
-        return collator.compare(x.artist||'',y.artist||'')||collator.compare(x.title||'',y.title||'');
-      }
-      const da=songDateValue(x,desc?'recent':'oldest'),db=songDateValue(y,desc?'recent':'oldest');
-      if(da===null&&db!==null)return 1;if(db===null&&da!==null)return -1;
-      if(da!==null&&db!==null&&da!==db)return desc?db-da:da-db;
-      return collator.compare(x.artist||'',y.artist||'')||collator.compare(x.title||'',y.title||'');
-    });
-    return a;
-  };
   // 기존 이벤트에서 전달하는 정렬값과 표시값을 동기화
   document.querySelectorAll('[data-sort]').forEach(b=>{b.textContent=b.dataset.sort.replace('↑',' ↑').replace('↓',' ↓');});
-  ['sortSelect','unregisteredSortSelect','settingsSortSelect'].forEach(id=>{const el=$(id);if(el){el.value=state.sort;el.addEventListener('change',()=>{state.sort=el.value;['sortSelect','unregisteredSortSelect','settingsSortSelect'].forEach(k=>{if($(k))$(k).value=state.sort;});document.querySelectorAll('[data-sort]').forEach(b=>b.classList.toggle('selected',b.dataset.sort===state.sort));applyFilters();renderUnregistered();});}});
-  document.querySelectorAll('[data-sort]').forEach(b=>b.addEventListener('click',()=>{state.sort=b.dataset.sort;['sortSelect','unregisteredSortSelect','settingsSortSelect'].forEach(k=>{if($(k))$(k).value=state.sort;});document.querySelectorAll('[data-sort]').forEach(x=>x.classList.toggle('selected',x===b));applyFilters();renderUnregistered();}));
   // 제한 태그를 노래 제목 앞에 표시
   const originalMakeSongRow=makeSongRow;
   makeSongRow=function(song,type='registered',index=0){
@@ -2525,19 +2532,4 @@ function exportAdminXlsx(){
 </body>
 </html>
 
-<style id="songbook-final-layout-fixes">
-/* 설정 패널을 노래 목록 상단 드롭다운보다 위에 표시 */
-.toolbar{position:relative!important;z-index:60!important;}
-.filter-control-row{position:relative!important;z-index:61!important;}
-#filterPanel{z-index:100!important;isolation:isolate;}
-.song-list .list-top{z-index:8!important;}
-.settings-sort-options{display:block!important;}
-.settings-sort-select{width:100%;max-width:100%;min-height:38px;border:1px solid var(--line);background:#fff;color:var(--text);font-size:12px;}
-/* 중앙 노래책 영역을 기존보다 소폭 오른쪽으로 이동 */
-@media(min-width:1101px){.main{padding-left:44px!important;padding-right:28px!important;}}
-@media(max-width:1100px) and (min-width:701px){.main{padding-left:32px!important;padding-right:22px!important;}}
-.stats-pie{width:148px;height:148px;flex:0 0 148px;}
-.stats-pie svg{overflow:visible;}
-.stats-pie .stats-donut-center{inset:0;}
-@media(max-width:760px){.stats-pie{width:116px;height:116px;flex-basis:116px;}}
-</style>
+
