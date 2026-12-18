@@ -905,8 +905,15 @@
     .recommend-genre-options input{accent-color:var(--blue)}
     #filterButton{background:transparent!important;background-color:transparent!important;box-shadow:none!important;border-color:var(--line)!important;color:var(--text)!important}
     #filterButton:hover,#filterButton:focus-visible{background:#f4f7ff!important;background-color:#f4f7ff!important;border-color:#d8e2ff!important;color:var(--text)!important;box-shadow:0 0 0 2px rgba(116,158,205,.10)!important}
-    @media(max-width:760px){.list-top{background:transparent!important;background-color:transparent!important;box-shadow:none!important;border-color:transparent!important;gap:8px}.list-top .genre-top-select{min-width:0;width:108px;max-width:108px;flex:0 0 108px}#sortSelect{width:172px;max-width:172px;min-width:172px}.list-top .list-count{min-width:0;flex:1 1 auto}.list-top .list-count select{width:100%;min-width:0}.recommend-genre-options{grid-template-columns:1fr}.vod-row-actions{gap:4px}}
+    @media(max-width:760px){.list-top{background:#fff!important;background-color:#fff!important;box-shadow:none!important;border-color:transparent!important;gap:8px}.list-top .genre-top-select{min-width:0;width:108px;max-width:108px;flex:0 0 108px}#sortSelect{width:172px;max-width:172px;min-width:172px}.list-top .list-count{min-width:0;flex:1 1 auto}.list-top .list-count select{width:100%;min-width:0}.recommend-genre-options{grid-template-columns:1fr}.vod-row-actions{gap:4px}}
 
+
+
+    @media(max-width:700px){
+      .filter-panel{position:fixed!important;top:8px;left:12px;right:auto;z-index:10020!important;max-height:calc(100dvh - 112px)!important;overflow:hidden!important;background:#fff!important;}
+      .filter-panel.open{display:flex!important;flex-direction:column;}
+      .filter-panel-content{min-height:0;overflow-y:auto!important;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;}
+    }
 
     /* 요청 반영: 설정 버튼은 테두리를 유지하고 배경만 중립화 */
     .filter-button { border:1px solid var(--line); color:var(--text); background:#fff; }
@@ -919,8 +926,8 @@
         position:sticky;
         top:0;
         z-index:12;
-        background:transparent !important;
-        background-color:transparent !important;
+        background:#fff !important;
+        background-color:#fff !important;
         box-shadow:none !important;
         backdrop-filter:none;
         -webkit-backdrop-filter:none;
@@ -2059,8 +2066,37 @@
     searchInput.addEventListener('input',applyFilters);
 
     
-    filterButton.addEventListener('click',()=>{const open=filterPanel.classList.toggle('open');filterButton.setAttribute('aria-expanded',String(open));});
-    document.addEventListener('click',e=>{if(!e.target.closest('.toolbar')){filterPanel.classList.remove('open');filterButton.setAttribute('aria-expanded','false');}});
+    function positionMobileFilterPanel(){
+      if(!filterPanel.classList.contains('open') || window.innerWidth>700)return;
+      const buttonRect=filterButton.getBoundingClientRect();
+      const viewportHeight=window.visualViewport?.height||window.innerHeight;
+      const reservedBottom=104; // 하단 메뉴바와 안내 푸터 영역
+      const gap=7;
+      const maxHeight=Math.min(Math.round(viewportHeight*.78),650);
+      let top=buttonRect.bottom+gap;
+      if(top+maxHeight>viewportHeight-reservedBottom)top=Math.max(8,viewportHeight-reservedBottom-maxHeight);
+      const width=Math.min(420,window.innerWidth-24);
+      const left=Math.max(12,Math.min(buttonRect.right-width,window.innerWidth-width-12));
+      const availableHeight=Math.max(160,viewportHeight-reservedBottom-top-8);
+      filterPanel.style.top=`${top}px`;
+      filterPanel.style.left=`${left}px`;
+      filterPanel.style.right='auto';
+      filterPanel.style.width=`${width}px`;
+      filterPanel.style.maxHeight=`${Math.min(maxHeight,availableHeight)}px`;
+    }
+    function closeFilterPanel(){
+      filterPanel.classList.remove('open');
+      filterButton.setAttribute('aria-expanded','false');
+      filterPanel.style.top='';filterPanel.style.left='';filterPanel.style.right='';filterPanel.style.width='';filterPanel.style.maxHeight='';
+    }
+    filterButton.addEventListener('click',()=>{
+      const open=!filterPanel.classList.contains('open');
+      if(open){filterPanel.classList.add('open');filterButton.setAttribute('aria-expanded','true');positionMobileFilterPanel();}
+      else closeFilterPanel();
+    });
+    document.addEventListener('click',e=>{if(!e.target.closest('.toolbar'))closeFilterPanel();});
+    window.addEventListener('resize',positionMobileFilterPanel);
+    window.visualViewport?.addEventListener('resize',positionMobileFilterPanel);
     function changeSongSort(value){
       state.sort=value;
       ['sortSelect','unregisteredSortSelect','settingsSortSelect'].forEach(id=>{const select=$(id);if(select)select.value=value;});
@@ -2452,7 +2488,7 @@ function exportAdminXlsx(){
   const autoToggle=$('songAutocompleteEnabled')?.closest('.legacy-autocomplete-toggle');
   if(autoToggle&&panel)panel.append(autoToggle);
   if(panel&&!panel.querySelector('.filter-panel-content')){const content=document.createElement('div');content.className='filter-panel-content';[...panel.children].forEach(child=>{if(!child.classList.contains('filter-panel-heading'))content.append(child);});panel.append(content);}
-  $('closeFilterPanel')?.addEventListener('click',()=>{panel.classList.remove('open');$('filterButton').setAttribute('aria-expanded','false');});
+  $('closeFilterPanel')?.addEventListener('click',()=>{panel.classList.remove('open');$('filterButton').setAttribute('aria-expanded','false');panel.style.top='';panel.style.left='';panel.style.right='';panel.style.width='';panel.style.maxHeight='';});
   $('resetAllFilters')?.addEventListener('click',()=>{
     state.selectedGenre='';state.sort='가수순↑';state.includeUnregistered=false;
     state.detailFilterState.countMode='전체';state.detailFilterState.countValue='';state.detailFilterState.countOperator='=';state.detailFilterState.excludeZero=false;state.detailFilterState.recentDays='전체';
