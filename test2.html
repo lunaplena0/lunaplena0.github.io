@@ -594,6 +594,8 @@
     .backup-json-options strong{font-size:12px;color:var(--text);}
     .backup-json-options small{font-size:11px;color:var(--muted);}
     #authModal #authContent{display:flex;flex-direction:column;gap:12px;}
+    #authModal #turnstileWidget{display:flex;justify-content:center;align-items:center;width:100%;min-height:65px;margin:0 auto;}
+    #authModal #turnstileWidget iframe{margin-left:auto!important;margin-right:auto!important;}
     #songModal .song-edit-actions{justify-content:space-between;}
     #songModal #deleteSongButton{margin-right:auto;}
     #songModal #songSave{margin-left:auto;}
@@ -644,10 +646,12 @@
     .date-record-row input{width:100%;min-width:0}
     .date-record-remove{width:34px;height:36px;border:1px solid var(--line);border-radius:7px;background:#fff;color:#bd5260;font-size:18px;cursor:pointer}
     .date-record-add{margin-top:9px}
-    @media(max-width:760px){.modal-backdrop{padding:10px}.admin-menu-modal{width:100%}.admin-menu-options{grid-template-columns:1fr}.date-record-row{grid-template-columns:minmax(0,1fr) minmax(105px,.65fr) 32px;gap:5px}#vodManageList .feature-list-item{gap:7px}#songModal .song-edit-modal{width:100%;padding:16px}.song-edit-grid{grid-template-columns:1fr;gap:11px}.song-edit-field.full{grid-column:auto}.edit-song-date-row{grid-template-columns:minmax(0,1fr) minmax(94px,.55fr) 40px;gap:5px}.song-edit-actions{flex-wrap:wrap}.song-edit-actions button{flex:1 1 auto}}
+    @media(max-width:760px){.modal-backdrop{padding:10px}.admin-menu-modal{width:100%}.admin-menu-group{grid-template-columns:1fr;gap:7px;padding-bottom:12px;margin-bottom:12px}.admin-menu-options{grid-template-columns:1fr}.date-record-row{grid-template-columns:minmax(0,1fr) minmax(105px,.65fr) 32px;gap:5px}#vodManageList .feature-list-item{gap:7px}#songModal .song-edit-modal{width:100%;padding:16px}.song-edit-grid{grid-template-columns:1fr;gap:11px}.song-edit-field.full{grid-column:auto}.edit-song-date-row{grid-template-columns:minmax(0,1fr) minmax(94px,.55fr) 40px;gap:5px}.song-edit-actions{flex-wrap:wrap}.song-edit-actions button{flex:1 1 auto}}
     .admin-menu-heading{display:flex;align-items:center;justify-content:space-between;gap:12px}
     .admin-menu-heading h2{margin:0;font-size:18px}
-    .admin-menu-options{display:grid;gap:8px;margin-top:16px}
+    .admin-menu-options{display:grid;grid-template-columns:1fr;gap:0;margin-top:16px}
+    .admin-menu-group{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 10px;padding:0 0 14px;margin:0 0 14px;border-bottom:1px solid var(--line)}
+    .admin-menu-group:last-child{padding-bottom:0;margin-bottom:0;border-bottom:0}
     .admin-menu-option{display:flex;align-items:center;gap:13px;width:100%;padding:13px;border:1px solid var(--line);border-radius:9px;background:#fff;text-align:left;color:var(--text);cursor:pointer}
     .admin-menu-option:hover{border-color:#cbd7ff;background:#f8faff}
     .admin-menu-option>span:first-child{width:34px;height:34px;display:grid;place-items:center;border-radius:9px;background:var(--blue-soft);color:var(--blue);font-size:18px;font-weight:700}
@@ -1169,18 +1173,24 @@
       <div class="admin-menu-heading"><h2 id="adminMenuTitle">노래책 관리</h2><button type="button" class="notice-top-close" id="adminMenuClose" aria-label="관리자 메뉴 닫기">X</button></div>
       <p class="feature-muted">관리할 기능을 선택해주세요.</p>
       <div class="admin-menu-options">
-        <button type="button" class="admin-menu-option" id="adminMenuAddSong"><span>＋</span><span><strong>노래 추가</strong><small>노래책에 새로운 곡을 등록합니다.</small></span></button>
-        <button type="button" class="admin-menu-option" id="adminMenuVod"><span>▶</span><span><strong>VOD 관리</strong><small>날짜별 VOD 주소를 등록하거나 수정합니다.</small></span></button>
-        <button type="button" class="admin-menu-option" id="adminMenuRecommendSettings"><span>✧</span><span><strong>한 번도 안 부른 노래 추천 설정</strong><small>추천 횟수와 장르를 설정합니다.</small></span></button>
-        <button type="button" class="admin-menu-option" id="adminMenuLogs"><span>◷</span><span><strong>변경 기록</strong><small>노래책과 미등록곡의 변경 내역을 확인합니다.</small></span></button>
-        <button type="button" class="admin-menu-option" id="adminMenuBackup"><span>↓</span><span><strong>JSON 백업</strong><small>노래책 · VOD 기록 · 검색 발음 데이터를 파일로 저장합니다.</small></span></button>
-        <button type="button" class="admin-menu-option" id="adminMenuRestore"><span>↑</span><span><strong>JSON 복원</strong><small>백업한 songlist · songdata · 검색 발음 파일을 적용합니다.</small></span></button>
-        <button type="button" class="admin-menu-option" id="adminMenuCsv"><span>▦</span><span><strong>엑셀로 받기</strong><small>기존 노래책과 같은 songlist.xlsx 형식으로 저장합니다.</small></span></button>
-        <button type="button" class="admin-menu-option" id="adminMenuArtist"><span>가</span><span><strong>가수명 일괄 수정</strong><small>등록곡과 미등록곡의 가수명을 함께 변경합니다.</small></span></button>
-        <button type="button" class="admin-menu-option" id="adminMenuSearchData"><span>⌕</span><span><strong>검색 데이터 관리</strong><small>검색 발음 사전을 확인하고 JSON으로 수정합니다.</small></span></button>
-        <button type="button" class="admin-menu-option" id="adminMenuBulk"><span>≡</span><span><strong>노래 한번에 입력</strong><small>기존 곡에 방송 날짜와 부른 기록을 여러 건 추가합니다.</small></span></button>
-        <button type="button" class="admin-menu-option" id="adminMenuCheck"><span>✓</span><span><strong>노래 데이터 검사</strong><small>중복 곡과 필수 정보 누락 여부를 확인합니다.</small></span></button>
-        <button type="button" class="admin-menu-option" id="adminMenuLogout"><span>↪</span><span><strong>로그아웃</strong><small>관리자 세션을 종료합니다.</small></span></button>
+        <div class="admin-menu-group">
+          <button type="button" class="admin-menu-option" id="adminMenuAddSong"><span>＋</span><span><strong>노래 추가</strong><small>노래책에 새로운 곡을 등록합니다.</small></span></button>
+          <button type="button" class="admin-menu-option" id="adminMenuVod"><span>▶</span><span><strong>VOD 관리</strong><small>날짜별 VOD 주소를 등록하거나 수정합니다.</small></span></button>
+          <button type="button" class="admin-menu-option" id="adminMenuBulk"><span>≡</span><span><strong>노래 한번에 입력</strong><small>기존 곡에 방송 날짜와 부른 기록을 여러 건 추가합니다.</small></span></button>
+          <button type="button" class="admin-menu-option" id="adminMenuSearchData"><span>⌕</span><span><strong>검색 데이터 관리</strong><small>검색 발음 사전을 확인하고 JSON으로 수정합니다.</small></span></button>
+        </div>
+        <div class="admin-menu-group">
+          <button type="button" class="admin-menu-option" id="adminMenuRecommendSettings"><span>✧</span><span><strong>한 번도 안 부른 노래 추천 설정</strong><small>추천 횟수와 장르를 설정합니다.</small></span></button>
+          <button type="button" class="admin-menu-option" id="adminMenuArtist"><span>가</span><span><strong>가수명 일괄 수정</strong><small>등록곡과 미등록곡의 가수명을 함께 변경합니다.</small></span></button>
+          <button type="button" class="admin-menu-option" id="adminMenuLogs"><span>◷</span><span><strong>변경 기록</strong><small>노래책과 미등록곡의 변경 내역을 확인합니다.</small></span></button>
+          <button type="button" class="admin-menu-option" id="adminMenuCheck"><span>✓</span><span><strong>노래 데이터 검사</strong><small>중복 곡과 필수 정보 누락 여부를 확인합니다.</small></span></button>
+        </div>
+        <div class="admin-menu-group">
+          <button type="button" class="admin-menu-option" id="adminMenuBackup"><span>↓</span><span><strong>JSON 백업</strong><small>노래책 · VOD 기록 · 검색 발음 데이터를 파일로 저장합니다.</small></span></button>
+          <button type="button" class="admin-menu-option" id="adminMenuRestore"><span>↑</span><span><strong>JSON 복원</strong><small>백업한 songlist · songdata · 검색 발음 파일을 적용합니다.</small></span></button>
+          <button type="button" class="admin-menu-option" id="adminMenuCsv"><span>▦</span><span><strong>엑셀로 받기</strong><small>기존 노래책과 같은 songlist.xlsx 형식으로 저장합니다.</small></span></button>
+          <button type="button" class="admin-menu-option" id="adminMenuLogout"><span>↪</span><span><strong>로그아웃</strong><small>관리자 세션을 종료합니다.</small></span></button>
+        </div>
       </div>
     </div>
   </div>
