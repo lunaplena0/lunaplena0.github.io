@@ -759,21 +759,27 @@
       .main { padding-left: 22px; padding-right: 22px; }
     }
     @media (max-width: 700px) {
-      body { height: auto; min-height: 100dvh; overflow: auto; }
-      .app { height: auto; min-height: 100dvh; overflow: visible; }
+      /* 모바일에서는 화면 자체가 아니라 노래목록 영역만 스크롤 */
+      html, body { height: 100%; min-height: 0; overflow: hidden; }
+      .app { height: 100dvh; min-height: 0; overflow: hidden; padding-bottom: 0; }
       .right-art-panel { display: none; }
       .main {
-        height: auto;
-        max-height: none;
-        min-height: calc(100dvh - 68px);
-        overflow: visible;
-        padding: 18px 15px 28px;
+        height: calc(100dvh - 68px);
+        max-height: calc(100dvh - 68px);
+        min-height: 0;
+        overflow: hidden;
+        padding: 18px 15px 10px;
+        display: flex;
+        flex-direction: column;
       }
       .song-list {
-        flex: initial;
+        flex: 1 1 0;
         min-height: 0;
         max-height: none;
-        overflow: visible;
+        overflow-x: hidden;
+        overflow-y: auto;
+        -webkit-overflow-scrolling: touch;
+        overscroll-behavior: contain;
         padding-right: 0;
       }
     }
@@ -880,6 +886,7 @@
     .recommend-genre-options label{display:flex;align-items:center;gap:7px;padding:8px 10px;border:1px solid var(--line);border-radius:7px;font-size:12px;font-weight:500;color:var(--text)}
     .recommend-genre-options input{accent-color:var(--blue)}
     #filterButton{background:transparent!important;background-color:transparent!important;box-shadow:none!important;border-color:var(--line)!important;color:var(--text)!important}
+    #filterButton:hover,#filterButton:focus-visible{background:#f4f7ff!important;background-color:#f4f7ff!important;border-color:#d8e2ff!important;color:var(--text)!important;box-shadow:0 0 0 2px rgba(116,158,205,.10)!important}
     @media(max-width:760px){.list-top{background:transparent!important;background-color:transparent!important;box-shadow:none!important;border-color:transparent!important;gap:8px}.list-top .genre-top-select{min-width:0;width:108px;max-width:108px;flex:0 0 108px}#sortSelect{width:172px;max-width:172px;min-width:172px}.list-top .list-count{min-width:0;flex:1 1 auto}.list-top .list-count select{width:100%;min-width:0}.recommend-genre-options{grid-template-columns:1fr}.vod-row-actions{gap:4px}}
 
 
@@ -887,8 +894,7 @@
     .filter-button { border:1px solid var(--line); color:var(--text); background:#fff; }
     .filter-button:hover { background:#f4f7ff; border-color:#d8e2ff; }
     /* 통계·변경 기록 화면에서는 노래책 전용 상단 경로와 곡 수를 표시하지 않음 */
-    .top-line.non-songbook-page .breadcrumb,
-    .top-line.non-songbook-page .summary-heading { display:none; }
+    .top-line.non-songbook-page { display:none; }
     /* 모바일에서는 장르·정렬 행도 노래 목록과 함께 스크롤 */
     @media (max-width:760px) {
       .song-list .list-top { position:relative; top:auto; backdrop-filter:none; }
