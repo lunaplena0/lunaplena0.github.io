@@ -691,6 +691,20 @@
     .song-list .list-top {position:sticky;top:0;z-index:8;background:rgba(255,255,255,.96);backdrop-filter:blur(12px);padding-top:12px;padding-bottom:12px;border-bottom:1px solid var(--line);}
     #songRows, #unregisteredList {min-width:0;}
     .song-limit-tag{display:inline-flex;align-items:center;margin-right:7px;padding:2px 7px;border-radius:5px;background:#eaf4fb;color:#47718c;font-size:10px;font-weight:700;vertical-align:middle;white-space:nowrap;}
+    .song-row .song-info-main{display:flex;flex-direction:column;align-items:stretch;gap:3px;min-width:0;width:100%;}
+    .song-title{cursor:default;color:inherit;text-decoration:none;}
+    .song-title:hover{color:inherit;text-decoration:none;}
+    .song-title-text{cursor:copy;pointer-events:auto;}
+    .song-title-text:hover{color:var(--blue);text-decoration:underline;text-underline-offset:3px;}
+    .song-title-line{display:flex;align-items:center;gap:7px;min-width:0;width:100%;}
+    .song-row .song-row-limit{flex:0 0 auto;margin:0;padding:3px 6px;font-size:10px;}
+    .song-row .song-title{display:block;flex:1 1 auto;width:auto;min-width:0;max-width:100%;overflow:hidden;white-space:nowrap;text-overflow:clip;}
+    .song-title-text{display:inline-block;white-space:nowrap;max-width:none;}
+    .song-title-marquee .song-title-text{animation:songTitleMarquee var(--marquee-duration,7s) linear infinite;}
+    @keyframes songTitleMarquee{0%,8%{transform:translateX(0)}92%,100%{transform:translateX(var(--marquee-distance,0px))}}
+    .page-info-content p{margin:0 0 12px;line-height:1.75;}
+    .page-info-content ul{margin:0;padding-left:20px;display:grid;gap:9px;line-height:1.75;}
+    .page-info-content li{padding-left:2px;}
     .song-title-text{cursor:pointer;}
     .include-unregistered-setting{display:flex;align-items:center;gap:9px;font-size:13px;color:var(--text);padding:5px 2px;}
     .include-unregistered-setting input{accent-color:#6ca9d0;width:16px;height:16px;}
@@ -854,7 +868,7 @@
       </section>
       <footer style="text-align:center;padding:5px 10px;color:#b3cde0;font-size:11px;border-top:1px solid rgba(0,229,255,.12);margin-top:5px;width:100%;box-sizing:border-box;flex:0 0 auto;">
 <p style="margin:0;opacity:.8;line-height:1.6;word-break:keep-all;overflow-wrap:break-word;">
-<strong style="display:inline;color:#03045e;font-size:inherit;">바다비 팬 제작 노래책</strong><span aria-hidden="true" style="margin:0 4px;color:#94a3b8;">·</span><span style="display:inline-block;"><button onclick="openNoticeModal()" style="border:0;padding:0;margin:0;background:transparent;color:#0077b6;font:inherit;font-weight:600;text-decoration:underline;text-underline-offset:2px;cursor:pointer;" type="button">안내사항</button></span>
+<strong style="display:inline;color:#03045e;font-size:inherit;">바다비 팬 제작 노래책</strong><span aria-hidden="true" style="margin:0 4px;color:#94a3b8;">·</span><span style="display:inline-block;"><button onclick="openPageInfoModal()" style="border:0;padding:0;margin:0;background:transparent;color:#0077b6;font:inherit;font-weight:600;text-decoration:underline;text-underline-offset:2px;cursor:pointer;" type="button">안내사항</button></span>
 </p>
 </footer>
     </main>
@@ -883,6 +897,24 @@
       </div>
       <div class="feature-error" id="noticeError"></div>
     </div>
+  </div>
+
+  <div class="modal-backdrop" id="pageInfoModal" aria-hidden="true">
+    <section class="feature-modal notice-feature-modal page-info-modal" role="dialog" aria-modal="true" aria-labelledby="pageInfoTitle">
+      <div class="notice-modal-heading"><h2 id="pageInfoTitle">페이지 안내사항</h2><button type="button" class="notice-top-close" id="pageInfoCloseButton" aria-label="페이지 안내사항 닫기" title="닫기">×</button></div>
+      <div class="notice-modal-content page-info-content">
+        <p><strong>바다비 팬 제작 노래책은 팬이 직접 만든 비공식 팬 사이트입니다.</strong><br>바다비 공식 사이트나 공식 운영 채널이 아니며, 팬들을 위해 노래 목록과 관련 정보를 편하게 볼 수 있도록 만든 팬 사이트입니다.</p>
+        <ul>
+          <li>노래 목록이나 사이트 내용에 수정하거나 추가했으면 하는 내용이 있다면 팬카페를 통해 알려주세요.</li>
+          <li>관리자 로그인을 사용하는 경우, 다음에 다시 방문했을 때 로그인 상태를 유지할 수 있도록 로그인에 필요한 정보가 사용자의 브라우저에 저장될 수 있습니다.</li>
+          <li>로그인 보안을 위해 Cloudflare Turnstile을 사용하여 자동 프로그램이나 봇에 의한 비정상적인 로그인 시도를 확인합니다.</li>
+          <li>반복적인 로그인 실패를 막기 위해 브라우저에 개인을 직접 알아볼 수 없는 임의의 식별값이 만들어질 수 있습니다. 이 값은 이름이나 연락처 등을 확인하기 위한 것이 아니며, 로그인 제한을 위해 IP 주소를 별도의 식별값으로 저장하는 방식은 사용하지 않습니다.</li>
+          <li>관리자 로그인에 사용하는 비밀번호 자체는 공개된 사이트에 저장하지 않습니다. 로그인에 성공하면 비밀번호 대신 별도의 보안 토큰을 사용하여 로그인 상태를 유지합니다.</li>
+          <li>사이트의 안정적인 운영과 보안을 위해 Cloudflare 등의 서비스를 이용하며, 사이트를 이용하는 과정에서 접속·보안·서비스 운영에 필요한 정보가 해당 서비스의 정책에 따라 처리될 수 있습니다.</li>
+          <li>사이트의 기능이나 내용은 운영 상황에 따라 별도의 안내 없이 변경되거나 수정될 수 있습니다.</li>
+        </ul>
+      </div>
+    </section>
   </div>
 
   <div class="modal-backdrop" id="adminMenuModal" aria-hidden="true">
@@ -1009,8 +1041,31 @@
       const records=raw.map(x=>typeof x==='string'?{date:x,time:''}:x).filter(x=>x?.date);dateLookup.cache.set(target,{raw,records});return records;
     }
     function countFor(song) { return datesFor(song).length; }
-    function dateString(record) { return String(record?.date||'').replace(/[./]/g,'-'); }
-    function dateSort(a,b) { return dateString(b).localeCompare(dateString(a)) || String(b.time||'').localeCompare(String(a.time||'')); }
+    function dateString(record) { return String(record?.date||'').trim().replace(/[./]/g,'-'); }
+    function dateSortKey(record) {
+      const raw=dateString(record);
+      const match=raw.match(/^(\d{4})-(\d{1,2})-(\d{1,2})\s*(?:\((\d+)\))?$/);
+      if(!match)return null;
+      const day=Date.UTC(Number(match[1]),Number(match[2])-1,Number(match[3]));
+      const episode=Number(match[4]||0);
+      const parts=String(record?.time||'0').trim().split(':').map(Number);
+      let seconds=0;
+      if(parts.every(Number.isFinite)){
+        if(parts.length>=3)seconds=parts[0]*3600+parts[1]*60+parts[2];
+        else if(parts.length===2)seconds=parts[0]*60+parts[1];
+        else seconds=parts[0]||0;
+      }
+      return [day,episode,seconds];
+    }
+    function compareDateSortKeys(a,b) {
+      for(let i=0;i<3;i++){const difference=(a?.[i]??0)-(b?.[i]??0);if(difference)return difference;}
+      return 0;
+    }
+    function dateSort(a,b) {
+      const ak=dateSortKey(a),bk=dateSortKey(b);
+      if(ak&&bk)return compareDateSortKeys(bk,ak);
+      return dateString(b).localeCompare(dateString(a),'ko',{numeric:true}) || String(b.time||'').localeCompare(String(a.time||''));
+    }
     function allGenres() { return [...new Set(state.songs.map(s=>String(s.genre||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'ko')); }
     function pronunciationMatches(term, song) {
       const keys = [song.title,song.artist].filter(Boolean);
@@ -1021,9 +1076,16 @@
       row.dataset.type=type; row.dataset.index=String(index);
       const info=document.createElement('div'); info.className='song-info';
       const infoMain=document.createElement('div'); infoMain.className='song-info-main';
+      const titleLine=document.createElement('div');titleLine.className='song-title-line';
       const title=document.createElement('div'); title.className='song-title';
-      if(String(song.limit||'').trim()){const tag=document.createElement('span');tag.className='song-limit-tag';tag.textContent=String(song.limit).trim();title.append(tag);}
+      const rawLimit=String(song.limit||'').trim();
+      if(rawLimit){
+        const tag=document.createElement('span');tag.className='song-limit-tag song-row-limit';
+        tag.textContent=/기타/.test(rawLimit)?'기타 연주':/^\d+$/.test(rawLimit)?rawLimit+'개':rawLimit;
+        titleLine.append(tag);
+      }
       const titleText=document.createElement('span');titleText.className='song-title-text';titleText.textContent=song.title||'제목없음';title.append(titleText);
+      titleLine.append(title);
       title.title='클릭하면 가수명 - 노래제목 복사';
       title.addEventListener('click', async e=>{
         if(!e.target.closest('.song-title-text'))return;
@@ -1037,7 +1099,19 @@
         toast(`${text} 복사되었습니다.`);
       });
       const artist=document.createElement('div'); artist.className='song-artist'; artist.textContent=song.artist||'가수 미상';
-      infoMain.append(title,artist); info.append(infoMain);
+      infoMain.append(titleLine,artist); info.append(infoMain);
+      const animateTitle=()=>{
+        title.classList.remove('song-title-marquee');
+        title.style.removeProperty('--marquee-distance');
+        titleText.style.removeProperty('--marquee-duration');
+        if(titleText.scrollWidth>title.clientWidth+3){
+          const distance=Math.ceil(titleText.scrollWidth-title.clientWidth+18);
+          title.style.setProperty('--marquee-distance',`-${distance}px`);
+          titleText.style.setProperty('--marquee-duration',`${Math.max(5,distance/24)}s`);
+          title.classList.add('song-title-marquee');
+        }
+      };
+      requestAnimationFrame(animateTitle);
 
       const meta=document.createElement('div');meta.className='song-row-meta';
       const count=document.createElement('span');count.className='song-row-count';count.textContent=`${countFor(song)}회`;
@@ -1104,26 +1178,17 @@
         a.sort((x,y)=>(countFor(y)-countFor(x)||collator.compare(x.artist||'',y.artist||''))*(desc?1:-1));
         return a;
       }
-      const songDateTime=song=>{
-        const values=datesFor(song).map(record=>{
-          const date=dateString(record).replace(/\(\d+\)$/,'');
-          const match=date.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
-          if(!match)return null;
-          const day=Date.UTC(Number(match[1]),Number(match[2])-1,Number(match[3]));
-          const parts=String(record.time||'0').trim().split(':').map(Number);
-          if(parts.some(value=>!Number.isFinite(value)))return day;
-          let seconds=0;
-          if(parts.length>=3)seconds=(parts[0]*3600)+(parts[1]*60)+parts[2];
-          else if(parts.length===2)seconds=(parts[0]*60)+parts[1];
-          else seconds=parts[0]||0;
-          return day+(seconds*1000);
-        }).filter(value=>value!==null);
-        if(!values.length)return null;
-        return desc?Math.max(...values):Math.min(...values);
+      const songDateKey=song=>{
+        const keys=datesFor(song).map(dateSortKey).filter(Boolean);
+        if(!keys.length)return null;
+        return keys.reduce((chosen,key)=>{
+          const comparison=compareDateSortKeys(key,chosen);
+          return (desc?comparison>0:comparison<0)?key:chosen;
+        });
       };
-      const dated=a.map(song=>({song,value:songDateTime(song)})).filter(item=>item.value!==null);
+      const dated=a.map(song=>({song,key:songDateKey(song)})).filter(item=>item.key!==null);
       dated.sort((x,y)=>{
-        const difference=x.value-y.value;
+        const difference=compareDateSortKeys(x.key,y.key);
         if(difference)return desc?-difference:difference;
         return collator.compare(x.song.artist||'',y.song.artist||'')||collator.compare(x.song.title||'',y.song.title||'');
       });
@@ -1271,14 +1336,14 @@
       $('adminState').textContent=state.authenticated?(state.role==='admin'?'관리자':'제한된 관리자'):'읽기 전용';
     }
     async function fetchPublicJSON(url) {
-      const response=await fetch(url,{method:'GET',credentials:'omit',cache:'default'});
+      const response=await fetch(url,{method:'GET',credentials:'omit',cache:'no-store'});
       if(!response.ok)throw new Error(`HTTP ${response.status}`);
       return response.json();
     }
     async function loadData() {
-      let hasCached=false;
-      try {const cached=JSON.parse(localStorage.getItem(DATA_CACHE_KEY)||'null');if(cached?.songlist&&cached?.songdata){applySongPayloads(cached.songlist,cached.songdata,cached.pronunciation||{});hasCached=true;}}catch(err){console.warn('로컬 노래책 캐시를 사용할 수 없습니다.',err);}
-      if(!hasCached)rowsContainer.innerHTML='<div class="loading-note">노래책 데이터를 불러오는 중입니다…</div>';
+      let cached=null;
+      try {cached=JSON.parse(localStorage.getItem(DATA_CACHE_KEY)||'null');}catch(err){console.warn('로컬 노래책 캐시를 읽을 수 없습니다.',err);}
+      rowsContainer.innerHTML='<div class="loading-note">노래책 데이터를 불러오는 중입니다…</div>';
       try {
         const [songlist,songdata]=await Promise.all([fetchPublicJSON(API.songlist+Date.now()),fetchPublicJSON(API.songdata+Date.now())]);
         if(!songlist?.success||!songlist?.found||!songlist.data)throw new Error('songlist 데이터가 없거나 응답 형식이 올바르지 않습니다.');
@@ -1286,7 +1351,18 @@
         const pronCached=JSON.parse(localStorage.getItem(DATA_CACHE_KEY)||'{}').pronunciation||{};
         applySongPayloads(songlist.data,songdata.data,state.pronunciation);
         try{localStorage.setItem(DATA_CACHE_KEY,JSON.stringify({songlist:songlist.data,songdata:songdata.data,pronunciation:pronCached}));}catch(e){console.warn('캐시 저장 실패',e);}
-      }catch(err){console.error('노래책 데이터 로드 실패:',err);if(!hasCached){rowsContainer.innerHTML='';emptyNote.hidden=false;emptyNote.textContent='노래목록을 불러오지 못했습니다. 잠시 후 다시 시도해주세요.';}toast(hasCached?'저장된 노래책을 표시 중입니다. 최신 데이터 갱신에 실패했습니다.':'노래책 데이터를 불러오지 못했습니다.');}
+      }catch(err){
+        console.error('노래책 데이터 로드 실패:',err);
+        rowsContainer.innerHTML='';
+        if(cached?.songlist&&cached?.songdata){
+          // 네트워크에 연결할 수 없을 때만 캐시를 대체 표시합니다. 새로고침 직후 오래된 태그가 먼저 보이지 않도록 합니다.
+          applySongPayloads(cached.songlist,cached.songdata,cached.pronunciation||{});
+          toast('최신 데이터를 불러오지 못해 저장된 노래책을 표시합니다.');
+        }else{
+          emptyNote.hidden=false;emptyNote.textContent='노래목록을 불러오지 못했습니다. 잠시 후 다시 시도해주세요.';
+          toast('노래책 데이터를 불러오지 못했습니다.');
+        }
+      }
       fetchPublicJSON(API.pronunciation+Date.now()).then(r=>{if(r?.success&&r?.found&&r.data&&typeof r.data==='object'&&!Array.isArray(r.data)){state.pronunciation=r.data;state.pronunciationSource={...r.data};}}).catch(e=>console.warn('발음 사전 로드 실패:',e));
     }
     function renderGenreFilters() {
@@ -1381,6 +1457,7 @@
       $('noticeCancelEditButton').hidden=true;$('noticeSaveButton').hidden=true;
       modal('noticeModal');
     }
+    function openPageInfoModal(){ modal('pageInfoModal',true); }
     function startNoticeEdit(){
       if(!state.authenticated||state.role!=='admin'){toast('총괄관리자 로그인이 필요합니다.');return;}
       const editor=$('noticeEditor'),raw=normalizeNoticeText(state.notice||'');
@@ -1504,7 +1581,7 @@
       });
     }
     function normalizeManualDate(value,allowEpisodeSuffix=true) {
-      const m=String(value||'').trim().replace(/[./]/g,'-').match(/^(\d{4})-(\d{1,2})-(\d{1,2})(?:\((\d+)\))?$/);
+      const m=String(value||'').trim().replace(/[./]/g,'-').match(/^(\d{4})-(\d{1,2})-(\d{1,2})\s*(?:\((\d+)\))?$/);
       if(!m)return '';
       if(m[4]&&(!allowEpisodeSuffix||Number(m[4])<1))return '';
       const y=+m[1],mo=+m[2],d=+m[3],date=new Date(y,mo-1,d);
@@ -1889,6 +1966,8 @@ function exportAdminXlsx(){
     $('adminMenuLogout').addEventListener('click',()=>{modal('adminMenuModal',false);requestLogout();});
     $('noticeNavButton').addEventListener('click',openNoticeModal);
     $('noticeCloseButton').addEventListener('click',()=>modal('noticeModal',false));
+    $('pageInfoCloseButton')?.addEventListener('click',()=>modal('pageInfoModal',false));
+    $('pageInfoModal')?.addEventListener('click',e=>{if(e.target.id==='pageInfoModal')modal('pageInfoModal',false);});
     $('noticeEditButton').addEventListener('click',startNoticeEdit);
     $('noticeCancelEditButton').addEventListener('click',cancelNoticeEdit);
     $('noticeSaveButton').addEventListener('click',saveNoticeEdit);
@@ -2137,18 +2216,6 @@ function exportAdminXlsx(){
   // 기존 이벤트에서 전달하는 정렬값과 표시값을 동기화
   document.querySelectorAll('[data-sort]').forEach(b=>{b.textContent=b.dataset.sort.replace('↑',' ↑').replace('↓',' ↓');});
   // 제한 태그를 노래 제목 앞에 표시
-  const originalMakeSongRow=makeSongRow;
-  makeSongRow=function(song,type='registered',index=0){
-    const row=originalMakeSongRow(song,type,index),title=row.querySelector('.song-title');
-    const raw=String(song.limit||'').trim();
-    if(raw){
-      let tag=title?.querySelector('.song-limit-tag');
-      if(!tag){tag=document.createElement('span');tag.className='song-limit-tag';title?.prepend(tag);}
-      tag.textContent=/기타/.test(raw)?'기타연주':/^\d+$/.test(raw)?raw+'개':raw;
-      tag.classList.add('song-row-limit');
-    }
-    return row;
-  };
   // 날짜 목록은 제목/가수와 같은 왼쪽 기준선에서 시작, 선택 필터와 맞지 않는 날짜는 회색
   const originalMakeDateDetail=makeDateDetail;
   makeDateDetail=function(song){
@@ -2375,41 +2442,6 @@ function exportAdminXlsx(){
   let filterFrame=0;const oldApply=applyFilters;
   applyFilters=function(){if(filterFrame)cancelAnimationFrame(filterFrame);filterFrame=requestAnimationFrame(()=>{filterFrame=0;oldApply();});};
 
-  // 제한 태그는 제목 위가 아닌 제목 왼쪽에 배치하고, 긴 제목은 끝까지 이동한 뒤 처음으로 순간 복귀합니다.
-  const previousTaggedMakeSongRow=makeSongRow;
-  makeSongRow=function(song,type='registered',index=0){
-    const row=previousTaggedMakeSongRow(song,type,index),title=row.querySelector('.song-title'),artist=row.querySelector('.song-artist');
-    if(title&&artist){
-      const infoMain=title.parentElement;
-      const titleLine=document.createElement('div');titleLine.className='song-title-line';
-      const text=document.createElement('span');text.className='song-title-text';text.textContent=title.querySelector('.song-title-text')?.textContent||song.title||'제목없음';
-      title.replaceChildren(text);
-      const raw=String(song.limit||'').trim();
-      if(raw){
-        const tag=document.createElement('span');tag.className='song-row-limit';
-        if(/기타/.test(raw))tag.textContent='기타 연주';
-        else if(/^\d+$/.test(raw))tag.textContent=raw+'개';
-        else tag.textContent=raw;
-        titleLine.append(tag);
-      }
-      titleLine.append(title);
-      infoMain.replaceChildren(titleLine,artist);
-      const animate=()=>{
-        title.classList.remove('song-title-marquee');
-        title.style.removeProperty('--marquee-distance');
-        text.style.removeProperty('--marquee-duration');
-        if(text.scrollWidth>title.clientWidth+3){
-          const distance=Math.ceil(text.scrollWidth-title.clientWidth+18);
-          title.style.setProperty('--marquee-distance',`-${distance}px`);
-          text.style.setProperty('--marquee-duration',`${Math.max(5,distance/24)}s`);
-          title.classList.add('song-title-marquee');
-        }
-      };
-      requestAnimationFrame(animate);
-    }
-    return row;
-  };
-
   // 노래책 메뉴 바로 아래에 노래 추천 메뉴를 배치합니다.
   const noticeNav=$('noticeNavButton');
   if(noticeNav&&!$('neverPlayedRecommendButton')){
@@ -2451,10 +2483,6 @@ function exportAdminXlsx(){
 `;document.head.append(logoutAndNoticePolish);
 
   const finalInteractionPolish=document.createElement('style');finalInteractionPolish.textContent=`
-    .song-title{cursor:default!important;color:inherit!important;text-decoration:none!important}
-    .song-title:hover{color:inherit!important;text-decoration:none!important}
-    .song-title-text{cursor:copy!important;pointer-events:auto}
-    .song-title-text:hover{color:var(--blue)!important;text-decoration:underline;text-underline-offset:3px}
     .notice-heading-actions{display:flex;align-items:center;gap:8px;margin-left:auto}
     .notice-heading-actions .action-button{padding:7px 12px;font-size:11px}
     .notice-heading-actions .notice-top-close{width:32px;height:32px;flex:0 0 32px}
@@ -2462,15 +2490,6 @@ function exportAdminXlsx(){
 `;document.head.append(finalInteractionPolish);
 
   const finalVisualFix=document.createElement('style');finalVisualFix.textContent=`
-    /* Keep song rows to exactly two lines: restriction + title, then artist. */
-    .song-row .song-info-main{display:flex!important;flex-direction:column!important;align-items:stretch!important;gap:3px!important;min-width:0;width:100%}
-    .song-row .song-title-line{display:flex;align-items:center;gap:7px;min-width:0;width:100%}
-    .song-row .song-row-limit{flex:0 0 auto;margin:0!important;padding:3px 6px;font-size:10px}
-    .song-row .song-title{display:block;flex:1 1 auto;width:auto;min-width:0;max-width:100%;overflow:hidden;white-space:nowrap;text-overflow:clip}
-    .song-row .song-artist{display:block;width:100%;margin-top:0!important;line-height:1.35}
-    .song-title-text{display:inline-block;white-space:nowrap;max-width:none}
-    .song-title-marquee .song-title-text{animation:songTitleMarquee var(--marquee-duration,7s) linear infinite}
-    @keyframes songTitleMarquee{0%,8%{transform:translateX(0)}92%,100%{transform:translateX(var(--marquee-distance,0px))}}
     /* Wider settings popup with more internal breathing room. */
     .filter-panel{width:min(440px,calc(100vw - 30px));max-height:min(78vh,650px)}
     .filter-panel-heading{padding:17px 20px!important}
