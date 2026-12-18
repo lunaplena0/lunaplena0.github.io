@@ -2192,7 +2192,8 @@
       if(deleted)messages.push(`노래책에서 노래 ${deleted}개 삭제${deletedNames.length?` (${deletedNames.join(', ')})`:''}`);
       if(movedIn.length)messages.push([`미등록곡에서 노래책으로 ${movedIn.length}개 이동`,...movedIn.map(item=>{const title=typeof item==='string'?item:(item?.title||'제목 없음');const limit=typeof item==='object'&&item?String(item.limit||'').trim():'';return `- ${limit?`[${/기타/.test(limit)?'기타 전용':/^\d+$/.test(limit)?limit+'개':limit}] `:''}${title}`;})].join('\n'));
       if(movedOut.length)messages.push([`노래책에서 미등록곡으로 ${movedOut.length}개 이동`,...movedOut.map(name=>`- ${name}`)].join('\n'));
-      updates.forEach(item=>{const before=item?.before||{},after=item?.after||{};const fields=Array.isArray(item?.fields)?item.fields:[];const lines=[`${item?.scope==='unregistered'?'미등록곡':'노래책'} 수정`,`- ${before.title||'제목없음'} → ${after.title||'제목없음'}`,...fields.map(f=>` ㄴ ${f.label||'항목'}: ${f.before||'없음'} → ${f.after||'없음'}`)];messages.push(lines.join('\n'));});
+      const fieldLabelMap={etc:'추가설명',limit:'제한',genre:'장르',title:'노래제목',artist:'가수'};
+      updates.forEach(item=>{const before=item?.before||{},after=item?.after||{};const fields=Array.isArray(item?.fields)?item.fields:[];const lines=[`${item?.scope==='unregistered'?'미등록곡':'노래책'} 수정`,`- ${before.title||'제목없음'} → ${after.title||'제목없음'}`,...fields.map(f=>{const key=String(f.label||f.key||'');const label=fieldLabelMap[key]||key||'항목';return ` ㄴ ${label}: ${f.before||'없음'} → ${f.after||'없음'}`;})];messages.push(lines.join('\n'));});
       jsonSaved.forEach(x=>messages.push(`JSON 저장 (${x})`));jsonReplaced.forEach(x=>messages.push(`JSON 교체 (${x})`));
       const searchAdded=Array.isArray(search.added)?search.added.length:0,searchDeleted=Array.isArray(search.deleted)?search.deleted.length:0,searchChanged=Array.isArray(search.changed)?search.changed.length:0;
       if(searchAdded||searchDeleted||searchChanged)messages.push(`검색 데이터 변경 (추가 ${searchAdded} · 삭제 ${searchDeleted} · 수정 ${searchChanged})`);
@@ -2247,7 +2248,7 @@
         }));
         card.append(list);host.append(card);
       });
-      const count=document.createElement('small');count.textContent=`총 ${visible.length}일의 기록`;count.style.display='block';count.style.marginTop='8px';count.style.color='var(--muted)';host.append(count);
+
     }
     async function loadLogs() {
       const bookHost=$('songbookLogs'),statsHost=$('songstatsLogs');
