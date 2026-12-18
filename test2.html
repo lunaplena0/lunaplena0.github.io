@@ -727,6 +727,13 @@
 
 </style>
 
+<style id="badabi-final-filter-sort-layout-fix">
+.toolbar{position:relative;z-index:100!important}.filter-panel{z-index:9999!important;max-height:min(78vh,680px)!important;overflow:auto!important}.song-list,.list-top{position:relative;z-index:1}
+.count-filter-options{align-items:center}.count-filter-options .date-filter{min-width:112px;flex:1 1 120px}.count-filter-exclude-zero{display:inline-flex;align-items:center;gap:6px;padding:7px 9px;border:1px solid var(--line);border-radius:7px;color:var(--muted);font-size:12px;white-space:nowrap}.count-filter-exclude-zero input{accent-color:#6ca9d0}.count-filter-exclude-zero.disabled{opacity:.45}
+.settings-sort-options .sort-select{min-width:0;flex:1 1 170px}.settings-genre-select{min-width:120px}
+@media(min-width:1101px){.app{grid-template-columns:220px minmax(600px,1fr) minmax(230px,22vw)!important}.main{padding-right:18px!important}}
+.stats-pie{position:relative}.stats-pie .stats-donut-center{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;flex-direction:column;pointer-events:none;color:#26364a;text-shadow:none}.stats-pie .stats-donut-center strong{font-size:18px;line-height:1.15;font-weight:800}.stats-pie .stats-donut-center span{font-size:11px;color:#64748b;font-weight:600}
+</style>
 </head>
 <body>
   <div class="app">
@@ -774,40 +781,37 @@
         <div class="filter-panel" id="filterPanel">
           <div class="filter-panel-heading"><strong>설정</strong><div class="filter-panel-heading-actions"><button type="button" id="resetAllFilters" class="filter-panel-reset">초기화</button><button type="button" id="closeFilterPanel" class="filter-panel-close" aria-label="닫기">×</button></div></div>
           <div class="filter-group">
-            <div class="filter-group-title"><span>장르</span><span>⌄</span></div>
-            <div class="filter-options" id="genreOptions">
-              <button class="filter-chip" data-genre="KPOP">KPOP</button>
-              <button class="filter-chip" data-genre="JPOP">JPOP</button>
-              <button class="filter-chip" data-genre="POP">POP</button>
-              <button class="filter-chip" data-genre="기타연주">기타연주</button>
-              <button class="filter-chip" data-genre="그 외">그 외</button>
+            <div class="filter-group-title"><span>부른 횟수 선택</span><span>⌄</span></div>
+            <div class="filter-options count-filter-options">
+              <select id="countFilterSelect" class="date-filter" aria-label="전체 부른 횟수 선택"><option value="전체">전체 횟수</option></select>
+              <select id="countFilterOperatorSelect" class="date-filter" aria-label="부른 횟수 비교 방식">
+                <option value="&gt;=">이상 (≥)</option><option value="=">정확히 (=)</option><option value="&lt;=">이하 (≤)</option>
+              </select>
+              <label class="count-filter-exclude-zero"><input id="excludeZeroCountCheck" type="checkbox"><span>0회 미포함</span></label>
             </div>
           </div>
           <div class="filter-group">
             <div class="filter-group-title"><span>날짜 선택</span><span>⌄</span></div>
             <div class="filter-options date-filter-options">
-              <select id="monthFilter" class="date-filter" aria-label="부른 날짜 월 선택">
-                <option value="">전체 월</option>
+              <select id="detailRecentFilter" class="date-filter" aria-label="최근 부른 기간">
+                <option value="전체">전체 기간</option><option value="7">최근 7일</option><option value="14">최근 14일</option><option value="30">최근 30일</option><option value="60">최근 60일</option><option value="90">최근 90일</option><option value="180">최근 180일</option><option value="365">최근 1년</option>
               </select>
-              <button class="filter-chip" id="clearDateFilter">월 초기화</button>
+              <select id="monthFilter" class="date-filter" aria-label="부른 날짜 월 선택"><option value="">전체 월</option></select>
             </div>
-            <p class="date-filter-help">노래를 부른 기록이 있는 월만 선택할 수 있습니다.</p>
+            <p class="date-filter-help">최근 부른 기간 또는 월을 선택할 수 있습니다.</p>
           </div>
+          <div class="filter-group"><label class="include-unregistered-setting"><input type="checkbox" id="includeUnregisteredToggle"> 미등록곡을 노래목록에 함께 표시</label></div>
           <div class="filter-group">
-            <label class="include-unregistered-setting"><input type="checkbox" id="includeUnregisteredToggle"> 미등록곡을 노래목록에 함께 표시</label>
-          </div>
-          <div class="filter-group">
-            <div class="filter-group-title"><span>정렬</span><span>⌄</span></div>
+            <div class="filter-group-title"><span>정렬 선택</span><span>⌄</span></div>
             <div class="filter-options settings-sort-options">
               <select class="sort-select settings-sort-select" id="settingsSortSelect" aria-label="정렬 방식">
-                <option value="가수순↑">가수별 보기 [ # · 0 · 가 · A ]</option>
-                <option value="가수순↓">가수별 보기 [ A · 가 · 0 · # ]</option>
-                <option value="횟수순↓">횟수별 보기 [ 많이 부른 순 ]</option>
-                <option value="횟수순↑">횟수별 보기 [ 적게 부른 순 ]</option>
-                <option value="날짜순↑">날짜별 보기 [ 데뷔 날짜순 ]</option>
-                <option value="날짜순↓">날짜별 보기 [ 최근 날짜순 ]</option>
+                <option value="가수순↑">가수별 보기 [ # · 0 · 가 · A ]</option><option value="가수순↓">가수별 보기 [ A · 가 · 0 · # ]</option>
+                <option value="횟수순↓">횟수별 보기 [ 많이 부른 순 ]</option><option value="횟수순↑">횟수별 보기 [ 적게 부른 순 ]</option>
+                <option value="날짜순↑">날짜별 보기 [ 데뷔 날짜순 ]</option><option value="날짜순↓">날짜별 보기 [ 최근 날짜순 ]</option>
               </select>
+              <select class="sort-select settings-genre-select" id="settingsGenreSelect" aria-label="장르 선택"><option value="">전체 장르</option></select>
             </div>
+            <div id="genreOptions" hidden></div>
           </div>
         </div>
       </section>
@@ -1113,8 +1117,20 @@
       const result=sourceSongs.filter(song=>{
         const searchable=normalize(`${song.title||''}${song.artist||''}${song.genre||''}${song.limit||''}${song.etc||''}`);
         const searchOK=!term||searchable.includes(term)||pronunciationMatches(term,song);
-        const monthOK=!monthFilter.value||datesFor(song).some(d=>dateString(d).startsWith(monthFilter.value));
-        const records=datesFor(song);const filteredRecords=state.detailFilterState.recentDays==='전체'?records:records.filter(r=>window.__badabiDateWithin(r,state.detailFilterState.recentDays));const plays=filteredRecords.length;let countOK=true;const mode=state.detailFilterState.countMode;if(mode==='0')countOK=plays===0;else if(['1','2','3','4','5'].includes(mode))countOK=plays===Number(mode);else if(mode==='6-9')countOK=plays>=6&&plays<=9;else if(mode==='10-20')countOK=plays>=10&&plays<=20;else if(mode==='20+')countOK=plays>=20;const recentOK=state.detailFilterState.recentDays==='전체'||plays>0;return searchOK&&monthOK&&matchesGenre(song)&&countOK&&recentOK;
+        const records=datesFor(song);
+        const hasDateFilter=!!monthFilter.value||state.detailFilterState.recentDays!=='전체';
+        const filteredRecords=records.filter(r=>{
+          const monthMatch=!monthFilter.value||dateString(r).startsWith(monthFilter.value);
+          const recentMatch=state.detailFilterState.recentDays==='전체'||window.__badabiDateWithin(r,state.detailFilterState.recentDays);
+          return monthMatch&&recentMatch;
+        });
+        const plays=hasDateFilter?filteredRecords.length:records.length;
+        const mode=String(state.detailFilterState.countMode??'전체'),operator=state.detailFilterState.countOperator||'=';
+        let countOK=true;
+        if(mode!=='전체'){const target=Number(mode);if(operator==='>=')countOK=plays>=target;else if(operator==='<=')countOK=plays<=target;else countOK=plays===target;}
+        if(state.detailFilterState.excludeZero&&plays===0)countOK=false;
+        if(hasDateFilter&&mode==='전체'&&plays===0)countOK=false;
+        return searchOK&&matchesGenre(song)&&countOK;
       });
       renderSongRows(sortList(result));
       const artists=new Set(result.map(x=>String(x.artist||'').trim()).filter(Boolean));
@@ -1191,20 +1207,11 @@
     function makeStatsDonut(items,total){
       if(!items.length||!total)return '<div class="stats-empty">장르 데이터가 없습니다.</div>';
       const colors=['#E58A93','#E9A06A','#DCC75C','#78B98A','#78A9D6','#8176B5','#A879B3','#69AAA2'];
-      const cx=85,cy=85,r=76;let angle=-Math.PI/2;
-      const polar=(a)=>({x:cx+r*Math.cos(a),y:cy+r*Math.sin(a)});
-      const slices=items.map((item,i)=>{
-        const sweep=Math.max(0,item.value/total)*Math.PI*2;
-        if(sweep<=0)return '';
-        const end=angle+sweep,from=polar(angle),to=polar(end),large=sweep>Math.PI?1:0;
-        const d=sweep>=Math.PI*2-1e-7
-          ? `M ${cx} ${cy-r} A ${r} ${r} 0 1 1 ${cx} ${cy+r} A ${r} ${r} 0 1 1 ${cx} ${cy-r} Z`
-          : `M ${cx} ${cy} L ${from.x.toFixed(3)} ${from.y.toFixed(3)} A ${r} ${r} 0 ${large} 1 ${to.x.toFixed(3)} ${to.y.toFixed(3)} Z`;
-        angle=end;
-        return `<path d="${d}" fill="${colors[i%colors.length]}" stroke="#fff" stroke-width="2.5" stroke-linejoin="round"></path>`;
-      }).join('');
+      const cx=85,cy=85,r=57,stroke=25,circumference=2*Math.PI*r;let offset=0;
+      const slices=items.map((item,i)=>{const length=circumference*(item.value/total);const circle=`<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="${colors[i%colors.length]}" stroke-width="${stroke}" stroke-dasharray="${length.toFixed(3)} ${(circumference-length).toFixed(3)}" stroke-dashoffset="${(-offset).toFixed(3)}" transform="rotate(-90 ${cx} ${cy})"></circle>`;offset+=length;return circle;}).join('');
+      let boundary=0;const separators=items.slice(0,-1).map(item=>{boundary+=item.value/total;const angle=-Math.PI/2+boundary*Math.PI*2;const inner=r-stroke/2-1,outer=r+stroke/2+1;return `<line x1="${(cx+inner*Math.cos(angle)).toFixed(3)}" y1="${(cy+inner*Math.sin(angle)).toFixed(3)}" x2="${(cx+outer*Math.cos(angle)).toFixed(3)}" y2="${(cy+outer*Math.sin(angle)).toFixed(3)}" stroke="#fff" stroke-width="2.5"></line>`;}).join('');
       const legend=items.map((x,i)=>`<div class="stats-legend-row"><span class="stats-legend-dot" style="background:${colors[i%colors.length]}"></span><span class="stats-legend-name">${escapeHTML(x.label)}</span><span class="stats-legend-value">${x.value}곡 · ${(x.value/total*100).toFixed(1)}%</span></div>`).join('');
-      return `<div class="stats-donut-wrap stats-donut-wrap-stacked"><div class="stats-donut stats-pie"><svg viewBox="0 0 170 170" role="img" aria-label="장르별 노래 비율 원형 그래프">${slices}</svg><div class="stats-donut-center"><strong>${total}</strong><span>곡</span></div></div><div class="stats-legend">${legend}</div></div>`;
+      return `<div class="stats-donut-wrap stats-donut-wrap-stacked"><div class="stats-donut stats-pie"><svg viewBox="0 0 170 170" role="img" aria-label="장르별 노래 비율 원형 그래프">${slices}${separators}<circle cx="${cx}" cy="${cy}" r="43" fill="#fff"></circle></svg><div class="stats-donut-center"><strong>${total}</strong><span>곡</span></div></div><div class="stats-legend">${legend}</div></div>`;
     }
     function makeRecentSongCards(items){
       if(!items.length)return '<div class="stats-empty">최근 30일 기록이 없습니다.</div>';
@@ -1232,7 +1239,7 @@
       state.songs=songPayload.songs.filter(x=>x&&x.title).map(x=>({...x,dateTimes:Array.isArray(x.dateTimes)?x.dateTimes:[]}));
       if(pronPayload&&typeof pronPayload==='object'&&!Array.isArray(pronPayload)){state.pronunciation=pronPayload;state.pronunciationSource={...pronPayload};}
       const popupToggle=$('recommendPopupEnabled');if(popupToggle)popupToggle.checked=state.recommendationPopupEnabled;
-      populateMonths();renderGenreFilters();applyFilters();renderUnregistered();renderStats();
+      populateMonths();renderGenreFilters();window.__syncBadabiCountFilterOptions?.();applyFilters();renderUnregistered();renderStats();
       $('adminState').textContent=state.authenticated?(state.role==='admin'?'관리자':'제한된 관리자'):'읽기 전용';
     }
     async function fetchPublicJSON(url) {
@@ -1274,16 +1281,24 @@
         const option=document.createElement('option');option.value=g;option.textContent=g;select.append(option);
       });
       select.value=current;
+      const settingsSelect=$('settingsGenreSelect');if(settingsSelect){settingsSelect.innerHTML=select.innerHTML;settingsSelect.value=current;}
     }
     $('genreTopSelect')?.addEventListener('change',e=>{
       state.selectedGenre=e.target.value;
+      document.querySelectorAll('#genreOptions [data-genre]').forEach(b=>b.classList.toggle('selected',b.dataset.genre===state.selectedGenre));
+      if($('settingsGenreSelect'))$('settingsGenreSelect').value=state.selectedGenre||'';
+      applyFilters();
+    });
+    $('settingsGenreSelect')?.addEventListener('change',e=>{
+      state.selectedGenre=e.target.value;
+      if($('genreTopSelect'))$('genreTopSelect').value=state.selectedGenre||'';
       document.querySelectorAll('#genreOptions [data-genre]').forEach(b=>b.classList.toggle('selected',b.dataset.genre===state.selectedGenre));
       applyFilters();
     });
     const originalRenderGenreFilters=renderGenreFilters;
     renderGenreFilters=function(){originalRenderGenreFilters();syncTopGenreSelect();};
     const originalApplyFiltersForGenre=applyFilters;
-    applyFilters=function(){originalApplyFiltersForGenre();if($('genreTopSelect'))$('genreTopSelect').value=state.selectedGenre||'';};
+    applyFilters=function(){originalApplyFiltersForGenre();if($('genreTopSelect'))$('genreTopSelect').value=state.selectedGenre||'';if($('settingsGenreSelect'))$('settingsGenreSelect').value=state.selectedGenre||'';};
 
     function modal(id,open=true){$(id).classList.toggle('active',open);$(id).setAttribute('aria-hidden',String(!open));}
     async function restoreAuth() {
@@ -1660,8 +1675,8 @@
     }
 
     searchInput.addEventListener('input',applyFilters);
-    monthFilter.addEventListener('change',applyFilters);
-    $('clearDateFilter').addEventListener('click',()=>{monthFilter.value='';applyFilters();});
+
+    
     filterButton.addEventListener('click',()=>{const open=filterPanel.classList.toggle('open');filterButton.setAttribute('aria-expanded',String(open));});
     document.addEventListener('click',e=>{if(!e.target.closest('.toolbar')){filterPanel.classList.remove('open');filterButton.setAttribute('aria-expanded','false');}});
     document.querySelectorAll('[data-sort]').forEach(b=>b.addEventListener('click',()=>{state.sort=b.dataset.sort;document.querySelectorAll('[data-sort]').forEach(x=>x.classList.toggle('selected',x===b));$('sortSelect').value=state.sort;$('unregisteredSortSelect').value=state.sort;applyFilters();renderUnregistered();}));
@@ -1862,17 +1877,10 @@ function exportAdminXlsx(){
     ['authModal','songModal','vodModal'].forEach(id=>$(id).addEventListener('click',e=>{if(e.target===$(id))modal(id,false);}));
 /* 이전 노래책 기능 이식 보강: 디자인 우선 레이아웃은 유지하고 기존 검색/추천/필터/기록 기능을 연결 */
 (function(){
-  state.detailFilterState={countMode:'전체',countValue:0,recentDays:'전체',autocomplete:true};
+  state.detailFilterState={countMode:'전체',countValue:'',countOperator:'=',excludeZero:false,recentDays:'전체',autocomplete:true};
   const kstDate=()=>{const d=new Date(Date.now()+9*60*60*1000);return `${d.getUTCFullYear()}-${String(d.getUTCMonth()+1).padStart(2,'0')}-${String(d.getUTCDate()).padStart(2,'0')}`;};
   window.__badabiDateWithin=(record,days)=>{const d=parseStatsDate(dateString(record).replace(/\(\d+\)$/,''));if(!d)return false;const today=parseStatsDate(kstDate());const start=new Date(today);start.setDate(start.getDate()-(Number(days)-1));return d>=start&&d<=today;};
 
-  // 이전 버전의 상세 필터: 부른 횟수와 최근 기간을 기존 필터 패널에 추가
-  const sortGroup=$('filterPanel').querySelector('[data-sort]')?.closest('.filter-group');
-  if(sortGroup){
-    const group=document.createElement('div');group.className='filter-group legacy-detail-filters';
-    group.innerHTML=`<div class="filter-group-title"><span>상세 필터</span></div><div class="legacy-filter-row"><label>부른 횟수<select id="detailCountFilter" class="date-filter"><option value="전체">전체</option><option value="0">0회</option><option value="1">1회</option><option value="2">2회</option><option value="3">3회</option><option value="4">4회</option><option value="5">5회</option><option value="6-9">6~9회</option><option value="10-20">10~20회</option><option value="20+">20회 이상</option></select></label><label>최근 기록<select id="detailRecentFilter" class="date-filter"><option value="전체">전체 기간</option><option value="7">최근 7일</option><option value="30">최근 30일</option><option value="90">최근 90일</option><option value="365">최근 1년</option></select></label></div><button type="button" class="filter-chip" id="resetDetailFilters">상세 필터 초기화</button>`;
-    sortGroup.before(group);
-  }
   const searchWrap=document.querySelector('.search-wrap');
   if(searchWrap){
     searchWrap.classList.add('legacy-search-wrap');
@@ -1924,10 +1932,50 @@ function exportAdminXlsx(){
   searchInput.addEventListener('blur',()=>setTimeout(()=>$('songSearchAutocomplete')?.classList.remove('active'),150));
   $('songAutocompleteEnabled')?.addEventListener('change',e=>{state.detailFilterState.autocomplete=e.target.checked;localStorage.setItem('badabi_song_autocomplete_enabled',String(e.target.checked));if(!e.target.checked)$('songSearchAutocomplete')?.classList.remove('active');else renderLegacySearchAutocomplete();});
 
-  // 상세 필터 입력값은 아래 applyFilters의 확장 조건에서 사용합니다.
-  $('detailCountFilter')?.addEventListener('change',e=>{state.detailFilterState.countMode=e.target.value;applyFilters();});
-  $('detailRecentFilter')?.addEventListener('change',e=>{state.detailFilterState.recentDays=e.target.value;applyFilters();});
-  $('resetDetailFilters')?.addEventListener('click',()=>{state.detailFilterState.countMode='전체';state.detailFilterState.recentDays='전체';$('detailCountFilter').value='전체';$('detailRecentFilter').value='전체';monthFilter.value='';state.selectedGenre='';document.querySelectorAll('#genreOptions .filter-chip').forEach(x=>x.classList.remove('selected'));applyFilters();});
+  // 이전 노래책의 부른 횟수 필터를 복원합니다.
+  function syncCountFilterOptions(){
+    const select=$('countFilterSelect'),operator=$('countFilterOperatorSelect'),zero=$('excludeZeroCountCheck');
+    if(!select||!operator||!zero)return;
+    const songs=[...(state.songs||[]),...((state.stats&&state.stats.unregisteredSongs)||[])];
+    const max=songs.reduce((m,song)=>Math.max(m,datesFor(song).length),0);
+    const current=String(state.detailFilterState.countMode??'전체');
+    const options=[['전체','전체 횟수']];
+    for(let i=0;i<=max;i++)options.push([String(i),i===0?'0회 (안 불러본 곡)':`${i}회`]);
+    select.replaceChildren(...options.map(([value,label])=>{const o=document.createElement('option');o.value=value;o.textContent=label;return o;}));
+    select.value=options.some(([v])=>v===current)?current:'전체';
+    if(select.value!==current){state.detailFilterState.countMode='전체';state.detailFilterState.countValue='';}
+    if(select.value==='0')state.detailFilterState.countOperator='=';
+    operator.value=state.detailFilterState.countOperator||'=';
+    operator.disabled=select.value==='0'||select.value==='전체';
+    const zeroDisabled=select.value==='전체'||operator.value!=='<='||select.value==='0';
+    zero.disabled=zeroDisabled;
+    if(zeroDisabled)state.detailFilterState.excludeZero=false;
+    zero.checked=!!state.detailFilterState.excludeZero;
+    zero.closest('.count-filter-exclude-zero')?.classList.toggle('disabled',zeroDisabled);
+  }
+  window.__syncBadabiCountFilterOptions=syncCountFilterOptions;
+  $('countFilterSelect')?.addEventListener('change',e=>{
+    state.detailFilterState.countMode=e.target.value;state.detailFilterState.countValue=e.target.value==='전체'?'':e.target.value;
+    if(e.target.value==='0')state.detailFilterState.countOperator='=';
+    if(e.target.value==='전체'||state.detailFilterState.countOperator!=='<='||e.target.value==='0')state.detailFilterState.excludeZero=false;
+    syncCountFilterOptions();applyFilters();
+  });
+  $('countFilterOperatorSelect')?.addEventListener('change',e=>{
+    state.detailFilterState.countOperator=['=','>=','<='].includes(e.target.value)?e.target.value:'=';
+    if(state.detailFilterState.countMode==='전체'||state.detailFilterState.countOperator!=='<=')state.detailFilterState.excludeZero=false;
+    syncCountFilterOptions();applyFilters();
+  });
+  $('excludeZeroCountCheck')?.addEventListener('change',e=>{state.detailFilterState.excludeZero=!!e.target.checked;applyFilters();});
+  $('detailRecentFilter')?.addEventListener('change',e=>{
+    state.detailFilterState.recentDays=e.target.value||'전체';
+    if(state.detailFilterState.recentDays!=='전체'&&monthFilter)monthFilter.value='';
+    applyFilters();
+  });
+  monthFilter?.addEventListener('change',()=>{
+    if(monthFilter.value&&$('detailRecentFilter')){$('detailRecentFilter').value='전체';state.detailFilterState.recentDays='전체';}
+    applyFilters();
+  });
+  syncCountFilterOptions();
 
   // 날짜별 고정 시드 추천: 모든 방문자에게 같은 날짜에 같은 곡을 노출
   const popup=document.createElement('aside');popup.id='legacyDailyRecommend';popup.className='legacy-daily-recommend';popup.setAttribute('aria-live','polite');popup.innerHTML='<div class="legacy-recommend-head"><strong>오늘의 노래 추천</strong><div><button type="button" id="legacyRecommendMin" aria-label="최소화">−</button><button type="button" id="legacyRecommendClose" aria-label="닫기">×</button></div></div><div class="legacy-recommend-date" id="legacyRecommendDate"></div><div class="legacy-recommend-list" id="legacyRecommendList"></div>';
@@ -2042,22 +2090,39 @@ function exportAdminXlsx(){
   if(panel&&!panel.querySelector('.filter-panel-content')){const content=document.createElement('div');content.className='filter-panel-content';[...panel.children].forEach(child=>{if(!child.classList.contains('filter-panel-heading'))content.append(child);});panel.append(content);}
   $('closeFilterPanel')?.addEventListener('click',()=>{panel.classList.remove('open');$('filterButton').setAttribute('aria-expanded','false');});
   $('resetAllFilters')?.addEventListener('click',()=>{
-    state.selectedGenre='';state.sort='가수순↑';state.detailFilterState.countMode='전체';state.detailFilterState.recentDays='전체';
-    if(monthFilter)monthFilter.value='';if($('detailCountFilter'))$('detailCountFilter').value='전체';if($('detailRecentFilter'))$('detailRecentFilter').value='전체';
+    state.selectedGenre='';state.sort='가수순↑';state.includeUnregistered=false;
+    state.detailFilterState.countMode='전체';state.detailFilterState.countValue='';state.detailFilterState.countOperator='=';state.detailFilterState.excludeZero=false;state.detailFilterState.recentDays='전체';
+    if(monthFilter)monthFilter.value='';if($('detailRecentFilter'))$('detailRecentFilter').value='전체';
+    if($('includeUnregisteredToggle'))$('includeUnregisteredToggle').checked=false;
+    if($('settingsGenreSelect'))$('settingsGenreSelect').value='';
     document.querySelectorAll('#genreOptions .filter-chip').forEach(x=>x.classList.remove('selected'));
     document.querySelectorAll('[data-sort]').forEach(x=>x.classList.toggle('selected',x.dataset.sort===state.sort));
     ['sortSelect','unregisteredSortSelect','settingsSortSelect'].forEach(id=>{if($(id))$(id).value=state.sort;});
-    applyFilters();renderUnregistered();
+    window.__syncBadabiCountFilterOptions?.();applyFilters();renderUnregistered();
   });
-  // 역방향 정렬을 지원하면서 기존 비교 규칙 유지
+  // 정렬 방향을 표시 문구와 일치시킵니다.
   state.sort='가수순↑';
   sortList=function(list){
     const a=[...list],mode=String(state.sort||'가수순↑'),desc=mode.endsWith('↓'),kind=mode.replace(/[↑↓]$/,'');
-    if(kind==='가수순')a.sort((x,y)=>artistKey(x.artist)-artistKey(y.artist)||collator.compare(x.artist||'',y.artist||'')||collator.compare(x.title||'',y.title||''));
-    else if(kind==='횟수순')a.sort((x,y)=>countFor(x)-countFor(y)||collator.compare(x.artist||'',y.artist||''));
-    else a.sort((x,y)=>dateSort(datesFor(x).slice().sort(dateSort)[0]||{},datesFor(y).slice().sort(dateSort)[0]||{})||collator.compare(x.artist||'',y.artist||''));
-    if(kind==='횟수순'&&!desc)a.reverse();
-    else if((kind==='가수순'||kind==='날짜순')&&desc)a.reverse();
+    const songDateValue=(song,which)=>{
+      const values=datesFor(song).map(record=>parseStatsDate(dateString(record).replace(/\(\d+\)$/,''))).filter(Boolean).map(d=>d.getTime());
+      if(!values.length)return null;return which==='oldest'?Math.min(...values):Math.max(...values);
+    };
+    a.sort((x,y)=>{
+      if(kind==='가수순'){
+        const cmp=artistKey(x.artist)-artistKey(y.artist)||collator.compare(x.artist||'',y.artist||'')||collator.compare(x.title||'',y.title||'');
+        return desc?-cmp:cmp;
+      }
+      if(kind==='횟수순'){
+        const countCmp=countFor(x)-countFor(y);
+        if(countCmp)return desc?-countCmp:countCmp;
+        return collator.compare(x.artist||'',y.artist||'')||collator.compare(x.title||'',y.title||'');
+      }
+      const da=songDateValue(x,desc?'recent':'oldest'),db=songDateValue(y,desc?'recent':'oldest');
+      if(da===null&&db!==null)return 1;if(db===null&&da!==null)return -1;
+      if(da!==null&&db!==null&&da!==db)return desc?db-da:da-db;
+      return collator.compare(x.artist||'',y.artist||'')||collator.compare(x.title||'',y.title||'');
+    });
     return a;
   };
   // 기존 이벤트에서 전달하는 정렬값과 표시값을 동기화
@@ -2069,11 +2134,11 @@ function exportAdminXlsx(){
   makeSongRow=function(song,type='registered',index=0){
     const row=originalMakeSongRow(song,type,index),title=row.querySelector('.song-title');
     const raw=String(song.limit||'').trim();
-    if(raw){const tag=document.createElement('span');tag.className='song-row-limit';
-      if(/기타/.test(raw))tag.textContent='기타 연주';
-      else if(/^\d+$/.test(raw))tag.textContent=raw+'개';
-      else tag.textContent=raw;
-      tag.style.marginRight='7px';title?.parentNode?.insertBefore(tag,title);
+    if(raw){
+      let tag=title?.querySelector('.song-limit-tag');
+      if(!tag){tag=document.createElement('span');tag.className='song-limit-tag';title?.prepend(tag);}
+      tag.textContent=/기타/.test(raw)?'기타연주':/^\d+$/.test(raw)?raw+'개':raw;
+      tag.classList.add('song-row-limit');
     }
     return row;
   };
