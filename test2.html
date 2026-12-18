@@ -1131,33 +1131,70 @@
 
 
 
-    /* 모바일 하단 영역 재배치: 안내 푸터 다음에 메뉴바를 문서 흐름으로 배치 */
-    @media (max-width: 700px) {
-      html, body { height: auto !important; min-height: 100% !important; overflow-x: hidden !important; overflow-y: auto !important; }
-      body { min-height: 100dvh !important; }
-      .app {
-        display: flex !important; flex-direction: column !important;
-        height: auto !important; min-height: 100dvh !important;
-        overflow: visible !important; padding-bottom: 0 !important;
-      }
-      .main {
-        order: 1 !important; width: 100% !important; height: auto !important;
-        max-height: none !important; min-height: 0 !important; overflow: visible !important;
-      }
-      .site-footer {
-        position: static !important; inset: auto !important;
-        width: 100% !important; height: auto !important; min-height: 32px !important;
-        margin: 5px 0 0 !important; flex: 0 0 auto !important;
-      }
-      .sidebar {
-        order: 2 !important; position: static !important; inset: auto !important;
-        top: auto !important; right: auto !important; bottom: auto !important; left: auto !important;
-        z-index: auto !important; width: 100% !important; height: 64px !important;
-        min-height: 64px !important; flex: 0 0 64px !important; margin: 0 !important;
-        align-self: stretch !important;
-      }
-      .right-art-panel { display: none !important; }
-    }
+/* 모바일 스크롤 구조: 상단 검색/필터 고정, 본문+풋터 스크롤, 하단 메뉴 고정 */
+@media (max-width: 700px) {
+  html, body {
+    width: 100%; height: 100%; min-height: 0;
+    overflow: hidden !important;
+  }
+  body { height: 100dvh; }
+  .app {
+    display: block !important;
+    width: 100%; height: 100dvh !important; min-height: 0 !important;
+    overflow: hidden !important; padding: 0 !important;
+  }
+  .main {
+    display: flex !important; flex-direction: column !important;
+    width: 100% !important; height: calc(100dvh - 64px) !important;
+    max-height: calc(100dvh - 64px) !important; min-height: 0 !important;
+    overflow: hidden !important; padding: 12px 12px 8px !important;
+    box-sizing: border-box !important;
+  }
+  .main > .top-line { flex: 0 0 auto !important; }
+  .main > .toolbar {
+    display: flex !important; flex: 0 0 auto !important;
+    position: relative !important; z-index: 20 !important;
+    margin-bottom: 9px !important;
+  }
+  .mobile-content-scroll {
+    display: block !important; flex: 1 1 0 !important;
+    width: 100% !important; min-width: 0 !important; min-height: 0 !important;
+    max-height: none !important; overflow-x: hidden !important;
+    overflow-y: auto !important; -webkit-overflow-scrolling: touch !important;
+    overscroll-behavior: contain !important; scrollbar-gutter: stable;
+  }
+  .mobile-content-scroll > .song-list {
+    display: block; flex: 0 0 auto !important; min-height: 0 !important;
+    max-height: none !important; overflow: visible !important;
+    padding-right: 0 !important;
+  }
+  .mobile-content-scroll > .view-panel.active {
+    display: block !important; min-height: 0 !important;
+    max-height: none !important; overflow: visible !important;
+  }
+  .mobile-content-scroll > .site-footer {
+    position: static !important; inset: auto !important;
+    display: flex !important; width: 100% !important;
+    height: auto !important; min-height: 32px !important;
+    margin: 5px 0 0 !important; flex: 0 0 auto !important;
+    box-sizing: border-box !important;
+  }
+  .mobile-content-scroll > .site-footer p { margin: 0 !important; }
+  .sidebar {
+    position: fixed !important; top: auto !important; right: 0 !important;
+    bottom: 0 !important; left: 0 !important; inset: auto 0 0 !important;
+    z-index: 1000 !important; display: flex !important;
+    width: 100% !important; height: 64px !important;
+    min-height: 64px !important; max-height: 64px !important;
+    margin: 0 !important; padding: 5px 7px !important;
+    flex-direction: row !important; justify-content: space-around !important;
+    align-items: center !important; box-sizing: border-box !important;
+    border-top: 1px solid var(--line) !important;
+    border-right: 0 !important; background: rgba(250,251,254,.97) !important;
+    backdrop-filter: blur(12px) !important;
+  }
+  .right-art-panel { display: none !important; }
+}
 
 </style>
 </head>
@@ -1245,6 +1282,7 @@
         </div>
       </section>
 
+      <div class="mobile-content-scroll" id="mobileContentScroll">
       <section class="song-list" aria-label="노래 목록">
         <div id="songRows"></div>
         <div class="empty-note" id="emptyNote" hidden>검색 결과가 없습니다.</div>
@@ -1272,6 +1310,7 @@
 <strong style="display:inline;color:#03045e;font-size:inherit;">바다비 팬 제작 노래책</strong><span aria-hidden="true" style="margin:0 4px;color:#94a3b8;">·</span><span style="display:inline-block;"><button onclick="openPageInfoModal()" style="border:0;padding:0;margin:0;background:transparent;color:#0077b6;font:inherit;font-weight:600;text-decoration:underline;text-underline-offset:2px;cursor:pointer;" type="button">안내사항</button></span>
 </p>
 </footer>
+      </div>
     </main>
     <aside class="sidebar" aria-label="주 메뉴">
       <button class="brand" id="brandLogin" type="button" title="관리자 로그인" aria-label="바다비 노래책 · 관리자 로그인">♫바다비 노래책</button>
