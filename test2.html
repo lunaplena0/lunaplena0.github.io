@@ -1019,7 +1019,7 @@
     .styled-select-trigger:focus-visible { outline:none; border-color:#8298eb; box-shadow:0 0 0 3px rgba(82,111,224,.12); }
     .styled-select-menu {
       position:fixed; z-index:10050; width:max-content; min-width:120px; max-width:calc(100vw - 24px);
-      max-height:min(280px, calc(100vh - 24px)); overflow:auto; overscroll-behavior:contain;
+      max-height:none; overflow:visible; overscroll-behavior:auto;
       padding:6px; border:1px solid #e1e6f0; border-radius:10px;
       background:#fff; box-shadow:0 10px 28px rgba(34,48,82,.16); color:#30394b;
     }
@@ -1033,7 +1033,9 @@
     }
     .styled-select-option:hover { background:#f2f5ff; color:#526fe0; }
     .styled-select-option[aria-selected="true"] { background:#edf1ff; color:#526fe0; font-weight:750; }
-    .settings-sort-options .styled-select { display:block; width:100%; min-width:0; }
+    .settings-sort-options { display:flex; flex-direction:row; align-items:center; gap:8px; width:100%; min-width:0; }
+    .settings-sort-options > .styled-select { display:block; flex:1 1 0; width:0; min-width:0; }
+    .settings-sort-options > .styled-select .styled-select-trigger { width:100%; min-width:0; }
     .filter-options .styled-select { flex:1 1 130px; min-width:0; }
     .count-filter-options .styled-select { flex:1 1 110px; }
     .date-filter-options .styled-select { flex:1 1 140px; }
@@ -2315,15 +2317,16 @@
         const rect=trigger.getBoundingClientRect();
         menu.style.minWidth=`${Math.max(rect.width,select.id==='sortSelect'?190:0)}px`;
         menu.style.maxWidth=`${Math.max(160,window.innerWidth-24)}px`;
+        menu.style.maxHeight='none';menu.style.overflow='visible';
         menu.style.visibility='hidden';menu.hidden=false;
-        const menuRect=menu.getBoundingClientRect();
-        const below=window.innerHeight-rect.bottom-8;
-        const above=rect.top-8;
-        const placeAbove=below<Math.min(menuRect.height,180)&&above>below;
-        const maxHeight=Math.max(100,Math.min(280,(placeAbove?above:below)-8));
-        menu.style.maxHeight=`${maxHeight}px`;
         const measured=menu.getBoundingClientRect();
-        const top=placeAbove?Math.max(8,rect.top-measured.height-6):Math.min(window.innerHeight-measured.height-8,rect.bottom+6);
+        const viewportHeight=window.visualViewport?.height||window.innerHeight;
+        const below=Math.max(0,viewportHeight-rect.bottom-8);
+        const above=Math.max(0,rect.top-8);
+        const placeAbove=measured.height>below&&above>below;
+        let top=placeAbove?rect.top-measured.height-6:rect.bottom+6;
+        if(top+measured.height>viewportHeight-8)top=viewportHeight-measured.height-8;
+        top=Math.max(8,top);
         const left=Math.max(8,Math.min(rect.left,window.innerWidth-measured.width-8));
         menu.style.top=`${top}px`;menu.style.left=`${left}px`;menu.style.visibility='visible';
       }
