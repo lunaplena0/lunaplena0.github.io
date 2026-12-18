@@ -32,7 +32,9 @@
       overflow: hidden;
     }
     button, input { font: inherit; }
-    button { cursor: pointer; }
+    button { cursor: pointer; transition: background-color .14s ease,border-color .14s ease,color .14s ease,filter .14s ease; }
+    button:not(:disabled):hover{box-shadow:inset 0 0 0 999px rgba(82,111,224,.055);}
+    button:disabled{cursor:not-allowed;}
 
     .app {
       height: 100dvh;
@@ -207,14 +209,18 @@
     .filter-panel { z-index: 30; }
     .list-actions { display: flex; align-items: center; gap: 12px; }
     .sort-select {
-      padding: 7px 9px;
-      border: 1px solid transparent;
+      min-height: 34px;
+      padding: 6px 30px 6px 10px;
+      border: 1px solid #e2e5ed;
       border-radius: 7px;
-      color: #707786;
-      background: transparent;
-      font-size: 13px;
+      color: #596174;
+      background-color: #fff;
+      font-size: 12px;
+      font-weight: 600;
+      appearance: auto;
     }
-    .sort-select:hover { border-color: var(--line); background: #fafbfe; }
+    .sort-select:hover { border-color: #cbd6f5; background: #f8faff; }
+    .sort-select:focus{outline:none;border-color:#aabaf2;box-shadow:0 0 0 3px rgba(82,111,224,.09);}
 
     .song-row {
       min-height: 72px;
@@ -298,6 +304,8 @@
       font-weight: 650;
     }
     .filter-options { display: flex; flex-wrap: wrap; gap: 8px; padding-top: 12px; }
+    .settings-sort-options{display:grid;grid-template-columns:1fr;gap:8px;}
+    .settings-sort-options select{width:100%;min-width:0;}
     .filter-chip {
       padding: 7px 10px;
       border: 1px solid #e4e7ee;
@@ -534,20 +542,47 @@
     .modal-backdrop { display:none; position:fixed; inset:0; z-index:1000; background:rgba(20,25,40,.38); padding:18px; overflow:auto; }
     .modal-backdrop.active { display:flex; align-items:center; justify-content:center; }
     .feature-modal { width:min(520px,100%); max-height:min(90vh,780px); overflow:auto; border-radius:13px; background:#fff; box-shadow:var(--shadow); padding:20px; }
+    .modal-backdrop{overflow:hidden;}
+    .modal-backdrop .feature-modal:not(.never-played-modal){display:flex;flex-direction:column;min-height:0;overflow:hidden;}
+    .modal-backdrop .notice-modal-heading,.modal-backdrop .song-edit-heading,.modal-backdrop .admin-menu-heading{flex:0 0 auto;}
+    .modal-backdrop .modal-actions,.modal-backdrop .song-edit-actions{flex:0 0 auto;margin-top:12px;padding-top:12px;border-top:1px solid var(--line);background:#fff;}
+    #noticeModal .notice-modal-content,#noticeModal .notice-editor-wrap,#pageInfoModal .page-info-content,#adminMenuModal .admin-menu-options,#authModal #authContent,#songModal .song-edit-grid,#vodModal .vod-modal-body,#adminToolModal .admin-tool-body,#backupModal .backup-json-options{min-height:0;flex:1 1 auto;overflow:auto;overscroll-behavior:contain;}
+    #noticeModal .notice-editor-wrap{display:flex;flex-direction:column;}
+    #noticeModal .notice-editor-wrap[hidden]{display:none!important;}
+    #noticeModal .notice-editor{min-height:160px;flex:1 1 auto;overflow:auto;}
+    #pageInfoModal .page-info-content{padding-top:10px;}
+    #adminMenuModal .admin-menu-options{margin-top:12px;}
+    #songModal .song-edit-grid{padding:2px 2px 8px;}
+    #vodModal .vod-modal-body{display:flex;flex-direction:column;gap:12px;}
+    #vodModal .feature-list{min-height:0;overflow:auto;}
+    #adminToolModal .admin-tool-body{padding:2px 2px 8px;}
+    #backupModal .backup-json-options{display:grid;align-content:start;gap:9px;padding:10px 2px;}
+    .backup-json-options label{display:flex;align-items:center;gap:10px;padding:11px 12px;border:1px solid var(--line);border-radius:8px;background:#fff;cursor:pointer;}
+    .backup-json-options label:has(input:checked){border-color:#cbd8ff;background:#f7f9ff;}
+    .backup-json-options input{accent-color:var(--blue);width:16px;height:16px;flex:0 0 16px;}
+    .backup-json-options label>span{display:grid;gap:3px;min-width:0;}
+    .backup-json-options strong{font-size:12px;color:var(--text);}
+    .backup-json-options small{font-size:11px;color:var(--muted);}
+    #authModal #authContent{display:flex;flex-direction:column;gap:12px;}
+    #songModal .song-edit-actions{justify-content:space-between;}
+    #songModal #deleteSongButton{margin-right:auto;}
+    #songModal #songSave{margin-left:auto;}
+    #noticeModal .modal-actions{justify-content:flex-end;}
+    #vodModal .modal-actions,#adminToolModal .modal-actions,#backupModal .modal-actions{justify-content:flex-end;}
+
     .feature-modal h2 { margin:0 0 16px; font-size:18px; }
     .notice-feature-modal{width:min(620px,100%)}
-    .notice-modal-heading{display:flex;align-items:center;justify-content:space-between;gap:10px}
+    .notice-modal-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;flex:0 0 auto}
     .notice-modal-heading h2{margin:0;font-size:18px}
-    .notice-top-close{width:32px;height:32px;flex:0 0 32px;display:grid;place-items:center;border:0;border-radius:8px;background:transparent;color:#737b8c;font-size:26px;line-height:1;cursor:pointer}
-    .notice-top-close:hover{background:#f1f3f8;color:#252936}
+    .notice-top-close,.song-edit-close{width:32px;height:32px;min-width:32px;flex:0 0 32px;padding:0;display:inline-flex;align-items:center;justify-content:center;border:1px solid var(--line);border-radius:7px;background:#fff;color:#66718a;font-size:12px;font-weight:700;line-height:1;cursor:pointer}
+    .notice-top-close:hover,.song-edit-close:hover{background:#edf2ff;border-color:#d7e1ff;color:#526fe0}
     .notice-admin-label{display:block;margin:5px 0 14px;color:var(--blue);font-size:11px;font-weight:700}
     .admin-menu-modal{width:min(820px,100%)}
     .admin-menu-options{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
-    #songModal .song-edit-modal{width:min(520px,100%);max-height:min(85vh,780px);padding:20px;overflow:auto}
-    .song-edit-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px}
+    #songModal .song-edit-modal{width:min(520px,100%);max-height:min(85vh,780px);padding:20px;overflow:hidden;display:flex;flex-direction:column}
+    .song-edit-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px;flex:0 0 auto}
     .song-edit-heading h2{margin:0;font-size:18px;font-weight:750}
-    .song-edit-close{width:32px;height:32px;flex:0 0 32px;border:0;border-radius:8px;background:transparent;color:#737b8c;font-size:22px;line-height:1;cursor:pointer}
-    .song-edit-close:hover{background:#f1f3f8;color:#252936}
+    .song-edit-close{width:32px;height:32px;flex:0 0 32px}
     .song-edit-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px 12px}
     .song-edit-field{display:flex;flex-direction:column;gap:6px;min-width:0}
     .song-edit-field.full{grid-column:1/-1}
@@ -691,6 +726,9 @@
     .song-list .list-top {position:sticky;top:0;z-index:8;background:rgba(255,255,255,.96);backdrop-filter:blur(12px);padding-top:12px;padding-bottom:12px;border-bottom:1px solid var(--line);}
     #songRows, #unregisteredList {min-width:0;}
     .song-limit-tag{display:inline-flex;align-items:center;margin-right:7px;padding:2px 7px;border-radius:5px;background:#eaf4fb;color:#47718c;font-size:10px;font-weight:700;vertical-align:middle;white-space:nowrap;}
+    .song-row-limit.limit-guitar{background:#eaf4fb;color:#39789a;}
+    .song-row-limit.limit-200{background:#fff2df;color:#a66a20;}
+    .song-row-limit.limit-300{background:#f2eaff;color:#7954ad;}
     .song-row .song-info-main{display:flex;flex-direction:column;align-items:stretch;gap:3px;min-width:0;width:100%;}
     .song-title{cursor:default;color:inherit;text-decoration:none;}
     .song-title:hover{color:inherit;text-decoration:none;}
@@ -702,9 +740,10 @@
     .song-title-text{display:inline-block;white-space:nowrap;max-width:none;}
     .song-title-marquee .song-title-text{animation:songTitleMarquee var(--marquee-duration,7s) linear infinite;}
     @keyframes songTitleMarquee{0%,8%{transform:translateX(0)}92%,100%{transform:translateX(var(--marquee-distance,0px))}}
-    .page-info-content p{margin:0 0 12px;line-height:1.75;}
-    .page-info-content ul{margin:0;padding-left:20px;display:grid;gap:9px;line-height:1.75;}
-    .page-info-content li{padding-left:2px;}
+    .page-info-content{font-size:12px;line-height:1.5;}
+    .page-info-content p{margin:0 0 7px;line-height:1.5;font-size:12px;}
+    .page-info-content ul{margin:0;padding-left:18px;display:grid;gap:4px;line-height:1.5;font-size:12px;}
+    .page-info-content li{padding-left:1px;margin:0;}
     .song-title-text{cursor:pointer;}
     .include-unregistered-setting{display:flex;align-items:center;gap:9px;font-size:13px;color:var(--text);padding:5px 2px;}
     .include-unregistered-setting input{accent-color:#6ca9d0;width:16px;height:16px;}
@@ -751,7 +790,7 @@
 
     .legacy-detail-filters .legacy-filter-row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:8px 0}.legacy-filter-row label{display:flex;flex-direction:column;gap:5px;font-size:11px;color:var(--muted)}
     .legacy-search-container{position:relative;width:100%}.legacy-search-wrap{position:relative}.legacy-search-suggestions{display:none;position:absolute;z-index:30;top:calc(100% + 5px);left:0;right:0;max-height:280px;overflow:auto;padding:5px;background:#fff;border:1px solid var(--line);border-radius:10px;box-shadow:0 12px 28px #26395b20}.legacy-search-suggestions.active{display:block}.legacy-search-suggestion{display:flex;width:100%;align-items:center;justify-content:flex-start;gap:9px;padding:9px 10px;border:0;border-radius:7px;background:transparent;text-align:left;cursor:pointer}.legacy-search-suggestion:hover{background:#edf4ff}.legacy-search-suggestion strong{font-size:12px}.legacy-search-suggestion span{font-size:11px;color:var(--muted)}.legacy-autocomplete-toggle{display:flex;align-items:center;gap:6px;margin-top:7px;color:var(--muted);font-size:11px}.legacy-recommend-setting{display:flex;align-items:center;gap:7px;margin:12px 0;font-size:12px;color:var(--muted)}
-    .legacy-admin-autocomplete{position:relative;min-width:0}.legacy-admin-autocomplete>input{width:100%}.legacy-admin-suggestions{display:none;position:absolute;z-index:40;top:calc(100% + 4px);left:0;right:0;max-height:180px;overflow:auto;padding:4px;background:#fff;border:1px solid var(--line);border-radius:8px;box-shadow:0 8px 20px #26395b20}.legacy-admin-suggestions.active{display:grid}.legacy-admin-suggestions button{border:0;background:transparent;text-align:left;padding:7px 8px;border-radius:5px;cursor:pointer}.legacy-admin-suggestions button:hover{background:#edf4ff}.legacy-daily-recommend{position:fixed;z-index:50;right:22px;bottom:22px;width:min(420px,calc(100vw - 28px));padding:12px 14px;background:rgba(255,255,255,.97);border:1px solid #dce6fa;border-radius:14px;box-shadow:0 12px 35px #273a5c20}.legacy-daily-recommend[hidden]{display:none}.legacy-recommend-head{display:flex;align-items:center;justify-content:space-between;color:#34446b;font-size:13px}.legacy-recommend-head>div{display:flex;gap:4px}.legacy-recommend-head button{width:25px;height:25px;border:0;border-radius:7px;background:#f0f4ff;color:#6074ae;cursor:pointer;font-size:16px}.legacy-recommend-date{margin:3px 0 8px;color:#94a0b8;font-size:10px}.legacy-recommend-list{display:grid;gap:6px}.legacy-recommend-item{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:7px 9px;border-radius:8px;background:#f7f9ff;font-size:11px}.legacy-recommend-item>span:first-child{display:grid;gap:2px;min-width:0}.legacy-recommend-item strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#394766}.legacy-recommend-item small,.legacy-recommend-item>span:last-child{color:#8b96ad}.legacy-daily-recommend.minimized .legacy-recommend-date,.legacy-daily-recommend.minimized .legacy-recommend-list{display:none}
+    .legacy-admin-autocomplete{position:relative;min-width:0}.legacy-admin-autocomplete>input{width:100%}.legacy-admin-suggestions{display:none;position:absolute;z-index:40;top:calc(100% + 4px);left:0;right:0;max-height:180px;overflow:auto;padding:4px;background:#fff;border:1px solid var(--line);border-radius:8px;box-shadow:0 8px 20px #26395b20}.legacy-admin-suggestions.active{display:grid}.legacy-admin-suggestions button{border:0;background:transparent;text-align:left;padding:6px 8px;border-radius:5px;cursor:pointer;font-size:12px;line-height:1.4}.legacy-admin-suggestions button:hover{background:#edf4ff}.legacy-daily-recommend{position:fixed;z-index:50;right:22px;bottom:22px;width:min(420px,calc(100vw - 28px));padding:12px 14px;background:rgba(255,255,255,.97);border:1px solid #dce6fa;border-radius:14px;box-shadow:0 12px 35px #273a5c20}.legacy-daily-recommend[hidden]{display:none}.legacy-recommend-head{display:flex;align-items:center;justify-content:space-between;color:#34446b;font-size:13px}.legacy-recommend-head>div{display:flex;gap:4px}.legacy-recommend-head button{width:25px;height:25px;border:0;border-radius:7px;background:#f0f4ff;color:#6074ae;cursor:pointer;font-size:16px}.legacy-recommend-date{margin:3px 0 8px;color:#94a0b8;font-size:10px}.legacy-recommend-list{display:grid;gap:6px}.legacy-recommend-item{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:7px 9px;border-radius:8px;background:#f7f9ff;font-size:11px}.legacy-recommend-item>span:first-child{display:grid;gap:2px;min-width:0}.legacy-recommend-item strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#394766}.legacy-recommend-item small,.legacy-recommend-item>span:last-child{color:#8b96ad}.legacy-daily-recommend.minimized .legacy-recommend-date,.legacy-daily-recommend.minimized .legacy-recommend-list{display:none}
     @media(max-width:760px){.legacy-daily-recommend{right:10px;bottom:10px;width:min(370px,calc(100vw - 20px))}.legacy-detail-filters .legacy-filter-row{grid-template-columns:1fr}}
   
 .view-hidden{display:none!important}.song-dates{display:none;padding:0 12px 12px 58px;border-bottom:1px solid var(--line)}.song-dates.open{display:block}.song-dates-title{font-size:11px;color:var(--muted);margin:5px 0 8px}.song-date-list{display:flex;gap:6px;flex-wrap:wrap;align-items:center}.unregistered-song-rows .song-row{position:relative}.unregistered-row-actions{grid-column:1/-1;justify-self:end;display:flex;gap:5px;align-items:center;margin-left:auto;flex-wrap:wrap}.unregistered-row-actions .small-button{white-space:nowrap}.loading-note{padding:22px 12px;text-align:center;color:var(--muted);font-size:12px}@media(max-width:760px){.unregistered-row-actions{width:100%;margin:6px 0 0 0}.unregistered-song-rows .song-row{flex-wrap:wrap}.unregistered-song-rows .song-dates{padding-left:12px}}
@@ -903,7 +942,7 @@
                 <option value="횟수순↓">횟수별 보기 [ 많이 부른 순 ]</option><option value="횟수순↑">횟수별 보기 [ 적게 부른 순 ]</option>
                 <option value="날짜순↑">날짜별 보기 [ 데뷔 날짜순 ]</option><option value="날짜순↓">날짜별 보기 [ 최근 날짜순 ]</option>
               </select>
-              <select class="sort-select genre-top-select" id="settingsGenreSelect" aria-label="장르 선택"><option value="">전체 장르</option></select>
+              <select class="sort-select" id="settingsGenreSelect" aria-label="장르 선택"><option value="">전체 장르</option></select>
             </div>
             <div id="genreOptions" hidden></div>
           </div>
@@ -960,7 +999,7 @@
 
   <div class="modal-backdrop" id="noticeModal" aria-hidden="true">
     <div class="feature-modal notice-feature-modal" role="dialog" aria-modal="true" aria-labelledby="noticeModalTitle">
-      <div class="notice-modal-heading"><h2 id="noticeModalTitle">공지사항</h2><div class="notice-heading-actions"><button type="button" class="action-button" id="noticeEditButton" hidden>수정</button><button type="button" class="notice-top-close" id="noticeCloseButton" aria-label="닫기" title="닫기">×</button></div></div>
+      <div class="notice-modal-heading"><h2 id="noticeModalTitle">공지사항</h2><div class="notice-heading-actions"><button type="button" class="action-button" id="noticeEditButton" hidden>수정</button><button type="button" class="notice-top-close" id="noticeCloseButton" aria-label="닫기" title="닫기">X</button></div></div>
       <div id="noticeModalContent" class="notice-modal-content">공지사항이 없습니다.</div>
       <div id="noticeEditorWrap" class="notice-editor-wrap" hidden>
         <div class="notice-format-toolbar">
@@ -973,7 +1012,6 @@
       </div>
       <div class="modal-actions">
         <button type="button" class="action-button primary" id="noticeSaveButton" hidden>저장</button>
-        <button type="button" class="action-button" id="noticeCancelEditButton" hidden>취소</button>
       </div>
       <div class="feature-error" id="noticeError"></div>
     </div>
@@ -981,9 +1019,9 @@
 
   <div class="modal-backdrop" id="pageInfoModal" aria-hidden="true">
     <section class="feature-modal notice-feature-modal page-info-modal" role="dialog" aria-modal="true" aria-labelledby="pageInfoTitle">
-      <div class="notice-modal-heading"><h2 id="pageInfoTitle">페이지 안내사항</h2><button type="button" class="notice-top-close" id="pageInfoCloseButton" aria-label="페이지 안내사항 닫기" title="닫기">×</button></div>
+      <div class="notice-modal-heading"><h2 id="pageInfoTitle">페이지 안내사항</h2><button type="button" class="notice-top-close" id="pageInfoCloseButton" aria-label="페이지 안내사항 닫기" title="닫기">X</button></div>
       <div class="notice-modal-content page-info-content">
-        <p><strong>바다비 팬 제작 노래책은 팬이 직접 만든 비공식 팬 사이트입니다.</strong><br>바다비 공식 사이트나 공식 운영 채널이 아니며, 팬들을 위해 노래 목록과 관련 정보를 편하게 볼 수 있도록 만든 팬 사이트입니다.</p>
+        <p><strong>바다비 팬 제작 노래책은 팬이 직접 만든 비공식 팬 사이트입니다.</strong> 바다비 공식 사이트나 공식 운영 채널이 아니며, 팬들을 위해 노래 목록과 관련 정보를 편하게 볼 수 있도록 만든 팬 사이트입니다.</p>
         <ul>
           <li>노래 목록이나 사이트 내용에 수정하거나 추가했으면 하는 내용이 있다면 팬카페를 통해 알려주세요.</li>
           <li>관리자 로그인을 사용하는 경우, 다음에 다시 방문했을 때 로그인 상태를 유지할 수 있도록 로그인에 필요한 정보가 사용자의 브라우저에 저장될 수 있습니다.</li>
@@ -999,7 +1037,7 @@
 
   <div class="modal-backdrop" id="adminMenuModal" aria-hidden="true">
     <div class="feature-modal admin-menu-modal" role="dialog" aria-modal="true" aria-labelledby="adminMenuTitle">
-      <div class="admin-menu-heading"><h2 id="adminMenuTitle">노래책 관리</h2><button type="button" class="notice-top-close" id="adminMenuClose" aria-label="관리자 메뉴 닫기">×</button></div>
+      <div class="admin-menu-heading"><h2 id="adminMenuTitle">노래책 관리</h2><button type="button" class="notice-top-close" id="adminMenuClose" aria-label="관리자 메뉴 닫기">X</button></div>
       <p class="feature-muted">관리할 기능을 선택해주세요.</p>
       <div class="admin-menu-options">
         <button type="button" class="admin-menu-option" id="adminMenuAddSong"><span>＋</span><span><strong>노래 추가</strong><small>노래책에 새로운 곡을 등록합니다.</small></span></button>
@@ -1017,23 +1055,36 @@
     </div>
   </div>
 
+  <div class="modal-backdrop" id="backupModal" aria-hidden="true">
+    <section class="feature-modal backup-modal" role="dialog" aria-modal="true" aria-labelledby="backupModalTitle">
+      <div class="notice-modal-heading"><h2 id="backupModalTitle">JSON 백업</h2><button type="button" class="notice-top-close" id="backupModalClose" aria-label="닫기" title="닫기">X</button></div>
+      <p class="feature-muted">다운로드할 JSON 파일을 선택해주세요. 여러 파일을 한 번에 선택할 수도 있습니다.</p>
+      <div class="backup-json-options">
+        <label><input type="checkbox" name="backupJsonType" value="songlist" checked><span><strong>songlist.json</strong><small>노래 목록 · 미등록곡 · VOD 기록</small></span></label>
+        <label><input type="checkbox" name="backupJsonType" value="songdata" checked><span><strong>songdata.json</strong><small>공지사항 · 추천 팝업 설정</small></span></label>
+        <label><input type="checkbox" name="backupJsonType" value="songPronunciation" checked><span><strong>songPronunciation.json</strong><small>검색 발음 데이터</small></span></label>
+      </div>
+      <div class="modal-actions"><button type="button" class="action-button primary" id="backupDownloadButton">선택한 JSON 다운로드</button></div>
+    </section>
+  </div>
+
   <input id="adminJsonImportInput" type="file" accept=".json,application/json" hidden>
   <div class="modal-backdrop" id="authModal" aria-hidden="true">
-    <div class="feature-modal">
-      <h2 id="authTitle">관리자 로그인</h2>
+    <div class="feature-modal auth-modal" role="dialog" aria-modal="true" aria-labelledby="authTitle">
+      <div class="notice-modal-heading"><h2 id="authTitle">관리자 로그인</h2><button type="button" class="notice-top-close" id="authClose" aria-label="닫기" title="닫기">X</button></div>
       <div id="authContent">
         <div id="turnstileWidget"></div>
         <label class="feature-form"><span>관리자 패스워드</span><input id="adminPassword" type="password" autocomplete="current-password"></label>
         <div class="feature-error" id="authError"></div>
-        <div class="modal-actions"><button class="action-button" id="authCancel">닫기</button><button class="action-button primary" id="authSubmit">로그인</button></div>
       </div>
+      <div class="modal-actions"><button class="action-button primary" id="authSubmit">로그인</button></div>
     </div>
   </div>
   <div class="modal-backdrop" id="songModal" aria-hidden="true">
     <div class="feature-modal song-edit-modal" role="dialog" aria-modal="true" aria-labelledby="songModalTitle">
       <div class="song-edit-heading">
         <h2 id="songModalTitle">노래 추가</h2>
-        <button type="button" class="song-edit-close" id="songModalClose" aria-label="닫기">✕</button>
+        <button type="button" class="song-edit-close notice-top-close" id="songModalClose" aria-label="닫기">X</button>
       </div>
       <div class="song-edit-grid">
         <div class="song-edit-field full"><label for="editTitle">노래 제목</label><input id="editTitle" maxlength="200"></div>
@@ -1049,22 +1100,21 @@
       </div>
       <div class="feature-error" id="songError"></div>
       <div class="song-edit-actions">
-        <button class="action-button primary" id="songSave">저장</button>
         <button class="action-button danger" id="deleteSongButton" hidden>삭제</button>
-        <button class="action-button" id="songCancel">닫기</button>
+        <button class="action-button primary" id="songSave">저장</button>
       </div>
     </div>
   </div>
   <div class="modal-backdrop" id="vodModal" aria-hidden="true">
-    <div class="feature-modal">
-      <h2>VOD 기록 관리</h2>
-      <div class="feature-form">
+    <div class="feature-modal vod-modal" role="dialog" aria-modal="true" aria-labelledby="vodModalTitle">
+      <div class="notice-modal-heading"><h2 id="vodModalTitle">VOD 기록 관리</h2><button type="button" class="notice-top-close" id="vodModalClose" aria-label="닫기" title="닫기">X</button></div>
+      <div class="vod-modal-body"><div class="feature-form">
         <label>날짜<input id="vodDate" placeholder="YYYY-MM-DD"></label>
         <label>VOD 주소<input id="vodUrl" placeholder="https://..."></label>
         <div class="feature-error" id="vodError"></div>
       </div>
-      <div class="modal-actions"><button class="action-button primary" id="vodSave">저장</button><button class="action-button" id="vodCancel">닫기</button></div>
-      <div class="feature-list" id="vodManageList"></div>
+      <div class="feature-list" id="vodManageList"></div></div>
+      <div class="modal-actions"><button class="action-button primary" id="vodSave">저장</button></div>
     </div>
   </div>
   <script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit" async defer></script>
@@ -1161,6 +1211,9 @@
       const rawLimit=String(song.limit||'').trim();
       if(rawLimit){
         const tag=document.createElement('span');tag.className='song-limit-tag song-row-limit';
+        if(/기타/.test(rawLimit))tag.classList.add('limit-guitar');
+        else if(/^200(?:개)?$/.test(rawLimit))tag.classList.add('limit-200');
+        else if(/^300(?:개)?$/.test(rawLimit))tag.classList.add('limit-300');
         tag.textContent=/기타/.test(rawLimit)?'기타 연주':/^\d+$/.test(rawLimit)?rawLimit+'개':rawLimit;
         titleLine.append(tag);
       }
@@ -1541,7 +1594,7 @@
     function openNoticeModal(){
       renderNoticeContent(state.notice);$('noticeError').textContent='';$('noticeEditorWrap').hidden=true;
       $('noticeModalContent').hidden=false;$('noticeEditButton').hidden=!(state.authenticated&&state.role==='admin');
-      $('noticeCancelEditButton').hidden=true;$('noticeSaveButton').hidden=true;
+      $('noticeSaveButton').hidden=true;
       modal('noticeModal');
     }
     function openPageInfoModal(){ modal('pageInfoModal',true); }
@@ -1550,16 +1603,10 @@
       const editor=$('noticeEditor'),raw=normalizeNoticeText(state.notice||'');
       editor.innerHTML=/<(?:b|strong|i|em|u|s|strike|span|p|div)(?:\s|>)/i.test(raw)?sanitizeNoticeHtml(raw).replace(/\n/g,'<br>'):plainNoticeToHtml(raw);
       $('noticeModalContent').hidden=true;$('noticeEditorWrap').hidden=false;
-      $('noticeEditButton').hidden=true;$('noticeCancelEditButton').hidden=false;$('noticeSaveButton').hidden=false;
+      $('noticeEditButton').hidden=true;$('noticeSaveButton').hidden=false;
       $('noticeError').textContent='';
       if($('recommendPopupEnabled'))$('recommendPopupEnabled').checked=!!state.recommendationPopupEnabled;
       editor.focus();
-    }
-    function cancelNoticeEdit(){
-      $('noticeEditorWrap').hidden=true;$('noticeModalContent').hidden=false;
-      $('noticeEditButton').hidden=!(state.authenticated&&state.role==='admin');
-      $('noticeCancelEditButton').hidden=true;$('noticeSaveButton').hidden=true;$('noticeError').textContent='';
-      renderNoticeContent(state.notice);
     }
     async function saveNoticeEdit(){
       if(!state.authenticated||state.role!=='admin')return;
@@ -1572,7 +1619,7 @@
         await saveFile('songdata',{notice:state.notice,recommendationPopupEnabled:!!state.recommendationPopupEnabled});
         try{const cached=JSON.parse(localStorage.getItem(DATA_CACHE_KEY)||'{}');cached.songdata={notice:state.notice,recommendationPopupEnabled:!!state.recommendationPopupEnabled};localStorage.setItem(DATA_CACHE_KEY,JSON.stringify(cached));}catch(e){console.warn('공지 캐시 갱신 실패',e);}
         renderNoticeContent(state.notice);$('noticeEditorWrap').hidden=true;$('noticeModalContent').hidden=false;
-        $('noticeEditButton').hidden=false;$('noticeCancelEditButton').hidden=true;$('noticeSaveButton').hidden=true;$('noticeError').textContent='';toast('공지를 저장했습니다.');
+        $('noticeEditButton').hidden=false;$('noticeSaveButton').hidden=true;$('noticeError').textContent='';toast('공지를 저장했습니다.');
       }catch(e){state.notice=previous;state.recommendationPopupEnabled=previousRecommendation;$('noticeError').textContent=e.message||'공지 저장에 실패했습니다.';}
       finally{$('noticeSaveButton').disabled=false;}
       if(!$('noticeEditorWrap').hidden)state.recommendationPopupEnabled=previousRecommendation;
@@ -1611,9 +1658,10 @@
       let backdrop=$('logoutConfirmModal');
       if(!backdrop){
         backdrop=document.createElement('div');backdrop.className='modal-backdrop';backdrop.id='logoutConfirmModal';backdrop.setAttribute('aria-hidden','true');
-        backdrop.innerHTML='<section class="feature-modal logout-confirm-modal" role="dialog" aria-modal="true" aria-labelledby="logoutConfirmTitle"><div class="logout-confirm-icon">↪</div><h2 id="logoutConfirmTitle">로그아웃할까요?</h2><p>관리자 세션을 종료하고 일반 노래책 화면으로 돌아갑니다.</p><div class="logout-confirm-actions"><button type="button" class="action-button" id="logoutConfirmCancel">취소</button><button type="button" class="action-button primary" id="logoutConfirmAccept">로그아웃</button></div></section>';
+        backdrop.innerHTML='<section class="feature-modal logout-confirm-modal" role="dialog" aria-modal="true" aria-labelledby="logoutConfirmTitle"><div class="notice-modal-heading"><h2 id="logoutConfirmTitle">로그아웃 확인</h2><button type="button" class="notice-top-close" id="logoutConfirmClose" aria-label="닫기" title="닫기">X</button></div><div class="logout-confirm-icon">↪</div><p>관리자 세션을 종료하고 일반 노래책 화면으로 돌아갑니다.</p><div class="logout-confirm-actions"><button type="button" class="action-button" id="logoutConfirmCancel">취소</button><button type="button" class="action-button primary" id="logoutConfirmAccept">로그아웃</button></div></section>';
         document.body.append(backdrop);
         $('logoutConfirmCancel').addEventListener('click',()=>modal('logoutConfirmModal',false));
+        $('logoutConfirmClose').addEventListener('click',()=>modal('logoutConfirmModal',false));
         $('logoutConfirmAccept').addEventListener('click',()=>{modal('logoutConfirmModal',false);logout();});
         backdrop.addEventListener('click',e=>{if(e.target===backdrop)modal('logoutConfirmModal',false);});
       }
@@ -1939,14 +1987,21 @@
     document.querySelectorAll('.nav-item[data-page]').forEach(b=>b.addEventListener('click',()=>setPage(b.dataset.page)));
     function downloadAdminJson(name,data){
       const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json;charset=utf-8'});
-      const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=name;a.click();URL.revokeObjectURL(url);
+      const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
     }
-    function exportAdminBackup(){
+    function exportAdminBackup(selectedTypes){
       if(!state.authenticated||state.role!=='admin')return;
-      const songlist={notice:state.notice||'',recommendationPopupEnabled:!!state.recommendationPopupEnabled,songs:state.songs.map(song=>{const item={...song};delete item.dateTimes;return item;})};
-      downloadAdminJson('songlist.json',currentSonglistPayload());downloadAdminJson('songdata.json',{notice:state.notice||'',recommendationPopupEnabled:!!state.recommendationPopupEnabled});downloadAdminJson('songPronunciation.json',state.pronunciationSource||state.pronunciation||{});
-      toast('JSON 백업 파일 3개를 저장했습니다.');
-      window.__appendBadabiLog?.({backup:true}).catch(error=>console.warn(error));
+      const payloads={
+        songlist:['songlist.json',currentSonglistPayload()],
+        songdata:['songdata.json',{notice:state.notice||'',recommendationPopupEnabled:!!state.recommendationPopupEnabled}],
+        songPronunciation:['songPronunciation.json',state.pronunciationSource||state.pronunciation||{}]
+      };
+      const types=[...new Set(selectedTypes||[])].filter(type=>Object.prototype.hasOwnProperty.call(payloads,type));
+      if(!types.length){toast('다운로드할 JSON 파일을 하나 이상 선택해주세요.');return;}
+      types.forEach(type=>downloadAdminJson(...payloads[type]));
+      modal('backupModal',false);
+      toast(`JSON 백업 파일 ${types.length}개를 저장했습니다.`);
+      Promise.resolve(window.__appendBadabiLog?.({backup:true})).catch(error=>console.warn(error));
     }
     async function importAdminJsonFile(file){
       if(!file||!state.authenticated||state.role!=='admin')return;
@@ -2100,10 +2155,13 @@ function exportAdminXlsx(){
     }));
     $('adminMenuNavButton').addEventListener('click',()=>{if(!state.authenticated||state.role!=='admin')return;modal('adminMenuModal');});
     $('adminMenuClose').addEventListener('click',()=>modal('adminMenuModal',false));
+    $('backupModalClose').addEventListener('click',()=>modal('backupModal',false));
+    $('backupDownloadButton').addEventListener('click',()=>exportAdminBackup([...document.querySelectorAll('[name=\"backupJsonType\"]:checked')].map(input=>input.value)));
+    $('backupModal').addEventListener('click',e=>{if(e.target===$('backupModal'))modal('backupModal',false);});
     $('adminMenuAddSong').addEventListener('click',()=>{returnToAdminMenu=true;modal('adminMenuModal',false);openSongEditor('registered',-1);});
     $('adminMenuVod').addEventListener('click',()=>{modal('adminMenuModal',false);modal('vodModal');renderVodManageList();});
     $('adminMenuLogs').addEventListener('click',()=>{modal('adminMenuModal',false);setPage('변경 기록');});
-    $('adminMenuBackup').addEventListener('click',()=>exportAdminBackup());
+    $('adminMenuBackup').addEventListener('click',()=>{if(!state.authenticated||state.role!=='admin')return;modal('adminMenuModal',false);modal('backupModal',true);});
     $('adminMenuRestore').addEventListener('click',()=>$('adminJsonImportInput').click());
     $('adminJsonImportInput').addEventListener('change',e=>{const file=e.target.files?.[0];if(file)importAdminJsonFile(file);e.target.value='';});
     $('adminMenuCsv').addEventListener('click',()=>exportAdminXlsx());
@@ -2117,7 +2175,6 @@ function exportAdminXlsx(){
     $('pageInfoCloseButton')?.addEventListener('click',()=>modal('pageInfoModal',false));
     $('pageInfoModal')?.addEventListener('click',e=>{if(e.target.id==='pageInfoModal')modal('pageInfoModal',false);});
     $('noticeEditButton').addEventListener('click',()=>startNoticeEdit());
-    $('noticeCancelEditButton').addEventListener('click',cancelNoticeEdit);
     $('noticeSaveButton').addEventListener('click',()=>saveNoticeEdit());
     document.querySelectorAll('[data-notice-format]').forEach(b=>b.addEventListener('click',()=>{ $('noticeEditor').focus();document.execCommand(b.dataset.noticeFormat,false,null); }));
     $('noticeModal').addEventListener('click',e=>{if(e.target===$('noticeModal'))modal('noticeModal',false);});
@@ -2125,15 +2182,14 @@ function exportAdminXlsx(){
     $('addSongButton').addEventListener('click',()=>openSongEditor('registered',-1));
     $('logoutButton').addEventListener('click',requestLogout);
     $('vodManageButton').addEventListener('click',openVodManager);
-    $('authCancel').addEventListener('click',()=>modal('authModal',false));
+    $('authClose').addEventListener('click',()=>modal('authModal',false));
     $('authSubmit').addEventListener('click',login);
     $('adminPassword').addEventListener('keydown',e=>{if(e.key==='Enter')login();});
     $('addDateRecordButton').addEventListener('click',()=>addDateRecordInput());
-    $('songCancel').addEventListener('click',()=>modal('songModal',false));
     $('songModalClose').addEventListener('click',()=>modal('songModal',false));
     $('songSave').addEventListener('click',()=>saveSong());
     $('deleteSongButton').addEventListener('click',()=>deleteSong());
-    $('vodCancel').addEventListener('click',()=>modal('vodModal',false));
+    $('vodModalClose').addEventListener('click',()=>modal('vodModal',false));
     $('vodSave').addEventListener('click',()=>saveVod());
     ['authModal','songModal','vodModal'].forEach(id=>$(id).addEventListener('click',e=>{if(e.target===$(id))modal(id,false);}));
 /* 이전 노래책 기능 이식 보강: 디자인 우선 레이아웃은 유지하고 기존 검색/추천/필터/기록 기능을 연결 */
@@ -2293,10 +2349,10 @@ function exportAdminXlsx(){
 
 <div class="modal-backdrop" id="adminToolModal" aria-hidden="true">
   <section class="feature-modal admin-tool-modal" role="dialog" aria-modal="true" aria-labelledby="adminToolTitle">
-    <div class="admin-menu-heading"><h2 id="adminToolTitle">관리 도구</h2><button type="button" class="notice-top-close" id="adminToolClose" aria-label="닫기">×</button></div>
+    <div class="admin-menu-heading"><h2 id="adminToolTitle">관리 도구</h2><button type="button" class="notice-top-close" id="adminToolClose" aria-label="닫기">X</button></div>
     <p class="feature-muted" id="adminToolDescription"></p>
     <div id="adminToolBody" class="admin-tool-body"></div>
-    <div class="modal-actions"><button type="button" class="action-button primary" id="adminToolApply">저장</button><button type="button" class="action-button" id="adminToolCancel">닫기</button></div>
+    <div class="modal-actions"><button type="button" class="action-button primary" id="adminToolApply">저장</button></div>
   </section>
 </div>
 
@@ -2356,8 +2412,7 @@ function exportAdminXlsx(){
     $('importUnregisteredSearch').addEventListener('input',renderImportList);
     backdrop.addEventListener('click',e=>{if(e.target===backdrop)closeImport();});
   }
-  $('vodCancel')?.addEventListener('click',()=>{if(state.authenticated&&state.role==='admin')modal('adminMenuModal',true);});
-  $('songCancel').addEventListener('click',()=>{if(returnToAdminMenu){returnToAdminMenu=false;modal('adminMenuModal',true);}});
+  $('vodModalClose')?.addEventListener('click',()=>{if(state.authenticated&&state.role==='admin')modal('adminMenuModal',true);});
   $('songModalClose').addEventListener('click',()=>{if(returnToAdminMenu){returnToAdminMenu=false;modal('adminMenuModal',true);}});
   $('songSave')?.addEventListener('click',()=>setTimeout(()=>{if(!$('songModal').classList.contains('active'))returnToAdminMenu=false;},0));
 
@@ -2424,7 +2479,7 @@ function exportAdminXlsx(){
     modal('adminToolModal',true);
   }
   function closeAdminToolToMenu(){modal('adminToolModal',false);if(toolReturnToMenu&&state.authenticated&&state.role==='admin')modal('adminMenuModal',true);toolReturnToMenu=false;}
-  $('adminToolClose')?.addEventListener('click',closeAdminToolToMenu);$('adminToolCancel')?.addEventListener('click',closeAdminToolToMenu);
+  $('adminToolClose')?.addEventListener('click',closeAdminToolToMenu);
   $('adminToolApply')?.addEventListener('click',async()=>{
     try{
       if(activeAdminTool==='artist'){
