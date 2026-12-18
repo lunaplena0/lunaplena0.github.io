@@ -4,6 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>바다비 노래책</title>
+  <link rel="icon" type="image/png" href="badabi_logo.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;500;600;700;800&family=Noto+Sans+KR:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -912,9 +913,16 @@
     .filter-button:hover { background:#f4f7ff; border-color:#d8e2ff; }
     /* 통계·변경 기록 화면에서는 노래책 전용 상단 경로와 곡 수를 표시하지 않음 */
     .top-line.non-songbook-page { display:none; }
-    /* 모바일에서는 장르·정렬 행도 노래 목록과 함께 스크롤 */
+    /* 모바일에서는 장르 선택 행을 상단에 고정하고 노래 목록만 스크롤 */
     @media (max-width:760px) {
-      .song-list .list-top { position:relative; top:auto; backdrop-filter:none; }
+      .song-list .list-top {
+        position:sticky;
+        top:0;
+        z-index:12;
+        background:#fff !important;
+        background-color:#fff !important;
+        backdrop-filter:none;
+      }
       .song-list { overflow-y:auto; -webkit-overflow-scrolling:touch; }
     }
 </style>
@@ -1511,7 +1519,7 @@
       const colors=['#E58A93','#E9A06A','#DCC75C','#78B98A','#78A9D6','#8176B5','#A879B3','#69AAA2'];
       const cx=85,cy=85,r=57,stroke=25,circumference=2*Math.PI*r;let offset=0;
       const slices=items.map((item,i)=>{const length=circumference*(item.value/total);const circle=`<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="${colors[i%colors.length]}" stroke-width="${stroke}" stroke-dasharray="${length.toFixed(3)} ${(circumference-length).toFixed(3)}" stroke-dashoffset="${(-offset).toFixed(3)}" transform="rotate(-90 ${cx} ${cy})"></circle>`;offset+=length;return circle;}).join('');
-      let boundary=0;const separators=items.slice(0,-1).map(item=>{boundary+=item.value/total;const angle=-Math.PI/2+boundary*Math.PI*2;const inner=r-stroke/2-1,outer=r+stroke/2+1;return `<line x1="${(cx+inner*Math.cos(angle)).toFixed(3)}" y1="${(cy+inner*Math.sin(angle)).toFixed(3)}" x2="${(cx+outer*Math.cos(angle)).toFixed(3)}" y2="${(cy+outer*Math.sin(angle)).toFixed(3)}" stroke="#fff" stroke-width="2.5"></line>`;}).join('');
+      let boundary=0;const separators=items.map(item=>{boundary+=item.value/total;const angle=-Math.PI/2+boundary*Math.PI*2;const inner=r-stroke/2-1,outer=r+stroke/2+1;return `<line x1="${(cx+inner*Math.cos(angle)).toFixed(3)}" y1="${(cy+inner*Math.sin(angle)).toFixed(3)}" x2="${(cx+outer*Math.cos(angle)).toFixed(3)}" y2="${(cy+outer*Math.sin(angle)).toFixed(3)}" stroke="#fff" stroke-width="2.5"></line>`;}).join('');
       const legend=items.map((x,i)=>`<div class="stats-legend-row"><span class="stats-legend-dot" style="background:${colors[i%colors.length]}"></span><span class="stats-legend-name">${escapeHTML(x.label)}</span><span class="stats-legend-value">${x.value}곡 · ${(x.value/total*100).toFixed(1)}%</span></div>`).join('');
       return `<div class="stats-donut-wrap stats-donut-wrap-stacked"><div class="stats-donut stats-pie"><svg viewBox="0 0 170 170" role="img" aria-label="장르별 노래 비율 원형 그래프">${slices}${separators}<circle cx="${cx}" cy="${cy}" r="43" fill="#fff"></circle></svg><div class="stats-donut-center"><strong>${total}</strong><span>곡</span></div></div><div class="stats-legend">${legend}</div></div>`;
     }
