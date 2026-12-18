@@ -193,7 +193,9 @@
     .filter-button .plus { font-size: 20px; font-weight: 300; }
 
     .list-top {
-      min-height: 42px;
+      position: relative;
+      z-index: 12;
+      min-height: 48px;
       display: flex;
       align-items: center;
       justify-content: space-between;
@@ -201,6 +203,8 @@
       border-bottom: 1px solid var(--line);
     }
     .list-count { font-size: 16px; font-weight: 700; }
+    .genre-top-select { min-width: 150px; font-weight: 700; color: var(--text); cursor: pointer; }
+    .filter-panel { z-index: 30; }
     .list-actions { display: flex; align-items: center; gap: 12px; }
     .sort-select {
       padding: 7px 9px;
@@ -737,9 +741,6 @@
       <button class="nav-item" data-page="통계">
         <span class="nav-icon">▥</span><span class="nav-label">통계</span>
       </button>
-      <button class="nav-item" data-page="미등록곡">
-        <span class="nav-icon">▱</span><span class="nav-label">미등록곡</span>
-      </button>
       <button class="nav-item" data-page="변경 기록">
         <span class="nav-icon">◷</span><span class="nav-label">변경 기록</span>
       </button>
@@ -793,10 +794,6 @@
             <p class="date-filter-help">노래를 부른 기록이 있는 월만 선택할 수 있습니다.</p>
           </div>
           <div class="filter-group">
-            <div class="filter-group-title"><span>배경 이미지</span><span>⌄</span></div>
-            <label class="include-unregistered-setting"><input type="checkbox" id="softBackgroundToggle" checked> 배경을 연하게 표시하고 가장자리를 흐리게</label>
-          </div>
-          <div class="filter-group">
             <label class="include-unregistered-setting"><input type="checkbox" id="includeUnregisteredToggle"> 미등록곡을 노래목록에 함께 표시</label>
           </div>
           <div class="filter-group">
@@ -815,16 +812,16 @@
 
       <section class="song-list" aria-label="노래 목록">
         <div class="list-top">
-          <div class="list-count">전체 노래 <span id="songCount">(5곡)</span></div>
+          <div class="list-count"><select class="sort-select genre-top-select" id="genreTopSelect" aria-label="장르 선택"><option value="">전체 장르</option></select></div>
           <div class="list-actions">
             <button class="small-button" id="vodManageButton" hidden>VOD 관리</button>
             <select class="sort-select" id="sortSelect" aria-label="노래 정렬">
-              <option value="가수순↑">가수순 [ 가나다순 ]</option>
-              <option value="가수순↓">가수순 [ 역순 ]</option>
-              <option value="횟수순↓">횟수순 [ 많이 부른 순 ]</option>
-              <option value="횟수순↑">횟수순 [ 적게 부른 순 ]</option>
-              <option value="날짜순↑">날짜순 [ 오래된 기록순 ]</option>
-              <option value="날짜순↓">날짜순 [ 최신 기록순 ]</option>
+              <option value="가수순↑">[ # · 0 · 가 · A ]</option>
+              <option value="가수순↓">[ A · 가 · 0 · # ]</option>
+              <option value="횟수순↓">[ 많이 부른 순 ]</option>
+              <option value="횟수순↑">[ 적게 부른 순 ]</option>
+              <option value="날짜순↑">[ 데뷔 날짜순 ]</option>
+              <option value="날짜순↓">[ 최근 날짜순 ]</option>
             </select>
           </div>
         </div>
@@ -1121,7 +1118,7 @@
       const artists=new Set(result.map(x=>String(x.artist||'').trim()).filter(Boolean));
       $('filteredSongCount').textContent=`노래 ${result.length}곡`;
       $('filteredArtistCount').textContent=`가수 ${artists.size}명`;
-      countLabel.textContent=`(${result.length}곡)`;
+      if(countLabel)countLabel.textContent=`(${result.length}곡)`;
       emptyNote.hidden=result.length>0;
       emptyNote.textContent='검색 결과가 없습니다.';
     }
@@ -1254,6 +1251,27 @@
       const other=document.createElement('button');other.className='filter-chip';other.dataset.genre='그 외';other.textContent='그 외';
       other.onclick=()=>{state.selectedGenre=state.selectedGenre==='그 외'?'':'그 외';host.querySelectorAll('button').forEach(x=>x.classList.toggle('selected',x.dataset.genre===state.selectedGenre));applyFilters();};host.append(other);
     }
+    function syncTopGenreSelect(){
+      const select=$('genreTopSelect'); if(!select)return;
+      const current=state.selectedGenre||'';
+      select.innerHTML='<option value="">전체 장르</option>';
+      const standard=['KPOP','JPOP','POP','기타연주'];
+      [...standard,...allGenres().filter(g=>!standard.some(x=>x.toLowerCase()===g.toLowerCase())), '그 외'].forEach(g=>{
+        if([...select.options].some(o=>o.value===g))return;
+        const option=document.createElement('option');option.value=g;option.textContent=g;select.append(option);
+      });
+      select.value=current;
+    }
+    $('genreTopSelect')?.addEventListener('change',e=>{
+      state.selectedGenre=e.target.value;
+      document.querySelectorAll('#genreOptions [data-genre]').forEach(b=>b.classList.toggle('selected',b.dataset.genre===state.selectedGenre));
+      applyFilters();
+    });
+    const originalRenderGenreFilters=renderGenreFilters;
+    renderGenreFilters=function(){originalRenderGenreFilters();syncTopGenreSelect();};
+    const originalApplyFiltersForGenre=applyFilters;
+    applyFilters=function(){originalApplyFiltersForGenre();if($('genreTopSelect'))$('genreTopSelect').value=state.selectedGenre||'';};
+
     function modal(id,open=true){$(id).classList.toggle('active',open);$(id).setAttribute('aria-hidden',String(!open));}
     async function restoreAuth() {
       if(!state.token)return false;
@@ -1634,7 +1652,6 @@
     filterButton.addEventListener('click',()=>{const open=filterPanel.classList.toggle('open');filterButton.setAttribute('aria-expanded',String(open));});
     document.addEventListener('click',e=>{if(!e.target.closest('.toolbar')){filterPanel.classList.remove('open');filterButton.setAttribute('aria-expanded','false');}});
     document.querySelectorAll('[data-sort]').forEach(b=>b.addEventListener('click',()=>{state.sort=b.dataset.sort;document.querySelectorAll('[data-sort]').forEach(x=>x.classList.toggle('selected',x===b));$('sortSelect').value=state.sort;$('unregisteredSortSelect').value=state.sort;applyFilters();renderUnregistered();}));
-    $('softBackgroundToggle').addEventListener('change',e=>document.querySelector('.right-art-panel')?.classList.toggle('background-soft',e.target.checked));
     $('includeUnregisteredToggle').addEventListener('change',e=>{state.includeUnregistered=!!e.target.checked;applyFilters();});
     $('sortSelect').addEventListener('change',e=>{state.sort=e.target.value;$('unregisteredSortSelect').value=state.sort;document.querySelectorAll('[data-sort]').forEach(x=>x.classList.toggle('selected',x.dataset.sort===state.sort));applyFilters();renderUnregistered();});
     $('unregisteredSortSelect').addEventListener('change',e=>{state.sort=e.target.value;$('sortSelect').value=state.sort;document.querySelectorAll('[data-sort]').forEach(x=>x.classList.toggle('selected',x.dataset.sort===state.sort));applyFilters();renderUnregistered();});
