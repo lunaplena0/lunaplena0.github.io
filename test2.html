@@ -183,15 +183,15 @@
       display: inline-flex;
       align-items: center;
       gap: 8px;
-      border: 0;
+      border: 1px solid var(--line);
       border-radius: 7px;
-      color: white;
-      background: var(--blue);
+      color: var(--text);
+      background: #fff;
       font-size: 14px;
       font-weight: 650;
-      transition: background .16s;
+      transition: background-color .14s ease,border-color .14s ease,color .14s ease;
     }
-    .filter-button:hover { background: #405dce; }
+    .filter-button:hover { background: #f4f7ff; border-color: #d8e2ff; }
     .filter-button .plus { font-size: 20px; font-weight: 300; }
 
     .list-top {
@@ -882,6 +882,18 @@
     #filterButton{background:transparent!important;background-color:transparent!important;box-shadow:none!important;border-color:var(--line)!important;color:var(--text)!important}
     @media(max-width:760px){.list-top{background:transparent!important;background-color:transparent!important;box-shadow:none!important;border-color:transparent!important;gap:8px}.list-top .genre-top-select{min-width:0;width:108px;max-width:108px;flex:0 0 108px}#sortSelect{width:172px;max-width:172px;min-width:172px}.list-top .list-count{min-width:0;flex:1 1 auto}.list-top .list-count select{width:100%;min-width:0}.recommend-genre-options{grid-template-columns:1fr}.vod-row-actions{gap:4px}}
 
+
+    /* 요청 반영: 설정 버튼은 테두리를 유지하고 배경만 중립화 */
+    .filter-button { border:1px solid var(--line); color:var(--text); background:#fff; }
+    .filter-button:hover { background:#f4f7ff; border-color:#d8e2ff; }
+    /* 통계·변경 기록 화면에서는 노래책 전용 상단 경로와 곡 수를 표시하지 않음 */
+    .top-line.non-songbook-page .breadcrumb,
+    .top-line.non-songbook-page .summary-heading { display:none; }
+    /* 모바일에서는 장르·정렬 행도 노래 목록과 함께 스크롤 */
+    @media (max-width:760px) {
+      .song-list .list-top { position:relative; top:auto; backdrop-filter:none; }
+      .song-list { overflow-y:auto; -webkit-overflow-scrolling:touch; }
+    }
 </style>
 </head>
 <body>
@@ -1495,6 +1507,8 @@
       $('statsView').classList.toggle('active',page==='통계');
       $('unregisteredView').classList.toggle('active',page==='미등록곡');
       $('logsView').classList.toggle('active',page==='변경 기록');
+      const topLine=document.querySelector('.top-line');
+      if(topLine){topLine.classList.toggle('non-songbook-page',page!=='노래책');}
       if(page==='통계')renderStats();if(page==='미등록곡')renderUnregistered();if(page==='변경 기록')loadLogs();
     }
     const DATA_CACHE_KEY='badabi_songbook_public_data_v2';
@@ -2333,7 +2347,7 @@ function exportAdminXlsx(){
   syncCountFilterOptions();
 
   // 날짜별 고정 시드 추천: 모든 방문자에게 같은 날짜에 같은 곡을 노출
-  const popup=document.createElement('aside');popup.id='legacyDailyRecommend';popup.className='legacy-daily-recommend';popup.setAttribute('aria-live','polite');popup.innerHTML='<div class="legacy-recommend-head"><strong>오늘의 노래 추천</strong><div><button type="button" id="legacyRecommendMin" aria-label="최소화">−</button><button type="button" id="legacyRecommendClose" aria-label="닫기">×</button></div></div><div class="legacy-recommend-date" id="legacyRecommendDate"></div><div class="legacy-recommend-list" id="legacyRecommendList"></div>';
+  const popup=document.createElement('aside');popup.id='legacyDailyRecommend';popup.className='legacy-daily-recommend';popup.setAttribute('aria-live','polite');popup.hidden=true;popup.innerHTML='<div class="legacy-recommend-head"><strong>오늘의 노래 추천</strong><div><button type="button" id="legacyRecommendMin" aria-label="최소화">−</button><button type="button" id="legacyRecommendClose" aria-label="닫기">×</button></div></div><div class="legacy-recommend-date" id="legacyRecommendDate"></div><div class="legacy-recommend-list" id="legacyRecommendList"></div>';
   document.body.append(popup);
   const hashText=value=>{let h=2166136261;for(let i=0;i<value.length;i++){h^=value.charCodeAt(i);h=Math.imul(h,16777619);}return h>>>0;};
   function renderLegacyDailyRecommendations(){
@@ -2587,7 +2601,7 @@ function exportAdminXlsx(){
     const songbookNav=document.querySelector('.nav-item[data-page="노래책"]');
     if(songbookNav)songbookNav.after(button);else noticeNav.after(button);
     const backdrop=document.createElement('div');backdrop.className='modal-backdrop';backdrop.id='neverPlayedRecommendModal';backdrop.setAttribute('aria-hidden','true');
-    backdrop.innerHTML='<section class="feature-modal never-played-modal" role="dialog" aria-modal="true" aria-labelledby="neverPlayedTitle"><div class="admin-menu-heading never-played-heading"><h2 id="neverPlayedTitle">한 번도 안 부른 노래 추천</h2><div class="never-played-heading-actions"><button type="button" class="action-button" id="neverPlayedRefresh">다시 추천</button><button type="button" class="action-button never-played-x" id="neverPlayedClose" aria-label="닫기" title="닫기">X</button></div></div><p class="feature-muted" id="neverPlayedDescription"></p><div id="neverPlayedList" class="never-played-list"></div></section>';
+    backdrop.innerHTML='<section class="feature-modal never-played-modal" role="dialog" aria-modal="true" aria-labelledby="neverPlayedTitle"><div class="admin-menu-heading never-played-heading"><h2 id="neverPlayedTitle">노래 추천</h2><div class="never-played-heading-actions"><button type="button" class="action-button" id="neverPlayedRefresh">다시 추천</button><button type="button" class="action-button never-played-x" id="neverPlayedClose" aria-label="닫기" title="닫기">X</button></div></div><p class="feature-muted" id="neverPlayedDescription"></p><div id="neverPlayedList" class="never-played-list"></div></section>';
     document.body.append(backdrop);
     function renderNeverPlayed(){
       const host=$('neverPlayedList');host.replaceChildren();
@@ -2597,7 +2611,7 @@ function exportAdminXlsx(){
       // 한 번에 최대 4곡을 무작위로 제안합니다.
       for(let i=pool.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[pool[i],pool[j]]=[pool[j],pool[i]];}
       const picks=pool.slice(0,4);
-      $('neverPlayedDescription').textContent=`부른 횟수 ${maxCount}회 이하 · 선택 장르 ${selectedGenres.length?selectedGenres.join(', '):'전체'} · 추천 대상 ${pool.length}곡 중 ${picks.length}곡을 추천합니다.`;
+      $('neverPlayedDescription').textContent=`${maxCount}회 이하 · ${selectedGenres.length?selectedGenres.join(', '):'전체'} · ${pool.length}곡 중 ${picks.length}곡 추천`;
       if(!picks.length){const empty=document.createElement('div');empty.className='stats-empty';empty.textContent='아직 추천할 미청취 노래가 없습니다.';host.append(empty);return;}
       const fragment=document.createDocumentFragment();
       picks.forEach(song=>{const idx=state.songs.indexOf(song);const row=makeSongRow(song,'registered',idx);row.classList.add('never-played-song-row');fragment.append(row,makeDateDetail(song));});
