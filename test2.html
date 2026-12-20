@@ -1269,6 +1269,40 @@
       .filter-panel button:hover,.filter-panel .filter-chip:hover,.song-row:hover,.song-row-edit:hover,.nav-item:hover{background-color:rgba(100,130,210,.16)!important}
     }
 
+
+    /* 검색창의 기본 X 버튼을 더 크게 표시 */
+    #songSearch::-webkit-search-cancel-button{
+      -webkit-appearance:none;appearance:none;width:19px;height:19px;min-width:19px;
+      margin-left:8px;cursor:pointer;
+      background: no-repeat center/19px 19px url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M5 5l10 10M15 5L5 15' stroke='%23717b8d' stroke-width='2.2' stroke-linecap='round'/%3E%3C/svg%3E");
+    }
+    /* 필터의 세 설정 행은 미등록곡 설정과 동일한 타이포그래피·간격 사용 */
+    .filter-panel .include-unregistered-setting{
+      display:flex!important;align-items:center;gap:9px;margin:0;padding:12px 20px;
+      border-top:1px solid var(--line);font-size:13px;font-weight:500;color:var(--text);
+      line-height:1.4;cursor:pointer;background:transparent;
+    }
+    .filter-panel .include-unregistered-setting input[type="checkbox"]{width:17px;height:17px;flex:0 0 17px;}
+    .filter-panel .unregistered-setting-help{
+      margin:1px 20px 0 46px!important;padding:0 0 8px;color:#d87982!important;
+      font-size:11px;line-height:1.4;font-weight:500;
+    }
+    .filter-panel .date-filter-help{margin:0 0 9px!important;}
+    /* OS/브라우저 자동 다크 렌더링이 호버 첫 프레임에 흰색으로 섞이지 않도록 고정 */
+    :root,html,body{color-scheme:light;}
+    .filter-panel button,.filter-panel .filter-chip,.song-row,.song-row-edit,.nav-item{
+      transition:none!important;-webkit-tap-highlight-color:transparent;
+    }
+    .filter-panel button:hover,.filter-panel .filter-chip:hover,.song-row:hover,.song-row-edit:hover,.nav-item:hover{
+      background-color:var(--blue-soft)!important;
+    }
+    @media(prefers-color-scheme:dark){
+      :root,html,body{color-scheme:light!important;}
+      .filter-panel button:hover,.filter-panel .filter-chip:hover,.song-row:hover,.song-row-edit:hover,.nav-item:hover{
+        background-color:#eaf0ff!important;
+      }
+    }
+
 </style>
 </head>
 <body>
@@ -1331,15 +1365,15 @@
           </div>
           <div class="filter-group">
             <div class="filter-group-title"><span>날짜 선택</span><span>⌄</span></div>
+            <p class="date-filter-help">최근 부른 기간 또는 월을 선택할 수 있습니다.</p>
             <div class="filter-options date-filter-options">
               <select id="detailRecentFilter" class="date-filter" aria-label="최근 부른 기간">
                 <option value="전체">전체 기간</option><option value="7">최근 7일</option><option value="14">최근 14일</option><option value="30">최근 30일</option><option value="60">최근 60일</option><option value="90">최근 90일</option><option value="180">최근 180일</option><option value="365">최근 1년</option>
               </select>
               <select id="monthFilter" class="date-filter" aria-label="부른 날짜 월 선택"><option value="">전체 월</option></select>
             </div>
-            <p class="date-filter-help">최근 부른 기간 또는 월을 선택할 수 있습니다.</p>
           </div>
-          <div class="filter-group"><label class="include-unregistered-setting"><input type="checkbox" id="includeUnregisteredToggle"> 미등록곡을 노래목록에 함께 표시</label><p class="unregistered-setting-help">미등록된 곡은 기록용으로만 봐주세요</p></div>
+          <div class="filter-group"><label class="include-unregistered-setting"><input type="checkbox" id="includeUnregisteredToggle"><span>미등록곡을 노래목록에 함께 표시</span></label><p class="unregistered-setting-help">* 미등록된 곡은 기록용으로만 봐주세요</p></div>
           <div class="filter-group">
             <div class="filter-group-title"><span>정렬 선택</span><span>⌄</span></div>
             <div class="filter-options settings-sort-options">
@@ -2808,13 +2842,13 @@ async function renameAdminArtist(){
     searchWrap.classList.add('legacy-search-wrap');
     const list=document.createElement('div');list.id='songSearchAutocomplete';list.className='legacy-search-suggestions';list.setAttribute('role','listbox');
     const container=document.createElement('div');container.className='legacy-search-container';searchWrap.parentNode.insertBefore(container,searchWrap);container.append(searchWrap,list);
-    const toggle=document.createElement('label');toggle.className='legacy-autocomplete-toggle';toggle.innerHTML='<input id="songAutocompleteEnabled" type="checkbox"><span>검색 자동완성</span>';
+    const toggle=document.createElement('label');toggle.className='include-unregistered-setting';toggle.innerHTML='<input id="songAutocompleteEnabled" type="checkbox"><span>검색 자동완성</span>';
     container.after(toggle);
     let enabled=true;
     try { const saved=localStorage.getItem('badabi_song_autocomplete_enabled'); enabled=saved===null?true:saved==='true'; }
     catch(error) { console.warn('검색 자동완성 설정을 읽지 못했습니다.',error); }
     $('songAutocompleteEnabled').checked=enabled;state.detailFilterState.autocomplete=enabled;
-    const tagToggle=document.createElement('label');tagToggle.className='legacy-setting-toggle';tagToggle.innerHTML='<input id="songTagSearchEnabled" type="checkbox"><span>태그 검색 여부</span>';
+    const tagToggle=document.createElement('label');tagToggle.className='include-unregistered-setting';tagToggle.innerHTML='<input id="songTagSearchEnabled" type="checkbox"><span>태그 검색 여부</span>';
     const tagSaved=localStorage.getItem('badabi_song_tag_search_enabled');const tagEnabled=tagSaved===null?true:tagSaved==='true';
     tagToggle.querySelector('input').checked=tagEnabled;state.detailFilterState.tagSearch=tagEnabled;
     tagToggle.querySelector('input').addEventListener('change',e=>{state.detailFilterState.tagSearch=!!e.target.checked;try{localStorage.setItem('badabi_song_tag_search_enabled',e.target.checked?'true':'false')}catch(error){};applyFilters();renderLegacySearchAutocomplete();});
@@ -2981,8 +3015,8 @@ async function renameAdminArtist(){
   if(autoToggle&&panel)panel.append(autoToggle);
   if(panel&&!panel.querySelector('.filter-panel-content')){const content=document.createElement('div');content.className='filter-panel-content';[...panel.children].forEach(child=>{if(!child.classList.contains('filter-panel-heading'))content.append(child);});panel.append(content);}
   const panelContent=panel?.querySelector('.filter-panel-content');
-  const autoSetting=$('songAutocompleteEnabled')?.closest('.legacy-autocomplete-toggle');
-  const tagSetting=$('songTagSearchEnabled')?.closest('.legacy-setting-toggle');
+  const autoSetting=$('songAutocompleteEnabled')?.closest('.include-unregistered-setting');
+  const tagSetting=$('songTagSearchEnabled')?.closest('.include-unregistered-setting');
   const unregisteredSetting=$('includeUnregisteredToggle')?.closest('.filter-group');
   const sortSetting=$('settingsSortSelect')?.closest('.filter-group');
   if(panelContent){if(sortSetting)panelContent.insertBefore(sortSetting,autoSetting||tagSetting||unregisteredSetting||null);if(autoSetting)panelContent.append(autoSetting);if(tagSetting)panelContent.append(tagSetting);if(unregisteredSetting)panelContent.append(unregisteredSetting);}
