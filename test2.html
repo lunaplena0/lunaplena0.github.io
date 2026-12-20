@@ -1640,10 +1640,13 @@
     }
     function countFor(song) { return datesFor(song).length; }
     function dateString(record) { return String(record?.date||'').trim().replace(/[./]/g,'-'); }
+    // 날짜 필터 판정은 목록 필터링과 날짜 강조가 반드시 같은 함수를 사용합니다.
     function dateMatchesActiveFilters(record) {
-      const monthValue=monthFilter?.value||'';
-      const monthMatch=!monthValue||dateString(record).startsWith(monthValue);
-      const recent=state.detailFilterState?.recentDays||'전체';
+      if(!record)return false;
+      const monthValue=String(monthFilter?.value||'').trim();
+      const recent=String(state.detailFilterState?.recentDays||'전체');
+      const normalized=dateString(record);
+      const monthMatch=!monthValue||normalized.startsWith(monthValue);
       const recentMatch=recent==='전체'||window.__badabiDateWithin(record,recent);
       return monthMatch&&recentMatch;
     }
@@ -1835,12 +1838,8 @@
         const searchable=normalize(`${song.title||''}${song.artist||''}${song.genre||''}${song.limit||''}${song.etc||''}`);
         const searchOK=!term||searchable.includes(term)||pronunciationMatches(term,song);
         const records=datesFor(song);
-        const hasDateFilter=!!monthFilter.value||state.detailFilterState.recentDays!=='전체';
-        const filteredRecords=records.filter(r=>{
-          const monthMatch=!monthFilter.value||dateString(r).startsWith(monthFilter.value);
-          const recentMatch=state.detailFilterState.recentDays==='전체'||window.__badabiDateWithin(r,state.detailFilterState.recentDays);
-          return monthMatch&&recentMatch;
-        });
+        const hasDateFilter=hasActiveDateFilter();
+        const filteredRecords=records.filter(dateMatchesActiveFilters);
         const plays=hasDateFilter?filteredRecords.length:records.length;
         const mode=String(state.detailFilterState.countMode??'전체'),operator=state.detailFilterState.countOperator||'=';
         let countOK=true;
@@ -1859,15 +1858,18 @@
       if($('genreTopSelect'))$('genreTopSelect').value=state.selectedGenre||'';
       if($('settingsGenreSelect'))$('settingsGenreSelect').value=state.selectedGenre||'';
     }
+    function dateGroupRecord(song) {
+      if(!state.sort.startsWith('날짜순'))return null;
+      const records=recordsForDateSort(song).map(record=>({record,key:dateSortKey(record)})).filter(item=>item.key);
+      if(!records.length)return null;
+      records.sort((a,b)=>compareDateSortKeys(a.key,b.key));
+      return (state.sort.endsWith('↓')?records[records.length-1]:records[0]).record;
+    }
     function songGroupLabel(song) {
       if(state.sort.startsWith('가수순'))return String(song.artist||'가수 미상').trim()||'가수 미상';
       if(!state.sort.startsWith('날짜순'))return '';
-      const desc=state.sort.endsWith('↓');
-      const records=recordsForDateSort(song).map(record=>({record,key:dateSortKey(record)})).filter(item=>item.key);
-      if(!records.length)return '날짜 기록 없음';
-      records.sort((a,b)=>compareDateSortKeys(a.key,b.key));
-      const chosen=desc?records[records.length-1]:records[0];
-      return dateString(chosen.record)||'날짜 기록 없음';
+      const record=dateGroupRecord(song);
+      return record?dateString(record):'날짜 기록 없음';
     }
     function renderSongRows(list) {
       const fragment=document.createDocumentFragment();
@@ -1882,7 +1884,8 @@
             : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15.5" rx="2"></rect><path d="M7.5 3.5v3M16.5 3.5v3M3.5 9.5h17"></path></svg>';
           const label=document.createElement('span');label.textContent=group;heading.append(icon,label);
           if(state.sort.startsWith('날짜순')&&hasActiveDateFilter()){
-            const groupRecord=datesFor(song).find(record=>dateString(record)===group);
+            // 그룹 헤더도 정렬 기준으로 선택된 날짜 자체의 필터 판정을 그대로 적용합니다.
+            const groupRecord=dateGroupRecord(song);
             if(groupRecord)applyDateMatchStyle(heading,groupRecord);
           }
           fragment.append(heading);
@@ -3168,7 +3171,7 @@ function exportAdminXlsx(){
     $('recommendPopupEnabled').checked=!!state.recommendationPopupEnabled;
     const host=$('recommendGenreOptions');host.replaceChildren();
     const actualGenres=allGenres();
-    const preferred=['기타연주','KPOP','JPOP','POP','기타'];
+    const preferred=['KPOP','JPOP','POP','기타연주','기타'];
     const genres=[...preferred,...actualGenres.filter(g=>!preferred.some(x=>x.toLowerCase()===g.toLowerCase())&&g!=='그 외'),'그 외'];
     genres.forEach(genre=>{const label=document.createElement('label');const input=document.createElement('input');input.type='checkbox';input.value=genre;input.checked=!state.recommendationGenres.length||state.recommendationGenres.includes(genre);const span=document.createElement('span');span.textContent=genre;label.append(input,span);host.append(label);});
     modal('adminMenuModal',false);modal('recommendSettingsModal',true);
