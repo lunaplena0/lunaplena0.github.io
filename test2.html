@@ -1640,14 +1640,20 @@
     }
     function countFor(song) { return datesFor(song).length; }
     function dateString(record) { return String(record?.date||'').trim().replace(/[./]/g,'-'); }
-    // 날짜 필터 판정은 목록 필터링과 날짜 강조가 반드시 같은 함수를 사용합니다.
+    // 날짜 필터 판정은 실제 화면의 선택값을 기준으로 목록 필터링·정렬·강조에 공통 적용합니다.
+    function activeRecentDays() {
+      return String($('detailRecentFilter')?.value ?? state.detailFilterState?.recentDays ?? '전체');
+    }
+    function activeMonthValue() {
+      return String(monthFilter?.value ?? '').trim();
+    }
     function dateMatchesActiveFilters(record) {
       if(!record)return false;
-      const monthValue=String(monthFilter?.value||'').trim();
-      const recent=String(state.detailFilterState?.recentDays||'전체');
+      const monthValue=activeMonthValue();
+      const recent=activeRecentDays();
       const normalized=dateString(record);
       const monthMatch=!monthValue||normalized.startsWith(monthValue);
-      const recentMatch=recent==='전체'||window.__badabiDateWithin(record,recent);
+      const recentMatch=recent==='전체'||(typeof window.__badabiDateWithin==='function'&&window.__badabiDateWithin(record,recent));
       return monthMatch&&recentMatch;
     }
     function applyDateMatchStyle(element,record) {
@@ -1656,7 +1662,7 @@
       element.classList.add(dateMatchesActiveFilters(record)?'date-filter-match':'date-filter-mismatch');
     }
     function hasActiveDateFilter() {
-      return !!monthFilter?.value||(state.detailFilterState?.recentDays||'전체')!=='전체';
+      return !!activeMonthValue()||activeRecentDays()!=='전체';
     }
     function recordsForDateSort(song) {
       const records=datesFor(song);
@@ -3170,10 +3176,11 @@ function exportAdminXlsx(){
     const select=$('recommendMaxCount');select.value=String(state.recommendationMaxCount||0);
     $('recommendPopupEnabled').checked=!!state.recommendationPopupEnabled;
     const host=$('recommendGenreOptions');host.replaceChildren();
-    const actualGenres=allGenres();
-    const preferred=['KPOP','JPOP','POP','기타연주','기타'];
-    const genres=[...preferred,...actualGenres.filter(g=>!preferred.some(x=>x.toLowerCase()===g.toLowerCase())&&g!=='그 외'),'그 외'];
-    genres.forEach(genre=>{const label=document.createElement('label');const input=document.createElement('input');input.type='checkbox';input.value=genre;input.checked=!state.recommendationGenres.length||state.recommendationGenres.includes(genre);const span=document.createElement('span');span.textContent=genre;label.append(input,span);host.append(label);});
+    const preferred=['KPOP','JPOP','POP','기타연주'];
+    // 표준 4개 장르 외의 모든 장르는 개별 항목 없이 '그 외'로 묶습니다.
+    const genres=[...preferred,'그 외'];
+    const savedGenres=(state.recommendationGenres||[]).map(g=>g==='기타'?'그 외':g);
+    genres.forEach(genre=>{const label=document.createElement('label');const input=document.createElement('input');input.type='checkbox';input.value=genre;input.checked=!savedGenres.length||savedGenres.includes(genre);const span=document.createElement('span');span.textContent=genre;label.append(input,span);host.append(label);});
     modal('adminMenuModal',false);modal('recommendSettingsModal',true);
   }
   $('adminMenuRecommendSettings')?.addEventListener('click',openRecommendationSettings);
@@ -3205,12 +3212,12 @@ function exportAdminXlsx(){
     function renderNeverPlayed(){
       const host=$('neverPlayedList');host.replaceChildren();
       const maxCount=Math.max(0,Math.min(20,Number(state.recommendationMaxCount)||0));
-      const selectedGenres=state.recommendationGenres||[];
+      const selectedGenres=(state.recommendationGenres||[]).map(g=>g==='기타'?'그 외':g);
       const recommendationGenreMatches=song=>{
         if(!selectedGenres.length)return true;
         const genre=String(song.genre||'').trim();
         if(selectedGenres.includes(genre))return true;
-        if(selectedGenres.includes('그 외'))return !['기타연주','KPOP','JPOP','POP','기타'].some(g=>g.toLowerCase()===genre.toLowerCase());
+        if(selectedGenres.includes('그 외'))return !['KPOP','JPOP','POP','기타연주'].some(g=>g.toLowerCase()===genre.toLowerCase());
         return false;
       };
       const pool=state.songs.filter(song=>countFor(song)<=maxCount&&recommendationGenreMatches(song)).slice();
