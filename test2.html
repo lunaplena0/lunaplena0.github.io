@@ -1289,7 +1289,8 @@
 }
 .song-date-link:hover { background: #f3f6ff !important; border-color: #cbd7fb !important; color: #526fe0 !important; }
 .song-date-link.date-filter-match,
-.song-date-link.song-date-highlight {
+.song-date-link.song-date-highlight,
+.song-date-link.song-date-sort-match {
   background: #eef3ff !important;
   border-color: #cbd8ff !important;
   color: #526fe0 !important;
@@ -1771,6 +1772,11 @@
     function makeDateDetail(song) {
       const detail=document.createElement('div'); detail.className='song-dates';
       const list=document.createElement('div'); list.className='song-date-list';
+      // 날짜별 보기에서는 현재 곡이 속한 날짜 그룹을 기준으로 실제 날짜 링크 버튼을 강조합니다.
+      // 월/최근 기간 필터를 선택하지 않아도 동작하며, 날짜 그룹 제목 자체에는 강조를 주지 않습니다.
+      const isDateSortView=state.sort.startsWith('날짜순');
+      const dateSortHighlightRecord=isDateSortView?dateGroupRecord(song):null;
+      const dateSortHighlightValue=dateSortHighlightRecord?dateString(dateSortHighlightRecord):'';
       const dates=datesFor(song).slice().sort(dateSort);
       if(!dates.length) { const empty=document.createElement('span'); empty.className='date-filter-help'; empty.textContent='연결된 날짜 기록이 없습니다.'; list.append(empty); }
       dates.forEach(record=>{
@@ -1788,7 +1794,12 @@
           item.title='해당 날짜가 포함된 월의 노래 보기';
           item.addEventListener('click',e=>{e.stopPropagation();monthFilter.value=rawDate.slice(0,7);applyFilters();const row=rowsContainer.querySelector('.song-row');row?.scrollIntoView({behavior:'smooth',block:'center'});});
         }
-        applyDateMatchStyle(item,record);
+        if(isDateSortView){
+          item.classList.remove('date-filter-match','date-filter-mismatch','song-date-highlight','song-date-sort-match');
+          if(dateSortHighlightValue&&dateString(record)===dateSortHighlightValue)item.classList.add('song-date-sort-match');
+        } else {
+          applyDateMatchStyle(item,record);
+        }
         list.append(item);
       });
       detail.append(list); return detail;
@@ -1891,15 +1902,6 @@
             ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="3.5"></circle><path d="M5 20c.6-3.3 3.2-5.2 7-5.2s6.4 1.9 7 5.2"></path></svg>'
             : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15.5" rx="2"></rect><path d="M7.5 3.5v3M16.5 3.5v3M3.5 9.5h17"></path></svg>';
           const label=document.createElement('span');label.textContent=group;heading.append(icon,label);
-          if(state.sort.startsWith('날짜순')&&hasActiveDateFilter()){
-            // 날짜별 정렬의 그룹 제목은 정렬용으로 걸러진 recordsForDateSort 결과를 재사용하지 않고,
-            // 실제 곡의 원본 날짜 기록에서 현재 그룹 날짜와 일치하는 기록을 찾아 필터를 다시 판정합니다.
-            // 이렇게 해야 정렬 기준과 강조 판정이 서로의 결과를 덮어쓰지 않습니다.
-            const groupRecord=datesFor(song).find(record=>dateString(record)===group);
-            const matched=!!groupRecord&&dateMatchesActiveFilters(groupRecord);
-            heading.classList.toggle('date-sort-filter-match',matched);
-            heading.classList.toggle('date-sort-filter-mismatch',!matched);
-          }
           fragment.append(heading);
           previousGroup=group;
         }
