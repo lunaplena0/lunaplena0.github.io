@@ -10,6 +10,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;500;600;700;800&family=Noto+Sans+KR:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
     :root {
+      color-scheme: light;
       --blue: #526fe0;
       --blue-soft: #eaf0ff;
       --blue-hover: #dce7ff;
@@ -861,7 +862,8 @@
     .feature-modal button:not(:disabled),.modal-backdrop button:not(:disabled){transition:background-color .14s ease,border-color .14s ease,color .14s ease,box-shadow .14s ease}
     .feature-modal button:not(:disabled):hover,.modal-backdrop button:not(:disabled):hover{background-color:#edf2ff;border-color:#cbd8ff;color:#526fe0;box-shadow:0 1px 4px rgba(82,111,224,.10)}
     .never-played-heading-actions #neverPlayedRefresh:hover{background:#e7edff;border-color:#c4d2ff;color:#405fd0}
-    .never-played-heading-actions #neverPlayedClose:hover{background:#ffecef;border-color:#f2cbd1;color:#c65e6b}
+    .never-played-heading-actions #neverPlayedClose{background:#fff;border:1px solid var(--line);color:var(--text)}
+    .never-played-heading-actions #neverPlayedClose:hover{background:#fff!important;border-color:#d7deeb!important;color:var(--text)!important;box-shadow:0 1px 4px rgba(35,48,90,.08)}
 
     /* Never-played recommendation modal. */
     .never-played-nav-item{margin-bottom:3px}
@@ -1347,6 +1349,37 @@
       .filter-panel button,.filter-panel .filter-chip,
       .song-row,.song-row-edit,.nav-item,#filterButton,.filter-button{
         transition:none!important;
+      }
+    }
+
+    /* 다크 환경에서도 이 페이지의 밝은 팝업 디자인을 안정적으로 유지합니다.
+       관리자 팝업의 버튼/배경이 열리는 순간 흰색으로 번쩍이는 전환도 차단합니다. */
+    @media(prefers-color-scheme:dark){
+      #adminMenuModal .feature-modal,
+      #adminMenuModal .admin-menu-options,
+      #adminMenuModal .admin-menu-group{
+        color:var(--text)!important;
+      }
+      #adminMenuModal .admin-menu-option{
+        background:#fff!important;color:var(--text)!important;
+        border-color:var(--line)!important;transition:none!important;
+      }
+      #adminMenuModal .admin-menu-option:hover,
+      #adminMenuModal .admin-menu-option:focus-visible{
+        background:#f8faff!important;border-color:#cbd7ff!important;
+      }
+      #adminMenuModal .admin-menu-option>span:first-child{
+        background:var(--blue-soft)!important;color:var(--blue)!important;
+      }
+      .modal-backdrop .feature-modal,
+      .modal-backdrop .modal-actions,
+      .modal-backdrop .song-edit-actions{
+        color:var(--text);
+      }
+      .modal-backdrop .feature-modal button:not(:disabled),
+      .modal-backdrop button:not(:disabled){transition:none!important}
+      .never-played-heading-actions #neverPlayedClose:hover{
+        background:#fff!important;border-color:#d7deeb!important;color:var(--text)!important;
       }
     }
 
@@ -1905,8 +1938,8 @@
       const term=normalize(searchInput.value);
       const unregisteredSongs=state.stats.unregisteredSongs||[];
       const isUnregisteredSong=new Set(unregisteredSongs);
-      const searchingUnregisteredTag=state.detailFilterState?.tagSearch!==false&&term.includes(normalize('미등록곡'));
-      const sourceSongs=(state.includeUnregistered||searchingUnregisteredTag)?[...state.songs,...unregisteredSongs]:state.songs;
+      // 미등록곡은 필터의 '미등록곡 표시'가 켜진 경우에만 검색 대상에 포함합니다.
+      const sourceSongs=state.includeUnregistered?[...state.songs,...unregisteredSongs]:state.songs;
       const result=sourceSongs.filter(song=>{
         const searchable=normalize(`${song.title||''}${song.artist||''}${song.genre||''}${song.etc||''}`);
         const rawTag=String(song.limit||'').trim();
@@ -2915,7 +2948,8 @@ async function renameAdminArtist(){
   function renderLegacySearchAutocomplete(){
     const host=$('songSearchAutocomplete'),q=normalize(searchInput.value);if(!host||!state.detailFilterState.autocomplete||!q){host?.classList.remove('active');return;}
     const matches=[];
-    const autocompleteSongs=[...(state.songs||[]),...((state.stats&&state.stats.unregisteredSongs)||[])];
+    // 자동완성에서도 미등록곡 표시 설정이 켜진 경우에만 미등록곡을 검색 대상으로 삼습니다.
+    const autocompleteSongs=[...(state.songs||[]),...(state.includeUnregistered?((state.stats&&state.stats.unregisteredSongs)||[]):[])];
     const autocompleteSeen=new Set();
     autocompleteSongs.forEach(song=>{
       if(autocompleteSeen.has(song))return;autocompleteSeen.add(song);
@@ -2927,7 +2961,7 @@ async function renameAdminArtist(){
       const rawTag=String(song.limit||'').trim();
       const tag=/^기타$/i.test(rawTag)?'기타 전용':rawTag;
       if(state.detailFilterState.tagSearch&&tag&&normalize(tag).includes(q))matches.push({kind:'태그',value:tag,search:tag,rank:normalize(tag)===q?0:3});
-      if(state.detailFilterState.tagSearch&&(state.stats.unregisteredSongs||[]).includes(song)&&normalize('미등록곡').includes(q))matches.push({kind:'태그',value:'미등록곡',search:'미등록곡',rank:normalize('미등록곡')===q?0:3});
+      if(state.includeUnregistered&&state.detailFilterState.tagSearch&&(state.stats.unregisteredSongs||[]).includes(song)&&normalize('미등록곡').includes(q))matches.push({kind:'태그',value:'미등록곡',search:'미등록곡',rank:normalize('미등록곡')===q?0:3});
     });
     const unique=new Map();
     matches.sort((a,b)=>a.rank-b.rank||collator.compare(a.value,b.value)||a.kind.localeCompare(b.kind,'ko')).forEach(item=>{
