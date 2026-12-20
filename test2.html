@@ -1256,7 +1256,7 @@
 }
 /* 부른 날짜: 노래책의 얇은 구분선과 블루 포인트에 맞춘 날짜 칩 */
 .song-dates {
-  padding: 10px 14px 13px 58px !important;
+  padding: 10px 14px 13px 14px !important;
   background: var(--surface, #fbfcff) !important;
   border-bottom: 1px solid var(--line) !important;
 }
@@ -1651,16 +1651,6 @@
       const records=datesFor(song);
       return hasActiveDateFilter()?records.filter(dateMatchesActiveFilters):records;
     }
-    function isSongDateHighlight(song,record) {
-      if(hasActiveDateFilter()) return dateMatchesActiveFilters(record);
-      if(!state.sort.startsWith('날짜순')) return false;
-      const records=recordsForDateSort(song).map(item=>({item,key:dateSortKey(item)})).filter(x=>x.key);
-      if(!records.length) return false;
-      const desc=state.sort.endsWith('↓');
-      records.sort((a,b)=>compareDateSortKeys(a.key,b.key));
-      const chosen=desc?records[records.length-1]:records[0];
-      return chosen.item===record || (dateString(chosen.item)===dateString(record)&&String(chosen.item.time||'')===String(record.time||''));
-    }
     function dateSortKey(record) {
       const raw=dateString(record);
       const match=raw.match(/^(\d{4})-(\d{1,2})-(\d{1,2})\s*(?:\((\d+)\))?$/);
@@ -1761,7 +1751,6 @@
     }
     function makeDateDetail(song) {
       const detail=document.createElement('div'); detail.className='song-dates';
-      const heading=document.createElement('div'); heading.className='song-dates-title'; heading.textContent='부른 날짜'; detail.append(heading);
       const list=document.createElement('div'); list.className='song-date-list';
       const dates=datesFor(song).slice().sort(dateSort);
       if(!dates.length) { const empty=document.createElement('span'); empty.className='date-filter-help'; empty.textContent='연결된 날짜 기록이 없습니다.'; list.append(empty); }
@@ -1781,7 +1770,6 @@
           item.addEventListener('click',e=>{e.stopPropagation();monthFilter.value=rawDate.slice(0,7);applyFilters();const row=rowsContainer.querySelector('.song-row');row?.scrollIntoView({behavior:'smooth',block:'center'});});
         }
         if(hasActiveDateFilter()) item.classList.add(dateMatchesActiveFilters(record)?'date-filter-match':'date-filter-mismatch');
-        if(isSongDateHighlight(song,record)) item.classList.add('song-date-highlight');
         list.append(item);
       });
       detail.append(list); return detail;
