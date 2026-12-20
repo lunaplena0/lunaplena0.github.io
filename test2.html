@@ -857,6 +857,12 @@
     /* Song row layout is defined above to preserve the requested two-line structure. */
     
     .song-target-toggle button.selected{background:#fff;color:#536fe0;box-shadow:0 1px 4px #26395b18}
+    /* 팝업 내부의 닫기/다시추천/저장/취소 등 버튼 호버 효과를 빠짐없이 통일 */
+    .feature-modal button:not(:disabled),.modal-backdrop button:not(:disabled){transition:background-color .14s ease,border-color .14s ease,color .14s ease,box-shadow .14s ease}
+    .feature-modal button:not(:disabled):hover,.modal-backdrop button:not(:disabled):hover{background-color:#edf2ff;border-color:#cbd8ff;color:#526fe0;box-shadow:0 1px 4px rgba(82,111,224,.10)}
+    .never-played-heading-actions #neverPlayedRefresh:hover{background:#e7edff;border-color:#c4d2ff;color:#405fd0}
+    .never-played-heading-actions #neverPlayedClose:hover{background:#ffecef;border-color:#f2cbd1;color:#c65e6b}
+
     /* Never-played recommendation modal. */
     .never-played-nav-item{margin-bottom:3px}
     .never-played-modal{width:min(620px,calc(100vw - 28px));max-height:min(82vh,760px);overflow:hidden;display:flex;flex-direction:column;gap:10px}
@@ -1271,14 +1277,24 @@
 
 
     /* 검색어 지우기 X 버튼을 터치하기 쉽도록 확대 */
-    #songSearch::-webkit-search-cancel-button{
-      -webkit-appearance:searchfield-cancel-button;
-      transform:scale(1.55);
-      transform-origin:center;
-      cursor:pointer;
-      margin-left:7px;
+    #songSearch::-webkit-search-cancel-button{display:none;-webkit-appearance:none}
+    #songSearch::-ms-clear{display:none}
+    .search-wrap{position:relative}
+    .search-wrap #songSearch{padding-right:2px}
+    .search-clear-button{display:inline-flex;align-items:center;justify-content:center;flex:0 0 27px;width:27px;height:27px;padding:0;border:0;border-radius:50%;background:transparent;color:#9aa2b1;font-size:21px;font-weight:500;line-height:1;opacity:.78;cursor:pointer;transition:color .12s ease,background-color .12s ease,opacity .12s ease}
+    .search-clear-button:hover{background:#eaf0ff!important;color:#526fe0!important;opacity:1}
+    .search-clear-button:focus-visible{outline:2px solid #8298eb;outline-offset:1px}
+    .search-clear-button[hidden]{display:none!important}
+
+    /* 메인 화면 드롭다운/날짜 버튼도 다크 환경에서 흰색 호버 플래시가 나지 않도록 통일 */
+    @media(prefers-color-scheme:dark){
+      .styled-select-trigger:hover,.styled-select-trigger:focus-visible,
+      .toolbar-select-row .genre-top-select:hover,.toolbar-select-row select:hover,
+      .sort-select:hover,.song-date-link:hover,.date-filter-options button:hover,
+      .song-group-heading:hover{background-color:rgba(100,130,210,.18)!important;border-color:#7188c8!important;color:var(--text)!important;transition:none!important}
+      .styled-select-trigger,.toolbar-select-row .genre-top-select,.toolbar-select-row select,
+      .sort-select,.song-date-link,.date-filter-options button,.song-group-heading{transition:none!important}
     }
-    #songSearch::-ms-clear{width:22px;height:22px;}
 
     /* 날짜 설명은 드롭다운 위에 배치하고 간격을 압축 */
     .date-filter-help{margin:1px 0 7px!important;color:#9298a6;font-size:11px;line-height:1.45}
@@ -1317,6 +1333,7 @@
     .filter-panel .legacy-filter-toggle span,
     .filter-panel .include-unregistered-setting{font-family:inherit}
     .filter-panel-content>.legacy-filter-toggle{padding:7px 17px!important}
+    .filter-panel-content>.filter-autocomplete-setting{border-top:1px solid var(--line)!important;margin-top:5px;padding-top:12px!important}
     .filter-panel-content>.legacy-filter-toggle + .legacy-filter-toggle{padding-top:5px!important}
     .filter-panel-content>.filter-group:has(.include-unregistered-setting){border-top:1px solid var(--line)}
     /* 다크 모드 첫 프레임의 밝은 호버 배경/전환을 제거 */
@@ -1352,6 +1369,7 @@
           <label class="search-wrap">
             <span class="search-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="10.8" cy="10.8" r="6.6"></circle><path d="m16 16 4.2 4.2"></path></svg></span>
             <input id="songSearch" type="search" placeholder="노래, 가수 검색..." autocomplete="off">
+            <button type="button" class="search-clear-button" id="songSearchClear" aria-label="검색어 지우기" title="검색어 지우기">×</button>
           </label>
           <div class="filter-control-row">
             <button class="filter-button" id="filterButton" aria-expanded="false" aria-label="필터 열기">
@@ -1885,10 +1903,15 @@
     }
     function applyFilters() {
       const term=normalize(searchInput.value);
-      const sourceSongs=state.includeUnregistered?[...state.songs,...(state.stats.unregisteredSongs||[])]:state.songs;
+      const unregisteredSongs=state.stats.unregisteredSongs||[];
+      const isUnregisteredSong=new Set(unregisteredSongs);
+      const searchingUnregisteredTag=state.detailFilterState?.tagSearch!==false&&term.includes(normalize('미등록곡'));
+      const sourceSongs=(state.includeUnregistered||searchingUnregisteredTag)?[...state.songs,...unregisteredSongs]:state.songs;
       const result=sourceSongs.filter(song=>{
         const searchable=normalize(`${song.title||''}${song.artist||''}${song.genre||''}${song.etc||''}`);
-        const tagSearchable=state.detailFilterState?.tagSearch!==false?normalize(song.limit||''):'';
+        const rawTag=String(song.limit||'').trim();
+        const displayTag=/^기타$/i.test(rawTag)?'기타 전용':rawTag;
+        const tagSearchable=state.detailFilterState?.tagSearch!==false?normalize(`${displayTag}${isUnregisteredSong.has(song)?' 미등록곡':''}`):'';
         const searchOK=!term||searchable.includes(term)||tagSearchable.includes(term)||pronunciationMatches(term,song);
         const records=datesFor(song);
         const hasDateFilter=hasActiveDateFilter();
@@ -2892,14 +2915,19 @@ async function renameAdminArtist(){
   function renderLegacySearchAutocomplete(){
     const host=$('songSearchAutocomplete'),q=normalize(searchInput.value);if(!host||!state.detailFilterState.autocomplete||!q){host?.classList.remove('active');return;}
     const matches=[];
-    state.songs.forEach(song=>{
+    const autocompleteSongs=[...(state.songs||[]),...((state.stats&&state.stats.unregisteredSongs)||[])];
+    const autocompleteSeen=new Set();
+    autocompleteSongs.forEach(song=>{
+      if(autocompleteSeen.has(song))return;autocompleteSeen.add(song);
       const title=String(song.title||'제목 없음'),artist=String(song.artist||'가수 미상');
       const titleMatch=normalize(title).includes(q)||normalize(state.pronunciation[title]||'').includes(q);
       const artistMatch=normalize(artist).includes(q)||normalize(state.pronunciation[artist]||'').includes(q);
       if(titleMatch)matches.push({kind:'노래제목',value:title,search:title,rank:normalize(title)===q?0:1});
       if(artistMatch)matches.push({kind:'가수명',value:artist,search:artist,rank:normalize(artist)===q?0:2});
-      const tag=String(song.limit||'').trim();
+      const rawTag=String(song.limit||'').trim();
+      const tag=/^기타$/i.test(rawTag)?'기타 전용':rawTag;
       if(state.detailFilterState.tagSearch&&tag&&normalize(tag).includes(q))matches.push({kind:'태그',value:tag,search:tag,rank:normalize(tag)===q?0:3});
+      if(state.detailFilterState.tagSearch&&(state.stats.unregisteredSongs||[]).includes(song)&&normalize('미등록곡').includes(q))matches.push({kind:'태그',value:'미등록곡',search:'미등록곡',rank:normalize('미등록곡')===q?0:3});
     });
     const unique=new Map();
     matches.sort((a,b)=>a.rank-b.rank||collator.compare(a.value,b.value)||a.kind.localeCompare(b.kind,'ko')).forEach(item=>{
@@ -2915,8 +2943,12 @@ async function renameAdminArtist(){
       host.append(b);
     });host.classList.toggle('active',results.length>0);
   }
-  searchInput.addEventListener('input',renderLegacySearchAutocomplete);
+  const searchClearButton=$('songSearchClear');
+  const syncSearchClearButton=()=>{if(searchClearButton)searchClearButton.hidden=!searchInput.value;};
+  searchClearButton?.addEventListener('click',()=>{searchInput.value='';syncSearchClearButton();$('songSearchAutocomplete')?.classList.remove('active');applyFilters();searchInput.focus();});
+  searchInput.addEventListener('input',()=>{syncSearchClearButton();renderLegacySearchAutocomplete();});
   searchInput.addEventListener('focus',renderLegacySearchAutocomplete);
+  syncSearchClearButton();
   searchInput.addEventListener('blur',()=>setTimeout(()=>$('songSearchAutocomplete')?.classList.remove('active'),150));
   $('songAutocompleteEnabled')?.addEventListener('change',e=>{
     const enabled=!!e.target.checked;
@@ -3046,6 +3078,7 @@ async function renameAdminArtist(){
   if(panel&&!panel.querySelector('.filter-panel-content')){const content=document.createElement('div');content.className='filter-panel-content';[...panel.children].forEach(child=>{if(!child.classList.contains('filter-panel-heading'))content.append(child);});panel.append(content);}
   const panelContent=panel?.querySelector('.filter-panel-content');
   const autoSetting=$('songAutocompleteEnabled')?.closest('.legacy-autocomplete-toggle');
+  autoSetting?.classList.add('filter-autocomplete-setting');
   const tagSetting=$('songTagSearchEnabled')?.closest('.legacy-setting-toggle');
   const unregisteredSetting=$('includeUnregisteredToggle')?.closest('.filter-group');
   const sortSetting=$('settingsSortSelect')?.closest('.filter-group');
