@@ -848,7 +848,7 @@
     .legacy-detail-filters .legacy-filter-row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:8px 0}.legacy-filter-row label{display:flex;flex-direction:column;gap:5px;font-size:11px;color:var(--muted)}
     .legacy-search-container{position:relative;width:100%}.legacy-search-wrap{position:relative}.legacy-search-suggestions{display:none;position:absolute;z-index:30;top:calc(100% + 5px);left:0;right:0;max-height:280px;overflow:auto;padding:5px;background:#fff;border:1px solid var(--line);border-radius:10px;box-shadow:0 12px 28px #26395b20}.legacy-search-suggestions.active{display:block}.legacy-search-suggestion{display:flex;width:100%;align-items:center;justify-content:flex-start;gap:9px;padding:9px 10px;border:0;border-radius:7px;background:transparent;text-align:left;cursor:pointer}.legacy-search-suggestion:hover{background:#edf4ff}.legacy-search-suggestion strong{font-size:12px}.legacy-search-suggestion span{font-size:11px;color:var(--muted)}.legacy-autocomplete-toggle{display:flex;align-items:center;gap:6px;margin-top:7px;color:var(--muted);font-size:11px}.legacy-recommend-setting{display:flex;align-items:center;gap:7px;margin:12px 0;font-size:12px;color:var(--muted)}
     .legacy-admin-autocomplete{position:relative;min-width:0}.legacy-admin-autocomplete>input{width:100%}.legacy-admin-suggestions{display:none;position:absolute;z-index:40;top:calc(100% + 4px);left:0;right:0;max-height:180px;overflow:auto;padding:4px;background:#fff;border:1px solid var(--line);border-radius:8px;box-shadow:0 8px 20px #26395b20}.legacy-admin-suggestions.active{display:grid}.legacy-admin-suggestions button{border:0;background:transparent;text-align:left;padding:6px 8px;border-radius:5px;cursor:pointer;font-size:12px;line-height:1.4}.legacy-admin-suggestions button:hover{background:#edf4ff}.legacy-daily-recommend{position:fixed;z-index:50;right:22px;bottom:22px;width:min(420px,calc(100vw - 28px));padding:12px 14px;background:rgba(255,255,255,.97);border:1px solid #dce6fa;border-radius:14px;box-shadow:0 12px 35px #273a5c20}.legacy-daily-recommend[hidden]{display:none}.legacy-recommend-head{display:flex;align-items:center;justify-content:space-between;color:#34446b;font-size:13px}.legacy-recommend-head>div{display:flex;gap:4px}.legacy-recommend-head button{width:25px;height:25px;border:0;border-radius:7px;background:#f0f4ff;color:#6074ae;cursor:pointer;font-size:16px}.legacy-recommend-date{margin:3px 0 8px;color:#94a0b8;font-size:10px}.legacy-recommend-list{display:grid;gap:6px}.legacy-recommend-item{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:7px 9px;border-radius:8px;background:#f7f9ff;font-size:11px}.legacy-recommend-item>span:first-child{display:grid;gap:2px;min-width:0}.legacy-recommend-item strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#394766}.legacy-recommend-item small,.legacy-recommend-item>span:last-child{color:#8b96ad}.legacy-daily-recommend.minimized .legacy-recommend-date,.legacy-daily-recommend.minimized .legacy-recommend-list{display:none}
-    @media(max-width:760px){.legacy-daily-recommend{right:10px;bottom:10px;width:min(370px,calc(100vw - 20px))}.legacy-detail-filters .legacy-filter-row{grid-template-columns:1fr}}
+    @media(max-width:760px){.legacy-daily-recommend{left:10px;right:10px;top:10px;bottom:auto;z-index:10050;width:auto;max-height:calc(100dvh - 92px);overflow:auto}.legacy-detail-filters .legacy-filter-row{grid-template-columns:1fr}}
   
 .view-hidden{display:none!important}.song-dates{display:none;padding:0 12px 12px 58px;border-bottom:1px solid var(--line)}.song-dates.open{display:block}.song-dates-title{font-size:11px;color:var(--muted);margin:5px 0 8px}.song-date-list{display:flex;gap:6px;flex-wrap:wrap;align-items:center}.unregistered-song-rows .song-row{position:relative}.unregistered-row-actions{grid-column:1/-1;justify-self:end;display:flex;gap:5px;align-items:center;margin-left:auto;flex-wrap:wrap}.unregistered-row-actions .small-button{white-space:nowrap}.loading-note{padding:22px 12px;text-align:center;color:var(--muted);font-size:12px}@media(max-width:760px){.unregistered-row-actions{width:100%;margin:6px 0 0 0}.unregistered-song-rows .song-row{flex-wrap:wrap}.unregistered-song-rows .song-dates{padding-left:12px}}
 
@@ -954,7 +954,10 @@
     .filter-button { border:1px solid var(--line); color:var(--text); background:#fff; }
     .filter-button:hover { background:#f4f7ff; border-color:#d8e2ff; }
     /* 통계·변경 기록 화면에서는 노래책 전용 상단 경로와 곡 수를 표시하지 않음 */
-    .top-line.non-songbook-page { display:none; }
+    .top-line.non-songbook-page { display:none !important; }
+    .toolbar.view-hidden { display:none !important; }
+    .date-group-filter-match { color:#526fe0 !important; }
+    .date-group-filter-mismatch { color:#aeb4bf !important; opacity:.78; }
     /* 검색·장르·정렬은 상단 고정 영역, 노래목록만 독립 스크롤 */
     .toolbar-select-row select { color-scheme:light; background-color:#fff; }
     .song-list { min-height:0; overflow-y:auto; }
@@ -1583,6 +1586,19 @@
     }
     function countFor(song) { return datesFor(song).length; }
     function dateString(record) { return String(record?.date||'').trim().replace(/[./]/g,'-'); }
+    function dateMatchesActiveFilters(record) {
+      const monthMatch=!monthFilter?.value||dateString(record).startsWith(monthFilter.value);
+      const recent=state.detailFilterState?.recentDays||'전체';
+      const recentMatch=recent==='전체'||window.__badabiDateWithin(record,recent);
+      return monthMatch&&recentMatch;
+    }
+    function hasActiveDateFilter() {
+      return !!monthFilter?.value||(state.detailFilterState?.recentDays||'전체')!=='전체';
+    }
+    function recordsForDateSort(song) {
+      const records=datesFor(song);
+      return hasActiveDateFilter()?records.filter(dateMatchesActiveFilters):records;
+    }
     function dateSortKey(record) {
       const raw=dateString(record);
       const match=raw.match(/^(\d{4})-(\d{1,2})-(\d{1,2})\s*(?:\((\d+)\))?$/);
@@ -1702,10 +1718,7 @@
           item.title='해당 날짜가 포함된 월의 노래 보기';
           item.addEventListener('click',e=>{e.stopPropagation();monthFilter.value=rawDate.slice(0,7);applyFilters();const row=rowsContainer.querySelector('.song-row');row?.scrollIntoView({behavior:'smooth',block:'center'});});
         }
-        const monthMismatch=!!monthFilter?.value&&!rawDate.startsWith(monthFilter.value);
-        const recent=state.detailFilterState?.recentDays||'전체';
-        const recentMismatch=recent!=='전체'&&!window.__badabiDateWithin(record,recent);
-        if(monthMismatch||recentMismatch)item.classList.add('date-filter-mismatch');
+        if(hasActiveDateFilter()&&!dateMatchesActiveFilters(record))item.classList.add('date-filter-mismatch');
         list.append(item);
       });
       detail.append(list); return detail;
@@ -1731,7 +1744,7 @@
         return a;
       }
       const songDateKey=song=>{
-        const keys=datesFor(song).map(dateSortKey).filter(Boolean);
+        const keys=recordsForDateSort(song).map(dateSortKey).filter(Boolean);
         if(!keys.length)return null;
         return keys.reduce((chosen,key)=>{
           const comparison=compareDateSortKeys(key,chosen);
@@ -1791,7 +1804,7 @@
       if(state.sort.startsWith('가수순'))return String(song.artist||'가수 미상').trim()||'가수 미상';
       if(!state.sort.startsWith('날짜순'))return '';
       const desc=state.sort.endsWith('↓');
-      const records=datesFor(song).map(record=>({record,key:dateSortKey(record)})).filter(item=>item.key);
+      const records=recordsForDateSort(song).map(record=>({record,key:dateSortKey(record)})).filter(item=>item.key);
       if(!records.length)return '날짜 기록 없음';
       records.sort((a,b)=>compareDateSortKeys(a.key,b.key));
       const chosen=desc?records[records.length-1]:records[0];
@@ -1808,7 +1821,13 @@
           icon.innerHTML=state.sort.startsWith('가수순')
             ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="3.5"></circle><path d="M5 20c.6-3.3 3.2-5.2 7-5.2s6.4 1.9 7 5.2"></path></svg>'
             : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15.5" rx="2"></rect><path d="M7.5 3.5v3M16.5 3.5v3M3.5 9.5h17"></path></svg>';
-          const label=document.createElement('span');label.textContent=group;heading.append(icon,label);fragment.append(heading);
+          const label=document.createElement('span');label.textContent=group;heading.append(icon,label);
+          if(state.sort.startsWith('날짜순')&&hasActiveDateFilter()){
+            const groupDate=group.replace(/\s*\(\d+\)$/,'');
+            const matched=datesFor(song).some(record=>dateString(record)===group&&dateMatchesActiveFilters(record));
+            heading.classList.add(matched?'date-group-filter-match':'date-group-filter-mismatch');
+          }
+          fragment.append(heading);
           previousGroup=group;
         }
         const registeredIndex=state.songs.findIndex(x=>identity(x)===identity(song));
@@ -2876,7 +2895,7 @@ function exportAdminXlsx(){
       const openVod=()=>{const records=datesFor(song).slice().sort(dateSort);for(const record of records){const raw=dateString(record).replace(/\s*\(\d+\)$/,'').trim();const vod=state.stats.vodSources.find(v=>String(v.date||'')===String(record.date||''))||state.stats.vodSources.find(v=>String(v.date||'').replace(/\(\d+\)$/,'')===raw);if(vod?.url){window.open(vodSeekUrl(vod.url,record.time),'_blank','noopener');return;}}toast('연결된 VOD가 없습니다.');};
       row.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();openVod();});
       row.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();openVod();}});
-      host.append(row,makeDateDetail(song));
+      host.append(row);
     });
     popup.hidden=false;
   }
