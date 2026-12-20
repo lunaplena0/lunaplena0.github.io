@@ -958,8 +958,10 @@
     /* 통계·변경 기록 화면에서는 노래책 전용 상단 경로와 곡 수를 표시하지 않음 */
     .top-line.non-songbook-page { display:none !important; }
     .toolbar.view-hidden { display:none !important; }
-    .song-group-heading.date-filter-match { color:#526fe0 !important; background:#eef3ff; border:1px solid #cbd8ff; border-radius:7px; padding:7px 9px; }
-    .song-group-heading.date-filter-mismatch { color:#aeb4bf !important; background:#f6f7f9; border:1px solid #eceef2; border-radius:7px; opacity:.72; padding:7px 9px; }
+    .song-group-heading.date-filter-match,
+    .song-group-heading.date-sort-filter-match { color:#526fe0 !important; background:#eef3ff !important; border:1px solid #cbd8ff !important; border-radius:7px; padding:7px 9px; opacity:1 !important; }
+    .song-group-heading.date-filter-mismatch,
+    .song-group-heading.date-sort-filter-mismatch { color:#aeb4bf !important; background:#f6f7f9 !important; border:1px solid #eceef2 !important; border-radius:7px; opacity:.72 !important; padding:7px 9px; }
     /* 검색·장르·정렬은 상단 고정 영역, 노래목록만 독립 스크롤 */
     .toolbar-select-row select { color-scheme:light; background-color:#fff; }
     .song-list { min-height:0; overflow-y:auto; }
@@ -1890,9 +1892,13 @@
             : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15.5" rx="2"></rect><path d="M7.5 3.5v3M16.5 3.5v3M3.5 9.5h17"></path></svg>';
           const label=document.createElement('span');label.textContent=group;heading.append(icon,label);
           if(state.sort.startsWith('날짜순')&&hasActiveDateFilter()){
-            // 그룹 헤더도 정렬 기준으로 선택된 날짜 자체의 필터 판정을 그대로 적용합니다.
-            const groupRecord=dateGroupRecord(song);
-            if(groupRecord)applyDateMatchStyle(heading,groupRecord);
+            // 날짜별 정렬의 그룹 제목은 정렬용으로 걸러진 recordsForDateSort 결과를 재사용하지 않고,
+            // 실제 곡의 원본 날짜 기록에서 현재 그룹 날짜와 일치하는 기록을 찾아 필터를 다시 판정합니다.
+            // 이렇게 해야 정렬 기준과 강조 판정이 서로의 결과를 덮어쓰지 않습니다.
+            const groupRecord=datesFor(song).find(record=>dateString(record)===group);
+            const matched=!!groupRecord&&dateMatchesActiveFilters(groupRecord);
+            heading.classList.toggle('date-sort-filter-match',matched);
+            heading.classList.toggle('date-sort-filter-mismatch',!matched);
           }
           fragment.append(heading);
           previousGroup=group;
