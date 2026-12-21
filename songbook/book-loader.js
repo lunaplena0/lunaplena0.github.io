@@ -24,14 +24,14 @@
   let hideScheduled = false;
 
   const pages = [
-    'z-index:30;--lz:1;--d:.2s;animation-duration:1.1s',
-    'z-index:29;--lz:2;--d:.22s',
-    'z-index:28;--lz:3;--d:.34s',
-    'z-index:27;--lz:4;--d:.46s',
-    'z-index:26;--lz:5;--d:.58s',
-    'z-index:25;--lz:6;--d:.7s',
-    'z-index:24'
-  ];
+  'z-index:30;--lz:1;--d:.1s;animation-duration:1.25s',
+  'z-index:29;--lz:2;--d:.18s',
+  'z-index:28;--lz:3;--d:.26s',
+  'z-index:27;--lz:4;--d:.34s',
+  'z-index:26;--lz:5;--d:.42s',
+  'z-index:25;--lz:6;--d:.50s',
+  'z-index:24'
+];
 
   const overlay = document.createElement('div');
   overlay.id = 'badabiBookLoader';
