@@ -2761,11 +2761,110 @@
       if(day.backup===true&&!jsonSaved.length)messages.push('JSON 백업 저장');
       return messages;
     }
+
+function removeSongbookLogMessage(day, message) {
+  // 노래 기록 추가
+  if (message.startsWith('노래기록 ')) {
+    day.recordAdded = 0;
+    day.recordAddedRegistered = 0;
+    day.recordAddedUnregistered = 0;
+    return;
+  }
+
+  // 가수명 일괄 수정
+  if (message.startsWith('가수명 일괄 수정')) {
+    day.artistBulkChanged = 0;
+    return;
+  }
+
+  // 노래 추가 및 삭제
+  if (message.startsWith('노래책에 노래 ')) {
+    day.songAdded = 0;
+    day.songAddedNames = [];
+    return;
+  }
+
+  if (message.startsWith('노래책에서 노래 ')) {
+    day.songDeleted = 0;
+    day.songDeletedNames = [];
+    return;
+  }
+
+  // 등록곡 / 미등록곡 이동
+  if (message.startsWith('미등록곡에서 노래책으로')) {
+    day.movedToRegistered = [];
+    return;
+  }
+
+  if (message.startsWith('노래책에서 미등록곡으로')) {
+    day.movedToUnregistered = [];
+    return;
+  }
+
+  // 노래 정보 수정
+  if (message.startsWith('노래책 수정') || message.startsWith('미등록곡 수정')) {
+    const titleLine = message.split('\n')[1] || '';
+    const titles = titleLine.replace(/^- /, '').split(' → ');
+    const index = (day.songUpdated || []).findIndex(item =>
+      (item.before?.title || '제목없음') === titles[0] &&
+      (item.after?.title || '제목없음') === titles[1]
+    );
+
+    if (index >= 0) day.songUpdated.splice(index, 1);
+    return;
+  }
+
+  // JSON 저장 / 교체
+  if (message.startsWith('JSON 저장 (')) {
+    const value = message.slice(7, -1);
+    const index = (day.jsonSaved || []).indexOf(value);
+    if (index >= 0) day.jsonSaved.splice(index, 1);
+    return;
+  }
+
+  if (message.startsWith('JSON 교체 (')) {
+    const value = message.slice(7, -1);
+    const index = (day.jsonReplaced || []).indexOf(value);
+    if (index >= 0) day.jsonReplaced.splice(index, 1);
+    return;
+  }
+
+  // 검색 데이터 변경
+  if (message.startsWith('검색 데이터 변경')) {
+    day.searchData = { added: [], deleted: [], changed: [] };
+    return;
+  }
+
+  // VOD 변경기록
+  const vodTypes = [
+    ['VOD 날짜 추가 (', 'vodAdded'],
+    ['VOD 날짜 삭제 (', 'vodDeleted'],
+    ['VOD 날짜 변경 (', 'vodChanged']
+  ];
+
+  for (const [prefix, field] of vodTypes) {
+    if (message.startsWith(prefix)) {
+      const value = message.slice(prefix.length, -1);
+      const index = (day[field] || []).indexOf(value);
+      if (index >= 0) day[field].splice(index, 1);
+      return;
+    }
+  }
+
+  // JSON 백업
+  if (message === 'JSON 백업 저장') {
+    day.backup = false;
+  }
+}
+
 function renderLogDays(host,days,messageBuilder,label) {
       host.replaceChildren();
       const visible=(Array.isArray(days)?days:[]).map(day=>({
         day,
-        messages:messageBuilder(day).map((message,index)=>({message,key:`${index}:${message}`})).filter(item=>!(Array.isArray(day.deletedMessages)&&day.deletedMessages.includes(item.key))),
+        messages:messageBuilder(day).map((message,index)=>({
+  message,
+  key:`${index}:${message}`
+})),
         manualNotes:Array.isArray(day.manualNotes)?day.manualNotes:[]
       })).filter(x=>(state.authenticated&&state.role==='admin')||x.messages.length||x.manualNotes.length).sort((a,b)=>String(b.day.date||'').localeCompare(String(a.day.date||'')));
       if(!visible.length){host.textContent='저장된 변경 기록이 없습니다.';return;}
@@ -2795,7 +2894,10 @@ function renderLogDays(host,days,messageBuilder,label) {
             const del=document.createElement('button');del.type='button';del.className='log-message-delete';del.textContent='삭제';del.title='이 기록만 삭제';
             del.addEventListener('click',async()=>{
               if(!confirm('이 변경 기록 한 건만 삭제할까요?'))return;
-              try{await persistDay(day.date,d=>{d.deletedMessages=Array.isArray(d.deletedMessages)?d.deletedMessages:[];if(!d.deletedMessages.includes(message))d.deletedMessages.push(key);});toast('선택한 기록을 삭제했습니다.');}
+              try{await persistDay(day.date,d=>{
+  d.deletedMessages=Array.isArray(d.deletedMessages)?d.deletedMessages:[];
+  if(!d.deletedMessages.includes(message))d.deletedMessages.push(key);
+});toast('선택한 기록을 삭제했습니다.');}
               catch(error){alert(error.message||'기록 삭제에 실패했습니다.');}
             });row.append(del);
           }
