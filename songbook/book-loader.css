@@ -1,115 +1,131 @@
-/* 바다비 노래책 전용 로딩 화면 */
+/* 바다비 노래책 로딩 화면 - 기존 정상 작동 애니메이션 복구본 */
 #badabiBookLoader.badabi-loader-overlay{
   --book-blue:#526fe0;
+  --book-blue-mid:#7890f2;
   --book-blue-deep:#4059c6;
   --book-line:#e6eaf5;
-  position:fixed!important;
-  inset:0!important;
-  z-index:20000!important;
-  display:grid!important;
-  place-items:center!important;
-  box-sizing:border-box!important;
-  background:rgba(248,249,252,.96)!important;
+  position:fixed;
+  inset:0;
+  z-index:20000;
+  display:grid;
+  place-items:center;
+  box-sizing:border-box;
+  background:rgba(248,249,252,.96);
   -webkit-backdrop-filter:blur(5px);
   backdrop-filter:blur(5px);
   opacity:1;
   visibility:visible;
   transition:opacity .28s ease,visibility .28s ease;
 }
+
 #badabiBookLoader.badabi-loader-overlay.is-done{
-  opacity:0!important;
-  visibility:hidden!important;
-  pointer-events:none!important;
+  opacity:0;
+  visibility:hidden;
+  pointer-events:none;
 }
+
 #badabiBookLoader .badabi-loader{
-  display:grid!important;
-  justify-items:center!important;
-  gap:17px!important;
-  color:#68738f!important;
-  font-family:"Noto Sans KR","Noto Sans",sans-serif!important;
+  display:grid;
+  justify-items:center;
+  gap:17px;
+  color:#68738f;
+  font-family:"Noto Sans KR","Noto Sans",sans-serif;
 }
+
+/* 아래 책 이동 및 페이지 회전 설정은 이전 정상 작동 버전의 구조를 유지합니다. */
 #badabiBookLoader .book{
-  position:relative!important;
-  display:block!important;
-  width:88px!important;
-  height:116px!important;
-  perspective:900px;
-  transform-style:preserve-3d;
-  animation:badabiBookFloat 1.25s cubic-bezier(.22,1,.36,1) .08s both;
+  position:relative;
+  width:88px;
+  height:116px;
+  perspective:680px;
+  animation:badabiShift 1.25s cubic-bezier(.22,1,.36,1) .1s forwards;
   filter:drop-shadow(0 10px 13px rgba(45,61,125,.18));
 }
-#badabiBookLoader .book>.leaf,
-#badabiBookLoader .book>.back-cover{
-  position:absolute!important;
-  inset:0!important;
-  box-sizing:border-box!important;
-  border-radius:3px 7px 7px 3px!important;
+
+#badabiBookLoader .leaf,
+#badabiBookLoader .back-cover{
+  position:absolute;
+  inset:0;
+  box-sizing:border-box;
+  border-radius:3px 7px 7px 3px;
 }
-#badabiBookLoader .book>.back-cover{
-  z-index:0!important;
-  background:linear-gradient(135deg,#6d86ed 0%,#526fe0 55%,#4059c6 100%)!important;
+
+#badabiBookLoader .back-cover{
+  z-index:0;
+  background:linear-gradient(135deg,var(--book-blue-mid),var(--book-blue) 55%,var(--book-blue-deep));
   box-shadow:inset 6px 0 0 rgba(255,255,255,.15),0 5px 13px rgba(64,89,198,.2);
 }
-#badabiBookLoader .book>.back-cover::before{
+
+#badabiBookLoader .back-cover::before{
   content:"";
   position:absolute;
-  left:8px;top:0;bottom:0;width:2px;
+  left:8px;
+  top:0;
+  bottom:0;
+  width:2px;
   background:rgba(255,255,255,.25);
 }
-#badabiBookLoader .book>.back-cover::after{
+
+#badabiBookLoader .back-cover::after{
   content:"";
   position:absolute;
-  top:4px;right:-4px;bottom:4px;width:5px;
+  top:4px;
+  right:-4px;
+  bottom:4px;
+  width:5px;
   border-radius:0 3px 3px 0;
   background:repeating-linear-gradient(to bottom,#dfe5fb 0 2px,#fff 2px 4px);
 }
-#badabiBookLoader .book>.leaf{
-  position:absolute!important;
-  z-index:var(--lz,1);
+
+/* 중요: 표지를 포함한 모든 leaf가 동일한 기존 페이지 넘김 애니메이션을 사용합니다. */
+#badabiBookLoader .leaf{
   transform-origin:left center;
   transform-style:preserve-3d;
-  animation:badabiPageTurn .92s cubic-bezier(.22,1,.36,1) var(--d,.12s) both;
+  animation:badabiFlip .95s cubic-bezier(.22,1,.36,1) var(--d,.12s) forwards;
 }
-#badabiBookLoader .book>.leaf .face{
-  position:absolute!important;
-  inset:0!important;
-  display:block!important;
-  box-sizing:border-box!important;
+
+#badabiBookLoader .face{
+  position:absolute;
+  inset:0;
+  box-sizing:border-box;
   overflow:hidden;
-  border:1px solid var(--book-line)!important;
-  border-radius:3px 6px 6px 3px!important;
-  background:linear-gradient(90deg,#f2f5ff 0%,#fff 15%,#fff 100%)!important;
+  border:1px solid var(--book-line);
+  border-radius:3px 6px 6px 3px;
+  background:linear-gradient(90deg,#f2f5ff 0%,#fff 15%,#fff 100%);
   box-shadow:inset 7px 0 10px -8px rgba(35,48,90,.24),0 3px 7px rgba(35,48,90,.08);
   backface-visibility:hidden;
 }
-#badabiBookLoader .book>.leaf .face::before{
+
+#badabiBookLoader .face:not(.back)::before{
   content:"";
   position:absolute;
-  left:15px;right:9px;top:24px;height:1px;
+  left:15px;
+  right:9px;
+  top:24px;
+  height:1px;
   background:#e9edf8;
   box-shadow:0 10px 0 #e9edf8,0 20px 0 #e9edf8,0 30px 0 #e9edf8;
 }
-#badabiBookLoader .book>.leaf .face.back{
+
+#badabiBookLoader .face.back{
   transform:rotateY(180deg);
-  border-radius:6px 3px 3px 6px!important;
+  border-radius:6px 3px 3px 6px;
 }
-/* 표지도 내부 페이지와 함께 회전하도록 설정 */
-#badabiBookLoader .book>.leaf.cover{
-  z-index:30;
-  transform-origin:left center;
-  transform-style:preserve-3d;
-  animation:badabiCoverOpen 1.1s cubic-bezier(.22,.8,.25,1) .2s both;
+
+/* 표지의 색과 글자만 변경하고 회전 애니메이션은 공통 leaf 규칙을 그대로 사용합니다. */
+#badabiBookLoader .cover .face:not(.back){
+  border:0;
+  border-radius:3px 7px 7px 3px;
+  background:linear-gradient(145deg,#7890f2 0%,#526fe0 54%,#4059c6 100%);
+  box-shadow:inset 6px 0 0 rgba(255,255,255,.16),inset -1px 0 0 rgba(31,48,126,.15),0 4px 10px rgba(42,61,145,.18);
 }
-#badabiBookLoader .book>.leaf.cover>.face:not(.back){
-  border:0!important;
-  border-radius:3px 7px 7px 3px!important;
-  background:linear-gradient(145deg,#7890f2 0%,#526fe0 54%,#4059c6 100%)!important;
-  box-shadow:inset 6px 0 0 rgba(255,255,255,.16),inset -1px 0 0 rgba(31,48,126,.15),0 4px 10px rgba(42,61,145,.18)!important;
-}
-#badabiBookLoader .book>.leaf.cover>.face:not(.back)::before{
+
+#badabiBookLoader .cover .face:not(.back)::before{
   content:"♫";
   position:absolute;
-  top:25px;left:0;right:0;
+  top:25px;
+  left:0;
+  right:0;
   height:auto;
   background:none;
   box-shadow:none;
@@ -120,10 +136,13 @@
   line-height:1;
   text-align:center;
 }
-#badabiBookLoader .book>.leaf.cover>.face:not(.back)::after{
+
+#badabiBookLoader .cover .face:not(.back)::after{
   content:"바다비 노래책";
   position:absolute;
-  top:66px;left:4px;right:4px;
+  top:66px;
+  left:4px;
+  right:4px;
   color:#fff;
   font-family:"Noto Sans KR",sans-serif;
   font-size:9px;
@@ -132,38 +151,35 @@
   text-align:center;
   white-space:nowrap;
 }
-#badabiBookLoader .book>.leaf.cover>.face.back{
-  background:linear-gradient(215deg,#526fe0,#4059c6)!important;
-}
-#badabiBookLoader .badabi-loader>span{
-  display:block!important;
-  color:#68738f!important;
-  font-size:13px!important;
-  font-weight:600!important;
-  letter-spacing:-.2px;
-}
-@keyframes badabiBookFloat{
-  0%{transform:translateX(0) translateY(3px) scale(.96)}
-  100%{transform:translateX(13px) translateY(0) scale(1)}
-}
-@keyframes badabiPageTurn{
-  0%{
-    transform:rotateY(0deg);
-  }
-  100%{
-    transform:rotateY(-174deg);
-  }
+
+#badabiBookLoader .cover .face.back{
+  background:linear-gradient(215deg,#526fe0,#4059c6);
 }
 
-@keyframes badabiCoverOpen{
-  0%{
-    transform:rotateY(0deg);
-  }
-  100%{
-    transform:rotateY(-174deg);
-  }
+#badabiBookLoader .badabi-loader>span{
+  display:block;
+  color:#68738f;
+  font-size:13px;
+  font-weight:600;
+  letter-spacing:-.2px;
 }
+
+/* 이전 정상 작동 버전의 핵심: 49%에서 겹침 순서를 올리고, 50% 이후 페이지별 z-index로 복귀 */
+@keyframes badabiShift{
+  to{transform:translateX(38px)}
+}
+
+@keyframes badabiFlip{
+  0%{transform:rotateY(0)}
+  49%{z-index:50}
+  50%,100%{transform:rotateY(-178deg);z-index:var(--lz)}
+}
+
 @media(prefers-reduced-motion:reduce){
-  #badabiBookLoader .book,#badabiBookLoader .book>.leaf{animation-duration:.01ms!important;animation-delay:0ms!important}
+  #badabiBookLoader .book,
+  #badabiBookLoader .leaf{
+    animation-duration:.01ms!important;
+    animation-delay:0ms!important;
+  }
   #badabiBookLoader.badabi-loader-overlay{transition:none}
 }
