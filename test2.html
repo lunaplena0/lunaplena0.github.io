@@ -2816,14 +2816,14 @@ function removeSongbookLogMessage(day, message) {
 
   // JSON 저장 / 교체
   if (message.startsWith('JSON 저장 (')) {
-    const value = message.slice(7, -1);
+    const value = message.slice(9, -1);
     const index = (day.jsonSaved || []).indexOf(value);
     if (index >= 0) day.jsonSaved.splice(index, 1);
     return;
   }
 
   if (message.startsWith('JSON 교체 (')) {
-    const value = message.slice(7, -1);
+    const value = message.slice(9, -1);
     const index = (day.jsonReplaced || []).indexOf(value);
     if (index >= 0) day.jsonReplaced.splice(index, 1);
     return;
@@ -2894,11 +2894,23 @@ function renderLogDays(host,days,messageBuilder,label) {
             const del=document.createElement('button');del.type='button';del.className='log-message-delete';del.textContent='삭제';del.title='이 기록만 삭제';
             del.addEventListener('click',async()=>{
               if(!confirm('이 변경 기록 한 건만 삭제할까요?'))return;
-              try{await persistDay(day.date,d=>{
-  d.deletedMessages=Array.isArray(d.deletedMessages)?d.deletedMessages:[];
-  if(!d.deletedMessages.includes(message))d.deletedMessages.push(key);
-});toast('선택한 기록을 삭제했습니다.');}
-              catch(error){alert(error.message||'기록 삭제에 실패했습니다.');}
+              try {
+  await persistDay(day.date, d => {
+    removeSongbookLogMessage(d, message);
+
+    // 기존 화면 숨김 방식 데이터 제거
+    delete d.deletedMessages;
+
+    // 실제 원본 데이터에서 삭제됐는지 확인
+    if (songbookLogMessages(d).includes(message)) {
+      throw new Error('기록을 삭제하지 못했습니다. 삭제 대상 데이터를 확인해주세요.');
+    }
+  });
+
+  toast('선택한 기록을 삭제했습니다.');
+} catch (error) {
+  alert(error.message || '기록 삭제에 실패했습니다.');
+}
             });row.append(del);
           }
           list.append(row);
