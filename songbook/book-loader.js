@@ -1,6 +1,6 @@
 (() => {
   const STORAGE_KEY = 'badabiBookLoaderLastShownDate';
-  const MIN_VISIBLE_MS = 1200;
+  const MIN_VISIBLE_MS = 2500;
 
   // 브라우저의 현지 날짜를 기준으로 하루에 한 번만 표시합니다.
   const getLocalDateKey = () => {
