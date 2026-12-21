@@ -24,7 +24,7 @@
   let hideScheduled = false;
 
   const pages = [
-    'z-index:30;--lz:1;--d:.1s;animation-duration:1.1s',
+    'z-index:30;--lz:1;--d:.2s;animation-duration:1.1s',
     'z-index:29;--lz:2;--d:.22s',
     'z-index:28;--lz:3;--d:.34s',
     'z-index:27;--lz:4;--d:.46s',
