@@ -2376,7 +2376,10 @@
       fetchPublicJSON(API.pronunciation+Date.now()).then(r=>{if(r?.success&&r?.found&&r.data&&typeof r.data==='object'&&!Array.isArray(r.data)){state.pronunciation=r.data;state.pronunciationSource={...r.data};window.__syncBadabiDataViews?.();}}).catch(e=>console.warn('발음 사전 로드 실패:',e));
     }
     function renderGenreFilters() {
-      const host=$('genreOptions');host.innerHTML='';
+  const host = $('genreOptions');
+  if (!host) return;
+
+  host.innerHTML = '';
       const standard=['KPOP','JPOP','POP','기타연주'];
       [...standard,...(allGenres().filter(g=>!standard.some(x=>x.toLowerCase()===g.toLowerCase())))].forEach(g=>{
         const b=document.createElement('button');b.className='filter-chip';b.dataset.genre=g;b.textContent=g;
