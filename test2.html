@@ -8,8 +8,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;500;600;700;800&family=Noto+Sans+KR:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/songbook/book-loader.css">
-<script src="/songbook/book-loader.js" defer></script>
+<link rel="stylesheet" href=".songbook/book-loader.css">
+<script src=".songbook/book-loader.js" defer></script>
 <style>
     :root {
       color-scheme: light;
@@ -2329,6 +2329,9 @@
           emptyNote.hidden=false;emptyNote.textContent='노래목록을 불러오지 못했습니다. 잠시 후 다시 시도해주세요.';
           toast('노래책 데이터를 불러오지 못했습니다.');
         }
+      }finally{
+        // 데이터 로드 성공/실패 및 캐시 대체 표시 여부와 관계없이 전체 화면 로더를 종료합니다.
+        window.hideBookLoader?.();
       }
       fetchPublicJSON(API.pronunciation+Date.now()).then(r=>{if(r?.success&&r?.found&&r.data&&typeof r.data==='object'&&!Array.isArray(r.data)){state.pronunciation=r.data;state.pronunciationSource={...r.data};window.__syncBadabiDataViews?.();}}).catch(e=>console.warn('발음 사전 로드 실패:',e));
     }
