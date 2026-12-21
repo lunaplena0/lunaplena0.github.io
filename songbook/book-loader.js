@@ -24,12 +24,12 @@
   let hideScheduled = false;
 
   const pages = [
-  'z-index:30;--lz:1;--d:.10s',
-  'z-index:29;--lz:2;--d:.35s',
-  'z-index:28;--lz:3;--d:.60s',
-  'z-index:27;--lz:4;--d:.85s',
-  'z-index:26;--lz:5;--d:1.10s',
-  'z-index:25;--lz:6;--d:1.35s',
+  'z-index:30;--lz:1;--d:.05s',
+  'z-index:29;--lz:2;--d:.23s',
+  'z-index:28;--lz:3;--d:.41s',
+  'z-index:27;--lz:4;--d:.59s',
+  'z-index:26;--lz:5;--d:.77s',
+  'z-index:25;--lz:6;--d:.95s',
   'z-index:24'
 ];
 
