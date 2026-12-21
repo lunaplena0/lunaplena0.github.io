@@ -1485,6 +1485,60 @@
       .feature-modal button.danger:not(:disabled):hover,.modal-backdrop button.danger:not(:disabled):hover,.log-delete-button:hover{background-color:#fff0f1!important;border-color:#efc4c9!important;color:#c64f5c!important;}
     }
 
+
+
+    /* 최종 호버 규칙: 닫기/삭제/체크박스 설정 행의 역할별 색상 통일 */
+    .never-played-heading-actions #neverPlayedClose,
+    .never-played-heading-actions #neverPlayedClose:hover,
+    .never-played-heading-actions #neverPlayedClose:focus-visible{
+      background-color:var(--blue-soft)!important;
+      border-color:var(--blue)!important;
+      color:var(--blue)!important;
+      box-shadow:0 1px 4px rgba(82,111,224,.10)!important;
+    }
+    .never-played-heading-actions #neverPlayedClose:hover{
+      background-color:#e7edff!important;
+      border-color:#c4d2ff!important;
+      color:#405fd0!important;
+    }
+
+    /* 삭제 동작은 위치와 관계없이 붉은색 호버로 통일 */
+    .feature-modal button.danger:not(:disabled):hover,
+    .modal-backdrop button.danger:not(:disabled):hover,
+    button.edit-date-remove-btn.danger:not(:disabled):hover,
+    button.admin-search-row-delete.danger:not(:disabled):hover,
+    button.log-delete-button:not(:disabled):hover{
+      background-color:#fff0f1!important;
+      border-color:#efc4c9!important;
+      color:#c64f5c!important;
+      box-shadow:0 1px 4px rgba(198,79,92,.10)!important;
+    }
+    .feature-modal button.danger:not(:disabled),
+    .modal-backdrop button.danger:not(:disabled),
+    button.edit-date-remove-btn.danger:not(:disabled),
+    button.admin-search-row-delete.danger:not(:disabled){
+      color:#bd5260;
+    }
+
+    /* 체크박스가 포함된 설정 행도 포인터 호버 시 연한 파란색으로 강조 */
+    .filter-panel label:has(input[type="checkbox"]),
+    .recommend-settings-modal label:has(input[type="checkbox"]),
+    .legacy-setting-toggle,
+    .legacy-autocomplete-toggle,
+    .include-unregistered-setting{
+      border-radius:7px;
+      transition:background-color .14s ease,border-color .14s ease,box-shadow .14s ease;
+    }
+    .filter-panel label:has(input[type="checkbox"]):hover,
+    .recommend-settings-modal label:has(input[type="checkbox"]):hover,
+    .legacy-setting-toggle:hover,
+    .legacy-autocomplete-toggle:hover,
+    .include-unregistered-setting:hover{
+      background-color:var(--ui-hover-bg)!important;
+      border-color:var(--ui-hover-border)!important;
+      box-shadow:0 1px 4px rgba(82,111,224,.08);
+    }
+
 </style>
 </head>
 <body>
@@ -2466,7 +2520,7 @@
       const suggestions=document.createElement('div');suggestions.className='song-autocomplete-list edit-song-date-suggestions';suggestions.setAttribute('role','listbox');
       dateWrap.append(date,suggestions);
       const time=document.createElement('input');time.type='text';time.inputMode='numeric';time.className='edit-song-time-value';time.placeholder='HH:MM';time.value=String(record.time||'');time.setAttribute('aria-label','부른 시간');
-      const remove=document.createElement('button');remove.type='button';remove.className='edit-date-remove-btn';remove.textContent='삭제';remove.title='이 기록 삭제';
+      const remove=document.createElement('button');remove.type='button';remove.className='edit-date-remove-btn danger';remove.textContent='삭제';remove.title='이 기록 삭제';
       const renderSuggestions=()=>{
         const keyword=date.value.trim().replace(/[./]/g,'-').toLowerCase();suggestions.innerHTML='';
         if(!keyword){suggestions.classList.remove('active');return;}
@@ -2664,7 +2718,7 @@ function renderLogDays(host,days,messageBuilder,label) {
         const left=document.createElement('span');left.textContent=`${v.date} · ${v.url}`;left.style.minWidth='0';left.style.overflowWrap='anywhere';
         const actions=document.createElement('div');actions.className='vod-row-actions';
         const edit=document.createElement('button');edit.type='button';edit.className='small-button';edit.textContent='수정';edit.onclick=()=>{editingVodDate=v.date;$('vodDate').value=v.date;$('vodUrl').value=v.url;$('vodError').textContent='';$('vodSave').textContent='수정';$('vodDate').focus();};
-        const del=document.createElement('button');del.type='button';del.className='small-button';del.textContent='삭제';del.onclick=async()=>{if(!confirm(`${v.date} VOD를 삭제할까요?`))return;const index=state.stats.vodSources.findIndex(x=>x.date===v.date);if(index<0)return;const removed=state.stats.vodSources.splice(index,1)[0];try{await saveFile('songlist',currentSonglistPayload());if(editingVodDate===v.date){editingVodDate=null;$('vodDate').value='';$('vodUrl').value='';$('vodSave').textContent='추가';}renderVodManageList();renderStats();toast('VOD를 삭제했습니다.');}catch(e){state.stats.vodSources.push(removed);$('vodError').textContent=e.message;renderVodManageList();}};
+        const del=document.createElement('button');del.type='button';del.className='small-button danger';del.textContent='삭제';del.onclick=async()=>{if(!confirm(`${v.date} VOD를 삭제할까요?`))return;const index=state.stats.vodSources.findIndex(x=>x.date===v.date);if(index<0)return;const removed=state.stats.vodSources.splice(index,1)[0];try{await saveFile('songlist',currentSonglistPayload());if(editingVodDate===v.date){editingVodDate=null;$('vodDate').value='';$('vodUrl').value='';$('vodSave').textContent='추가';}renderVodManageList();renderStats();toast('VOD를 삭제했습니다.');}catch(e){state.stats.vodSources.push(removed);$('vodError').textContent=e.message;renderVodManageList();}};
         actions.append(edit,del);row.append(left,actions);host.append(row);
       });
     }
@@ -3297,7 +3351,7 @@ async function renameAdminArtist(){
     const row=document.createElement('div');row.className='admin-search-data-row';
     const key=document.createElement('input');key.type='text';key.className='admin-search-original';key.placeholder='원문 입력 (예: Everything)';key.value=original;
     const value=document.createElement('input');value.type='text';value.className='admin-search-reading';value.placeholder='검색 발음 입력 (예: 에브리띵)';value.value=reading;
-    const del=document.createElement('button');del.type='button';del.className='admin-search-row-delete';del.textContent='삭제';del.addEventListener('click',()=>row.remove());
+    const del=document.createElement('button');del.type='button';del.className='admin-search-row-delete danger';del.textContent='삭제';del.addEventListener('click',()=>row.remove());
     const fields=document.createElement('div');fields.className='admin-search-data-fields';fields.append(key,value);row.append(fields,del);$('toolSearchRows').append(row);
   }
   function buildSongDataReport(){
