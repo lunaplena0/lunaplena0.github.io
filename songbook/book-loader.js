@@ -42,7 +42,7 @@
         ${pages.map((s, i) => `<div class="leaf${i === 0 ? ' cover' : ''}" style="${s}"><div class="face"></div><div class="face back"></div></div>`).join('')}
         <div class="back-cover"></div>
       </div>
-      <span>🎵 바다비 노래책을 불러오는 중…</span>
+      <span>🎵 바다비 노래책을 불러오는 중 🎵 . . .</span>
     </div>
   `;
 
