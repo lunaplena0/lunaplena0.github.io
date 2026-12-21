@@ -2876,8 +2876,18 @@ function renderLogDays(host,days,messageBuilder,label) {
         let day=data.days.find(x=>x.date===date);
         if(!day){day={date,recordAdded:0,songAdded:0,songDeleted:0,songAddedNames:[],songDeletedNames:[],songUpdated:[],movedToUnregistered:[],movedToRegistered:[],jsonSaved:[],jsonReplaced:[],searchData:{added:[],deleted:[],changed:[]},vodAdded:[],vodDeleted:[],vodChanged:[],backup:false};data.days.push(day);}
         mutator(day);
-        data.days.sort((a,b)=>String(b.date).localeCompare(String(a.date)));
-        await saveFile('songbooklog',data);
+
+// 해당 날짜에 남은 변경 기록이 하나도 없다면 날짜 객체 자체를 제거
+const hasMessages = songbookLogMessages(day).length > 0;
+const hasManualNotes = Array.isArray(day.manualNotes) && day.manualNotes.length > 0;
+
+if (!hasMessages && !hasManualNotes) {
+  data.days = data.days.filter(x => String(x.date) !== String(date));
+}
+
+data.days.sort((a,b)=>String(b.date).localeCompare(String(a.date)));
+
+await saveFile('songbooklog',data);
         await loadLogs();
       };
       visible.forEach(({day,messages,manualNotes})=>{
