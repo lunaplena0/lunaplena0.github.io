@@ -1654,7 +1654,7 @@
         <div class="toolbar-main-row">
           <label class="search-wrap">
             <span class="search-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="10.8" cy="10.8" r="6.6"></circle><path d="m16 16 4.2 4.2"></path></svg></span>
-            <input id="songSearch" type="search" placeholder="노래, 가수, 태그 검색..." autocomplete="off">
+            <input id="songSearch" type="search" placeholder="노래, 가수 검색..." autocomplete="off">
             <button type="button" class="search-clear-button" id="songSearchClear" aria-label="검색어 지우기" title="검색어 지우기">×</button>
           </label>
           <div class="filter-control-row">
@@ -3010,7 +3010,15 @@ await saveFile('songbooklog',data);
     }
 
 
-    searchInput.addEventListener('input',applyFilters);
+    // 검색어 입력이 끝난 뒤 0.5초 후에만 실제 필터링을 실행합니다.
+    let searchDebounceTimer=null;
+    searchInput.addEventListener('input',()=>{
+      clearTimeout(searchDebounceTimer);
+      searchDebounceTimer=setTimeout(()=>{
+        searchDebounceTimer=null;
+        applyFilters();
+      },500);
+    });
 
     
     function positionMobileFilterPanel(){
@@ -3405,13 +3413,13 @@ async function renameAdminArtist(){
       const kind=document.createElement('span');kind.className='legacy-search-kind';kind.textContent=item.kind;
       const value=document.createElement('strong');value.textContent=item.value;
       b.append(kind,value);b.addEventListener('mousedown',e=>e.preventDefault());
-      b.addEventListener('click',()=>{searchInput.value=item.search;host.classList.remove('active');applyFilters();});
+      b.addEventListener('click',()=>{clearTimeout(searchDebounceTimer);searchDebounceTimer=null;searchInput.value=item.search;host.classList.remove('active');applyFilters();});
       host.append(b);
     });host.classList.toggle('active',results.length>0);
   }
   const searchClearButton=$('songSearchClear');
   const syncSearchClearButton=()=>{if(searchClearButton)searchClearButton.hidden=!searchInput.value;};
-  searchClearButton?.addEventListener('click',()=>{searchInput.value='';syncSearchClearButton();$('songSearchAutocomplete')?.classList.remove('active');applyFilters();searchInput.focus();});
+  searchClearButton?.addEventListener('click',()=>{clearTimeout(searchDebounceTimer);searchDebounceTimer=null;searchInput.value='';syncSearchClearButton();$('songSearchAutocomplete')?.classList.remove('active');applyFilters();searchInput.focus();});
   searchInput.addEventListener('input',()=>{syncSearchClearButton();renderLegacySearchAutocomplete();});
   searchInput.addEventListener('focus',renderLegacySearchAutocomplete);
   syncSearchClearButton();
