@@ -2392,25 +2392,32 @@
     function syncTopGenreSelect(){
       const select=$('genreTopSelect'); if(!select)return;
       const current=state.selectedGenre||'';
-      select.innerHTML='<option value="">전체 장르</option>';
       const standard=['KPOP','JPOP','POP','기타연주'];
-      [...standard,...allGenres().filter(g=>!standard.some(x=>x.toLowerCase()===g.toLowerCase())), '그 외'].forEach(g=>{
-        if([...select.options].some(o=>o.value===g))return;
-        const option=document.createElement('option');option.value=g;option.textContent=g;select.append(option);
+      // 노래 데이터에서 실제 장르를 다시 수집하고, 대소문자/앞뒤 공백 중복을 정리합니다.
+      const seen=new Set();
+      const genres=[...standard,...allGenres(),'그 외'].filter(value=>{
+        const genre=String(value??'').trim();
+        const key=genre.toLocaleLowerCase('ko');
+        if(!genre||seen.has(key))return false;
+        seen.add(key);return true;
       });
-      select.value=current;
+      const fragment=document.createDocumentFragment();
+      const allOption=document.createElement('option');
+      allOption.value='';allOption.textContent='전체 장르';fragment.append(allOption);
+      genres.forEach(genre=>{
+        const option=document.createElement('option');
+        option.value=genre;option.textContent=genre;fragment.append(option);
+      });
+      select.replaceChildren(fragment);
+      select.value=[...select.options].some(option=>option.value===current)?current:'';
       const settingsSelect=$('settingsGenreSelect');
       if(settingsSelect){
-        settingsSelect.innerHTML=select.innerHTML;
-        settingsSelect.value=current;
+        settingsSelect.replaceChildren(...[...select.options].map(option=>option.cloneNode(true)));
+        settingsSelect.value=select.value;
       }
-
-      // 옵션을 동적으로 교체한 뒤 커스텀 드롭다운에도 즉시 반영합니다.
-      [select,settingsSelect].filter(Boolean).forEach(target=>{
-        const styledRoot=target.closest('.styled-select');
-        styledRoot?._buildMenu?.();
-        styledRoot?._refresh?.();
-      });
+      // 네이티브 select의 옵션을 바꾼 뒤 커스텀 트리거의 선택 표시도 즉시 동기화합니다.
+      select.closest('.styled-select')?._refresh?.();
+      settingsSelect?.closest('.styled-select')?._refresh?.();
     }
     $('genreTopSelect')?.addEventListener('change',e=>{
       state.selectedGenre=e.target.value;
@@ -3095,6 +3102,8 @@ await saveFile('songbooklog',data);
       const menu=document.createElement('div');menu.className='styled-select-menu';menu.setAttribute('role','listbox');menu.hidden=true;
       root._menu=menu;
       function buildMenu(){
+        // 상단 장르 메뉴는 열기 직전에 최신 노래 데이터 기준으로 옵션을 재생성합니다.
+        if(select.id==='genreTopSelect'&&select.options.length<=1)syncTopGenreSelect();
         menu.replaceChildren();
         const groups=[...select.querySelectorAll('optgroup')];
         const sourceGroups=groups.length?groups:[{label:'',querySelectorAll:()=>[...select.querySelectorAll('option')]}];
