@@ -2014,13 +2014,20 @@
       if(ak&&bk)return compareDateSortKeys(bk,ak);
       return dateString(b).localeCompare(dateString(a),'ko',{numeric:true}) || String(b.time||'').localeCompare(String(a.time||''));
     }
-    function genreKey(value) { return String(value||'').trim().toLocaleLowerCase('ko'); }
+    function genreKey(value) {
+      return String(value??'').normalize('NFC').replace(/[\\s\\u00a0]+/g,' ').trim().toLocaleLowerCase('ko');
+    }
+    function songGenre(song) {
+      return String(song?.genre??'').normalize('NFC').replace(/[\\s\\u00a0]+/g,' ').trim();
+    }
     function allGenres() {
-      return [...new Map(state.songs.map(song=>String(song.genre||'').trim()).filter(Boolean).map(genre=>[genreKey(genre),genre])).values()].sort((a,b)=>a.localeCompare(b,'ko'));
+      const registered=[...(state.songs||[]),...(state.stats.registeredSongs||[])];
+      return [...new Map(registered.map(songGenre).filter(Boolean).map(genre=>[genreKey(genre),genre])).values()].sort((a,b)=>a.localeCompare(b,'ko'));
     }
     function unregisteredOnlyGenres() {
       const registeredGenreKeys=new Set(allGenres().map(genreKey));
-      return [...new Set((state.stats.unregisteredSongs||[]).map(song=>String(song.genre||'').trim()).filter(genre=>genre&&!registeredGenreKeys.has(genreKey(genre))))];
+      const unregistered=Array.isArray(state.stats.unregisteredSongs)?state.stats.unregisteredSongs:[];
+      return [...new Set(unregistered.map(songGenre).filter(genre=>genre&&!registeredGenreKeys.has(genreKey(genre))))].sort((a,b)=>a.localeCompare(b,'ko'));
     }
     function pronunciationMatches(term, song) {
       const keys = [song.title,song.artist].filter(Boolean);
@@ -2427,8 +2434,12 @@
         settingsSelect.replaceChildren(...[...select.options].map(option=>option.cloneNode(true)));
         settingsSelect.value=select.value;
       }
-      select.closest('.styled-select')?._refresh?.();
-      settingsSelect?.closest('.styled-select')?._refresh?.();
+      const topStyled=select.closest('.styled-select');
+      topStyled?._buildMenu?.();
+      topStyled?._refresh?.();
+      const settingsStyled=settingsSelect?.closest('.styled-select');
+      settingsStyled?._buildMenu?.();
+      settingsStyled?._refresh?.();
     }
     $('genreTopSelect')?.addEventListener('change',e=>{
       state.selectedGenre=e.target.value;
@@ -3090,7 +3101,15 @@ await saveFile('songbooklog',data);
       renderUnregistered();
     }
     document.querySelectorAll('[data-sort]').forEach(button=>button.addEventListener('click',()=>changeSongSort(button.dataset.sort)));
-    $('includeUnregisteredToggle').addEventListener('change',e=>{state.includeUnregistered=!!e.target.checked;renderGenreFilters();applyFilters();});
+    $('includeUnregisteredToggle').addEventListener('change',e=>{
+      state.includeUnregistered=!!e.target.checked;
+      if(!state.includeUnregistered&&state.selectedGenre==='그 외')state.selectedGenre='';
+      applyFilters();
+      renderGenreFilters();
+      // 커스텀 드롭다운이 네이티브 옵션 변경 전의 목록을 들고 있지 않도록 즉시 동기화합니다.
+      $('genreTopSelect')?.closest('.styled-select')?._buildMenu?.();
+      $('genreTopSelect')?.closest('.styled-select')?._refresh?.();
+    });
     ['sortSelect','unregisteredSortSelect','settingsSortSelect'].forEach(id=>$(id)?.addEventListener('change',e=>changeSongSort(e.target.value)));
     const styledSelects = new WeakMap();
     function closeStyledSelects(except=null){
