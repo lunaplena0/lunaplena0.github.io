@@ -2014,7 +2014,14 @@
       if(ak&&bk)return compareDateSortKeys(bk,ak);
       return dateString(b).localeCompare(dateString(a),'ko',{numeric:true}) || String(b.time||'').localeCompare(String(a.time||''));
     }
-    function allGenres() { return [...new Set(state.songs.map(s=>String(s.genre||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'ko')); }
+    function genreKey(value) { return String(value||'').trim().toLocaleLowerCase('ko'); }
+    function allGenres() {
+      return [...new Map(state.songs.map(song=>String(song.genre||'').trim()).filter(Boolean).map(genre=>[genreKey(genre),genre])).values()].sort((a,b)=>a.localeCompare(b,'ko'));
+    }
+    function unregisteredOnlyGenres() {
+      const registeredGenreKeys=new Set(allGenres().map(genreKey));
+      return [...new Set((state.stats.unregisteredSongs||[]).map(song=>String(song.genre||'').trim()).filter(genre=>genre&&!registeredGenreKeys.has(genreKey(genre))))];
+    }
     function pronunciationMatches(term, song) {
       const keys = [song.title,song.artist].filter(Boolean);
       return keys.some(k => normalize(state.pronunciation[k]||'').includes(term) || normalize(k).includes(term));
@@ -2172,8 +2179,14 @@
     }
     function matchesGenre(song) {
       if(!state.selectedGenre)return true;
-      if(state.selectedGenre==='그 외')return !['KPOP','JPOP','POP','기타연주'].includes(String(song.genre||'').toUpperCase()) && !['KPOP','JPOP','POP','기타연주'].includes(song.genre||'');
-      return String(song.genre||'').toLowerCase()===state.selectedGenre.toLowerCase();
+      const songGenreKey=genreKey(song.genre);
+      if(state.selectedGenre==='그 외'){
+        const isUnregistered=(state.stats.unregisteredSongs||[]).includes(song);
+        if(!isUnregistered||!songGenreKey)return false;
+        const registeredGenreKeys=new Set(allGenres().map(genreKey));
+        return !registeredGenreKeys.has(songGenreKey);
+      }
+      return songGenreKey===genreKey(state.selectedGenre);
     }
     function applyFilters() {
       const term=normalize(searchInput.value);
@@ -2376,31 +2389,29 @@
       fetchPublicJSON(API.pronunciation+Date.now()).then(r=>{if(r?.success&&r?.found&&r.data&&typeof r.data==='object'&&!Array.isArray(r.data)){state.pronunciation=r.data;state.pronunciationSource={...r.data};window.__syncBadabiDataViews?.();}}).catch(e=>console.warn('발음 사전 로드 실패:',e));
     }
     function renderGenreFilters() {
-  const host = $('genreOptions');
-  if (!host) return;
-
-  host.innerHTML = '';
-      const standard=['KPOP','JPOP','POP','기타연주'];
-      [...standard,...(allGenres().filter(g=>!standard.some(x=>x.toLowerCase()===g.toLowerCase())))].forEach(g=>{
+      const host = $('genreOptions');
+      if (!host) return;
+      host.innerHTML = '';
+      const genres=allGenres();
+      genres.forEach(g=>{
         const b=document.createElement('button');b.className='filter-chip';b.dataset.genre=g;b.textContent=g;
         b.onclick=()=>{state.selectedGenre=state.selectedGenre===g?'':g;host.querySelectorAll('button').forEach(x=>x.classList.toggle('selected',x.dataset.genre===state.selectedGenre));applyFilters();};host.append(b);
       });
-      const other=document.createElement('button');other.className='filter-chip';other.dataset.genre='그 외';other.textContent='그 외';
-      other.onclick=()=>{state.selectedGenre=state.selectedGenre==='그 외'?'':'그 외';host.querySelectorAll('button').forEach(x=>x.classList.toggle('selected',x.dataset.genre===state.selectedGenre));applyFilters();};host.append(other);
+      const hasUnregistered=state.includeUnregistered&&unregisteredOnlyGenres().length>0;
+      if(hasUnregistered){
+        const other=document.createElement('button');other.className='filter-chip';other.dataset.genre='그 외';other.textContent='그 외';
+        other.onclick=()=>{state.selectedGenre=state.selectedGenre==='그 외'?'':'그 외';host.querySelectorAll('button').forEach(x=>x.classList.toggle('selected',x.dataset.genre===state.selectedGenre));applyFilters();};host.append(other);
+      }
       syncTopGenreSelect();
+      host.querySelectorAll('button').forEach(x=>x.classList.toggle('selected',x.dataset.genre===state.selectedGenre));
     }
     function syncTopGenreSelect(){
       const select=$('genreTopSelect'); if(!select)return;
       const current=state.selectedGenre||'';
-      const standard=['KPOP','JPOP','POP','기타연주'];
-      // 노래 데이터에서 실제 장르를 다시 수집하고, 대소문자/앞뒤 공백 중복을 정리합니다.
-      const seen=new Set();
-      const genres=[...standard,...allGenres(),'그 외'].filter(value=>{
-        const genre=String(value??'').trim();
-        const key=genre.toLocaleLowerCase('ko');
-        if(!genre||seen.has(key))return false;
-        seen.add(key);return true;
-      });
+      // 등록곡 장르는 개별 표시하고, 등록곡 장르와 겹치지 않는 미등록곡 장르가 있을 때만 '그 외'를 표시합니다.
+      const genres=allGenres();
+      const hasUnregistered=state.includeUnregistered&&unregisteredOnlyGenres().length>0;
+      if(hasUnregistered)genres.push('그 외');
       const fragment=document.createDocumentFragment();
       const allOption=document.createElement('option');
       allOption.value='';allOption.textContent='전체 장르';fragment.append(allOption);
@@ -2410,12 +2421,12 @@
       });
       select.replaceChildren(fragment);
       select.value=[...select.options].some(option=>option.value===current)?current:'';
+      state.selectedGenre=select.value;
       const settingsSelect=$('settingsGenreSelect');
       if(settingsSelect){
         settingsSelect.replaceChildren(...[...select.options].map(option=>option.cloneNode(true)));
         settingsSelect.value=select.value;
       }
-      // 네이티브 select의 옵션을 바꾼 뒤 커스텀 트리거의 선택 표시도 즉시 동기화합니다.
       select.closest('.styled-select')?._refresh?.();
       settingsSelect?.closest('.styled-select')?._refresh?.();
     }
@@ -3079,7 +3090,7 @@ await saveFile('songbooklog',data);
       renderUnregistered();
     }
     document.querySelectorAll('[data-sort]').forEach(button=>button.addEventListener('click',()=>changeSongSort(button.dataset.sort)));
-    $('includeUnregisteredToggle').addEventListener('change',e=>{state.includeUnregistered=!!e.target.checked;applyFilters();});
+    $('includeUnregisteredToggle').addEventListener('change',e=>{state.includeUnregistered=!!e.target.checked;renderGenreFilters();applyFilters();});
     ['sortSelect','unregisteredSortSelect','settingsSortSelect'].forEach(id=>$(id)?.addEventListener('change',e=>changeSongSort(e.target.value)));
     const styledSelects = new WeakMap();
     function closeStyledSelects(except=null){
