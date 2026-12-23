@@ -2399,7 +2399,18 @@
         const option=document.createElement('option');option.value=g;option.textContent=g;select.append(option);
       });
       select.value=current;
-      const settingsSelect=$('settingsGenreSelect');if(settingsSelect){settingsSelect.innerHTML=select.innerHTML;settingsSelect.value=current;}
+      const settingsSelect=$('settingsGenreSelect');
+      if(settingsSelect){
+        settingsSelect.innerHTML=select.innerHTML;
+        settingsSelect.value=current;
+      }
+
+      // 옵션을 동적으로 교체한 뒤 커스텀 드롭다운에도 즉시 반영합니다.
+      [select,settingsSelect].filter(Boolean).forEach(target=>{
+        const styledRoot=target.closest('.styled-select');
+        styledRoot?._buildMenu?.();
+        styledRoot?._refresh?.();
+      });
     }
     $('genreTopSelect')?.addEventListener('change',e=>{
       state.selectedGenre=e.target.value;
@@ -3136,7 +3147,7 @@ await saveFile('songbooklog',data);
         buildMenu();refresh();root.classList.add('open');trigger.setAttribute('aria-expanded','true');
         document.body.append(menu);positionMenu();
       });
-      const parent=select.parentNode;parent.insertBefore(root,select);root.append(trigger,select);root._refresh=refresh;
+      const parent=select.parentNode;parent.insertBefore(root,select);root.append(trigger,select);root._refresh=refresh;root._buildMenu=buildMenu;
       select.addEventListener('change',()=>{refresh();});
       const observer=new MutationObserver(()=>{if(!menu.hidden)buildMenu();refresh();});
       observer.observe(select,{childList:true,subtree:true,attributes:true,characterData:true});
