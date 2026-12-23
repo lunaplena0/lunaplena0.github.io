@@ -315,10 +315,7 @@
       letter-spacing: -.6px;
     }
     .summary-dot {   }
-    
-    
-    .song-row {  }
-    .song-title { cursor: copy; }
+.song-title { cursor: copy; }
     .song-title:hover { color: var(--blue); text-decoration: underline; text-underline-offset: 3px; }
     .date-filter {
       height: 34px;
@@ -458,10 +455,7 @@
       .toolbar-select-row .genre-top-select { width:100px; max-width:100px; flex-basis:100px; }
       .toolbar-select-row #sortSelect { width:155px; max-width:155px; min-width:155px; }
     }
-
-
-    .filter-control-row{}
-    .filter-panel{top:calc(100% + 7px);left:auto;right:0;max-height:min(72vh,560px);overflow:hidden;padding:0;display:none;}
+.filter-panel{top:calc(100% + 7px);left:auto;right:0;max-height:min(72vh,560px);overflow:hidden;padding:0;display:none;}
     .filter-panel.open{display:flex;flex-direction:column;}
     .filter-panel-heading{position:sticky;top:0;z-index:2;display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0;padding:13px 15px;background:#fff;flex:0 0 auto;}
     .filter-panel-heading-actions{display:flex;align-items:center;gap:7px;}
@@ -476,8 +470,7 @@
     .song-date-link{padding:4px 7px!important;min-height:25px;}
     .song-date-link.date-filter-mismatch{background:#f3f4f6!important;border-color:#e7e9ed!important;opacity:.78;}
     .song-row-limit{display:inline-flex;align-items:center;padding:3px 7px;border-radius:5px;background:#f1f5ff;color:#6476b7;font-size:10px;font-weight:650;white-space:nowrap;}
-    .legacy-search-suggestion{}
-    .legacy-search-kind{flex:0 0 auto;padding:3px 6px;border-radius:5px;background:#edf3ff;color:#5871c7!important;font-size:10px!important;font-weight:700;}
+.legacy-search-kind{flex:0 0 auto;padding:3px 6px;border-radius:5px;background:#edf3ff;color:#5871c7!important;font-size:10px!important;font-weight:700;}
     .legacy-autocomplete-toggle{display:none!important;}
     .filter-panel .legacy-autocomplete-toggle{display:flex!important;padding:10px 15px;background:#fafbfe;flex:0 0 auto;}
     .log-entry-head{display:flex;align-items:center;justify-content:space-between;gap:10px;}
@@ -1355,9 +1348,7 @@
       line-height:1.4;
       cursor:pointer;
     }
-    .filter-panel .legacy-filter-toggle:hover,
-    .filter-panel .include-unregistered-setting:hover{}
-    .filter-panel .legacy-filter-toggle input,
+.filter-panel .legacy-filter-toggle input,
     .filter-panel .include-unregistered-setting input{flex:0 0 17px;}
     .filter-panel .legacy-filter-toggle span,
     .filter-panel .include-unregistered-setting{font-family:inherit;}
@@ -1636,6 +1627,29 @@
     .filter-panel .filter-setting-group .legacy-filter-toggle{display:flex;flex-wrap:wrap;padding:7px 0!important;border:0!important;}
     .filter-panel .filter-setting-group .filter-setting-title{margin-bottom:4px;}
     .filter-panel .filter-setting-group .legacy-filter-toggle .filter-setting-title{flex:0 0 100%;}
+/* 필터 설정 행: 검색 자동완성과 미등록곡 옵션의 시작점·hover 위치 통일 */
+.filter-panel .include-unregistered-setting{
+  display:flex!important;align-items:center!important;gap:9px!important;
+  box-sizing:border-box!important;width:100%!important;min-height:38px!important;
+  margin:0!important;padding:7px 0!important;border:0!important;
+  border-radius:7px!important;transform:none!important;
+  transition:background-color .14s ease!important;
+}
+.filter-panel .include-unregistered-setting:hover{
+  padding:7px 0!important;transform:none!important;
+  background:var(--blue-soft)!important;border:0!important;box-shadow:none!important;
+}
+.filter-panel .legacy-filter-toggle{
+  box-sizing:border-box!important;width:100%!important;min-height:38px!important;
+  margin:0!important;padding:7px 0!important;transform:none!important;
+}
+.filter-panel .legacy-filter-toggle:hover{
+  padding:7px 0!important;transform:none!important;
+}
+.filter-panel-content>.filter-group:has(.include-unregistered-setting){
+  padding:10px 15px!important;
+}
+.filter-panel .unregistered-setting-help{margin:2px 0 0 25px!important;}
 </style>
 </head>
 <body>
@@ -1670,8 +1684,8 @@
             <button class="small-button" id="vodManageButton" hidden>VOD 관리</button>
             <select class="sort-select" id="sortSelect" aria-label="노래 정렬">
               <optgroup label="가수별 정렬">
-                <option value="가수순↑">[ # · 0 · 가 · A ]</option>
-                <option value="가수순↓">[ A · 가 · 0 · # ]</option>
+                <option value="가수순↑">[ 0 › 가 › A › # ]</option>
+                <option value="가수순↓">[ # › A › 가 › 0 ]</option>
               </optgroup>
               <optgroup label="횟수별 정렬">
                 <option value="횟수순↓">[ 많이 부른 순 ]</option>
@@ -2014,7 +2028,21 @@
       if(ak&&bk)return compareDateSortKeys(bk,ak);
       return dateString(b).localeCompare(dateString(a),'ko',{numeric:true}) || String(b.time||'').localeCompare(String(a.time||''));
     }
-    function allGenres() { return [...new Set(state.songs.map(s=>String(s.genre||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'ko')); }
+    function genreKey(value) {
+      return String(value??'').normalize('NFC').replace(/[\\s\\u00a0]+/g,' ').trim().toLocaleLowerCase('ko');
+    }
+    function songGenre(song) {
+      return String(song?.genre??'').normalize('NFC').replace(/[\\s\\u00a0]+/g,' ').trim();
+    }
+    function allGenres() {
+      const registered=[...(state.songs||[]),...(state.stats.registeredSongs||[])];
+      return [...new Map(registered.map(songGenre).filter(Boolean).map(genre=>[genreKey(genre),genre])).values()].sort((a,b)=>a.localeCompare(b,'ko'));
+    }
+    function unregisteredOnlyGenres() {
+      const registeredGenreKeys=new Set(allGenres().map(genreKey));
+      const unregistered=Array.isArray(state.stats.unregisteredSongs)?state.stats.unregisteredSongs:[];
+      return [...new Set(unregistered.map(songGenre).filter(genre=>genre&&!registeredGenreKeys.has(genreKey(genre))))].sort((a,b)=>a.localeCompare(b,'ko'));
+    }
     function pronunciationMatches(term, song) {
       const keys = [song.title,song.artist].filter(Boolean);
       return keys.some(k => normalize(state.pronunciation[k]||'').includes(term) || normalize(k).includes(term));
@@ -2172,8 +2200,14 @@
     }
     function matchesGenre(song) {
       if(!state.selectedGenre)return true;
-      if(state.selectedGenre==='그 외')return !['KPOP','JPOP','POP','기타연주'].includes(String(song.genre||'').toUpperCase()) && !['KPOP','JPOP','POP','기타연주'].includes(song.genre||'');
-      return String(song.genre||'').toLowerCase()===state.selectedGenre.toLowerCase();
+      const songGenreKey=genreKey(song.genre);
+      if(state.selectedGenre==='그 외'){
+        const isUnregistered=(state.stats.unregisteredSongs||[]).includes(song);
+        if(!isUnregistered||!songGenreKey)return false;
+        const registeredGenreKeys=new Set(allGenres().map(genreKey));
+        return !registeredGenreKeys.has(songGenreKey);
+      }
+      return songGenreKey===genreKey(state.selectedGenre);
     }
     function applyFilters() {
       const term=normalize(searchInput.value);
@@ -2376,30 +2410,50 @@
       fetchPublicJSON(API.pronunciation+Date.now()).then(r=>{if(r?.success&&r?.found&&r.data&&typeof r.data==='object'&&!Array.isArray(r.data)){state.pronunciation=r.data;state.pronunciationSource={...r.data};window.__syncBadabiDataViews?.();}}).catch(e=>console.warn('발음 사전 로드 실패:',e));
     }
     function renderGenreFilters() {
-  const host = $('genreOptions');
-  if (!host) return;
-
-  host.innerHTML = '';
-      const standard=['KPOP','JPOP','POP','기타연주'];
-      [...standard,...(allGenres().filter(g=>!standard.some(x=>x.toLowerCase()===g.toLowerCase())))].forEach(g=>{
+      const host = $('genreOptions');
+      if (!host) return;
+      host.innerHTML = '';
+      const genres=allGenres();
+      genres.forEach(g=>{
         const b=document.createElement('button');b.className='filter-chip';b.dataset.genre=g;b.textContent=g;
         b.onclick=()=>{state.selectedGenre=state.selectedGenre===g?'':g;host.querySelectorAll('button').forEach(x=>x.classList.toggle('selected',x.dataset.genre===state.selectedGenre));applyFilters();};host.append(b);
       });
-      const other=document.createElement('button');other.className='filter-chip';other.dataset.genre='그 외';other.textContent='그 외';
-      other.onclick=()=>{state.selectedGenre=state.selectedGenre==='그 외'?'':'그 외';host.querySelectorAll('button').forEach(x=>x.classList.toggle('selected',x.dataset.genre===state.selectedGenre));applyFilters();};host.append(other);
+      const hasUnregistered=state.includeUnregistered&&unregisteredOnlyGenres().length>0;
+      if(hasUnregistered){
+        const other=document.createElement('button');other.className='filter-chip';other.dataset.genre='그 외';other.textContent='그 외';
+        other.onclick=()=>{state.selectedGenre=state.selectedGenre==='그 외'?'':'그 외';host.querySelectorAll('button').forEach(x=>x.classList.toggle('selected',x.dataset.genre===state.selectedGenre));applyFilters();};host.append(other);
+      }
       syncTopGenreSelect();
+      host.querySelectorAll('button').forEach(x=>x.classList.toggle('selected',x.dataset.genre===state.selectedGenre));
     }
     function syncTopGenreSelect(){
       const select=$('genreTopSelect'); if(!select)return;
       const current=state.selectedGenre||'';
-      select.innerHTML='<option value="">전체 장르</option>';
-      const standard=['KPOP','JPOP','POP','기타연주'];
-      [...standard,...allGenres().filter(g=>!standard.some(x=>x.toLowerCase()===g.toLowerCase())), '그 외'].forEach(g=>{
-        if([...select.options].some(o=>o.value===g))return;
-        const option=document.createElement('option');option.value=g;option.textContent=g;select.append(option);
+      // 등록곡 장르는 개별 표시하고, 등록곡 장르와 겹치지 않는 미등록곡 장르가 있을 때만 '그 외'를 표시합니다.
+      const genres=allGenres();
+      const hasUnregistered=state.includeUnregistered&&unregisteredOnlyGenres().length>0;
+      if(hasUnregistered)genres.push('그 외');
+      const fragment=document.createDocumentFragment();
+      const allOption=document.createElement('option');
+      allOption.value='';allOption.textContent='전체 장르';fragment.append(allOption);
+      genres.forEach(genre=>{
+        const option=document.createElement('option');
+        option.value=genre;option.textContent=genre;fragment.append(option);
       });
-      select.value=current;
-      const settingsSelect=$('settingsGenreSelect');if(settingsSelect){settingsSelect.innerHTML=select.innerHTML;settingsSelect.value=current;}
+      select.replaceChildren(fragment);
+      select.value=[...select.options].some(option=>option.value===current)?current:'';
+      state.selectedGenre=select.value;
+      const settingsSelect=$('settingsGenreSelect');
+      if(settingsSelect){
+        settingsSelect.replaceChildren(...[...select.options].map(option=>option.cloneNode(true)));
+        settingsSelect.value=select.value;
+      }
+      const topStyled=select.closest('.styled-select');
+      topStyled?._buildMenu?.();
+      topStyled?._refresh?.();
+      const settingsStyled=settingsSelect?.closest('.styled-select');
+      settingsStyled?._buildMenu?.();
+      settingsStyled?._refresh?.();
     }
     $('genreTopSelect')?.addEventListener('change',e=>{
       state.selectedGenre=e.target.value;
@@ -3010,7 +3064,15 @@ await saveFile('songbooklog',data);
     }
 
 
-    searchInput.addEventListener('input',applyFilters);
+    // 검색어 입력이 끝난 뒤 0.5초 후에만 실제 필터링을 실행합니다.
+    let searchDebounceTimer=null;
+    searchInput.addEventListener('input',()=>{
+      clearTimeout(searchDebounceTimer);
+      searchDebounceTimer=setTimeout(()=>{
+        searchDebounceTimer=null;
+        applyFilters();
+      },500);
+    });
 
     
     function positionMobileFilterPanel(){
@@ -3053,7 +3115,15 @@ await saveFile('songbooklog',data);
       renderUnregistered();
     }
     document.querySelectorAll('[data-sort]').forEach(button=>button.addEventListener('click',()=>changeSongSort(button.dataset.sort)));
-    $('includeUnregisteredToggle').addEventListener('change',e=>{state.includeUnregistered=!!e.target.checked;applyFilters();});
+    $('includeUnregisteredToggle').addEventListener('change',e=>{
+      state.includeUnregistered=!!e.target.checked;
+      if(!state.includeUnregistered&&state.selectedGenre==='그 외')state.selectedGenre='';
+      applyFilters();
+      renderGenreFilters();
+      // 커스텀 드롭다운이 네이티브 옵션 변경 전의 목록을 들고 있지 않도록 즉시 동기화합니다.
+      $('genreTopSelect')?.closest('.styled-select')?._buildMenu?.();
+      $('genreTopSelect')?.closest('.styled-select')?._refresh?.();
+    });
     ['sortSelect','unregisteredSortSelect','settingsSortSelect'].forEach(id=>$(id)?.addEventListener('change',e=>changeSongSort(e.target.value)));
     const styledSelects = new WeakMap();
     function closeStyledSelects(except=null){
@@ -3076,6 +3146,8 @@ await saveFile('songbooklog',data);
       const menu=document.createElement('div');menu.className='styled-select-menu';menu.setAttribute('role','listbox');menu.hidden=true;
       root._menu=menu;
       function buildMenu(){
+        // 상단 장르 메뉴는 열기 직전에 최신 노래 데이터 기준으로 옵션을 재생성합니다.
+        if(select.id==='genreTopSelect'&&select.options.length<=1)syncTopGenreSelect();
         menu.replaceChildren();
         const groups=[...select.querySelectorAll('optgroup')];
         const sourceGroups=groups.length?groups:[{label:'',querySelectorAll:()=>[...select.querySelectorAll('option')]}];
@@ -3128,7 +3200,7 @@ await saveFile('songbooklog',data);
         buildMenu();refresh();root.classList.add('open');trigger.setAttribute('aria-expanded','true');
         document.body.append(menu);positionMenu();
       });
-      const parent=select.parentNode;parent.insertBefore(root,select);root.append(trigger,select);root._refresh=refresh;
+      const parent=select.parentNode;parent.insertBefore(root,select);root.append(trigger,select);root._refresh=refresh;root._buildMenu=buildMenu;
       select.addEventListener('change',()=>{refresh();});
       const observer=new MutationObserver(()=>{if(!menu.hidden)buildMenu();refresh();});
       observer.observe(select,{childList:true,subtree:true,attributes:true,characterData:true});
@@ -3405,13 +3477,13 @@ async function renameAdminArtist(){
       const kind=document.createElement('span');kind.className='legacy-search-kind';kind.textContent=item.kind;
       const value=document.createElement('strong');value.textContent=item.value;
       b.append(kind,value);b.addEventListener('mousedown',e=>e.preventDefault());
-      b.addEventListener('click',()=>{searchInput.value=item.search;host.classList.remove('active');applyFilters();});
+      b.addEventListener('click',()=>{clearTimeout(searchDebounceTimer);searchDebounceTimer=null;searchInput.value=item.search;host.classList.remove('active');applyFilters();});
       host.append(b);
     });host.classList.toggle('active',results.length>0);
   }
   const searchClearButton=$('songSearchClear');
   const syncSearchClearButton=()=>{if(searchClearButton)searchClearButton.hidden=!searchInput.value;};
-  searchClearButton?.addEventListener('click',()=>{searchInput.value='';syncSearchClearButton();$('songSearchAutocomplete')?.classList.remove('active');applyFilters();searchInput.focus();});
+  searchClearButton?.addEventListener('click',()=>{clearTimeout(searchDebounceTimer);searchDebounceTimer=null;searchInput.value='';syncSearchClearButton();$('songSearchAutocomplete')?.classList.remove('active');applyFilters();searchInput.focus();});
   searchInput.addEventListener('input',()=>{syncSearchClearButton();renderLegacySearchAutocomplete();});
   searchInput.addEventListener('focus',renderLegacySearchAutocomplete);
   syncSearchClearButton();
@@ -3794,28 +3866,3 @@ async function renameAdminArtist(){
 </body>
 </html>
 
-<style>
-/* 필터 설정 행: 검색 자동완성과 미등록곡 옵션의 시작점·hover 위치 통일 */
-.filter-panel .include-unregistered-setting{
-  display:flex!important;align-items:center!important;gap:9px!important;
-  box-sizing:border-box!important;width:100%!important;min-height:38px!important;
-  margin:0!important;padding:7px 0!important;border:0!important;
-  border-radius:7px!important;transform:none!important;
-  transition:background-color .14s ease!important;
-}
-.filter-panel .include-unregistered-setting:hover{
-  padding:7px 0!important;transform:none!important;
-  background:var(--blue-soft)!important;border:0!important;box-shadow:none!important;
-}
-.filter-panel .legacy-filter-toggle{
-  box-sizing:border-box!important;width:100%!important;min-height:38px!important;
-  margin:0!important;padding:7px 0!important;transform:none!important;
-}
-.filter-panel .legacy-filter-toggle:hover{
-  padding:7px 0!important;transform:none!important;
-}
-.filter-panel-content>.filter-group:has(.include-unregistered-setting){
-  padding:10px 15px!important;
-}
-.filter-panel .unregistered-setting-help{margin:2px 0 0 25px!important;}
-</style>
