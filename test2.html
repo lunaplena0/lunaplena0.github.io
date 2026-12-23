@@ -727,7 +727,7 @@
 
     
     .legacy-search-container{position:relative;width:100%;}.legacy-search-wrap{position:relative;}.legacy-search-suggestions{display:none;position:absolute;z-index:30;top:calc(100% + 5px);left:0;right:0;max-height:280px;overflow:auto;padding:5px;background:#fff;border:1px solid var(--line);border-radius:10px;box-shadow:0 12px 28px #26395b20;}.legacy-search-suggestions.active{display:block;}.legacy-search-suggestion{display:flex;width:100%;align-items:center;justify-content:flex-start;gap:9px;padding:9px 10px;border:0;border-radius:7px;background:transparent;text-align:left;cursor:pointer;}.legacy-search-suggestion:hover{background:#edf4ff;}.legacy-search-suggestion strong{font-size:12px;}.legacy-search-suggestion span{font-size:11px;color:var(--muted);}.legacy-autocomplete-toggle{display:flex;align-items:center;gap:6px;margin-top:7px;color:var(--muted);font-size:11px;}
-    .legacy-admin-autocomplete{position:relative;min-width:0;}.legacy-admin-autocomplete>input{width:100%;}.legacy-admin-suggestions{display:none;position:absolute;z-index:40;top:calc(100% + 4px);left:0;right:0;max-height:180px;overflow:auto;padding:4px;background:#fff;border:1px solid var(--line);border-radius:8px;box-shadow:0 8px 20px #26395b20;}.legacy-admin-suggestions.active{display:grid;}.legacy-admin-suggestions button{border:0;background:transparent;text-align:left;padding:6px 8px;border-radius:5px;cursor:pointer;font-size:12px;line-height:1.4;}.legacy-admin-suggestions button:hover{background:#edf4ff;}.legacy-daily-recommend{position:fixed;z-index:50;right:22px;bottom:22px;width:min(420px,calc(100vw - 28px));padding:12px 14px;background:rgba(255,255,255,.97);border:1px solid #dce6fa;border-radius:14px;box-shadow:0 12px 35px #273a5c20;}.legacy-daily-recommend[hidden]{display:none;}.legacy-recommend-head{display:flex;align-items:center;justify-content:space-between;color:#34446b;font-size:13px;}.legacy-recommend-head>div{display:flex;gap:4px;}.legacy-recommend-head button{width:25px;height:25px;border:0;border-radius:7px;background:#f0f4ff;color:#6074ae;cursor:pointer;font-size:16px;}.legacy-recommend-date{margin:3px 0 8px;color:#94a0b8;font-size:10px;}.legacy-daily-recommend.minimized .legacy-recommend-date,.legacy-daily-recommend.minimized .legacy-recommend-list{display:none;}
+    .legacy-admin-autocomplete{position:relative;min-width:0;}.legacy-admin-autocomplete>input{width:100%;}.legacy-admin-suggestions{display:none;position:fixed;z-index:12000;top:8px;left:8px;width:min(420px,calc(100vw - 16px));max-height:min(180px,calc(100vh - 16px));overflow:auto;padding:4px;background:#fff;border:1px solid var(--line);border-radius:8px;box-shadow:0 8px 20px #26395b20;}.legacy-admin-suggestions.active{display:grid;}.legacy-admin-suggestions button{border:0;background:transparent;text-align:left;padding:6px 8px;border-radius:5px;cursor:pointer;font-size:12px;line-height:1.4;}.legacy-admin-suggestions button:hover{background:#edf4ff;}.legacy-daily-recommend{position:fixed;z-index:50;right:22px;bottom:22px;width:min(420px,calc(100vw - 28px));padding:12px 14px;background:rgba(255,255,255,.97);border:1px solid #dce6fa;border-radius:14px;box-shadow:0 12px 35px #273a5c20;}.legacy-daily-recommend[hidden]{display:none;}.legacy-recommend-head{display:flex;align-items:center;justify-content:space-between;color:#34446b;font-size:13px;}.legacy-recommend-head>div{display:flex;gap:4px;}.legacy-recommend-head button{width:25px;height:25px;border:0;border-radius:7px;background:#f0f4ff;color:#6074ae;cursor:pointer;font-size:16px;}.legacy-recommend-date{margin:3px 0 8px;color:#94a0b8;font-size:10px;}.legacy-daily-recommend.minimized .legacy-recommend-date,.legacy-daily-recommend.minimized .legacy-recommend-list{display:none;}
     @media(max-width:760px){.legacy-daily-recommend{left:50%;right:auto;top:50%;bottom:auto;transform:translate(-50%,-50%);z-index:10050;width:calc(100vw - 28px);max-width:420px;max-height:calc(100dvh - 112px);overflow:auto;}}
   
 .view-hidden{display:none!important;}.song-dates{display:none;}.song-dates.open{display:block;}.song-date-list{display:flex;flex-wrap:wrap;align-items:center;}.unregistered-song-rows .song-row{position:relative;}.unregistered-row-actions .small-button{white-space:nowrap;}.loading-note{padding:22px 12px;text-align:center;color:var(--muted);font-size:12px;}@media(max-width:760px){.unregistered-row-actions{width:100%;margin:6px 0 0 0;}.unregistered-song-rows .song-row{flex-wrap:wrap;}.unregistered-song-rows .song-dates{padding-left:12px;}}
@@ -1556,6 +1556,7 @@
   padding:10px 15px!important;
 }
 .filter-panel .unregistered-setting-help{margin:2px 0 0 25px!important;}
+.recommend-settings-modal .recommend-popup-toggle-field{position:relative;top:-2px;margin:0;}
 </style>
 </head>
 <body>
@@ -3610,12 +3611,16 @@ async function renameAdminArtist(){
     const wrap=document.createElement('label');wrap.className='admin-tool-field';const cap=document.createElement('span');cap.textContent=label;
     const input=document.createElement(type==='textarea'?'textarea':'input');input.id=id;input.value=value;input.placeholder=placeholder;wrap.append(cap,input);toolBody.append(wrap);return input;
   }
+  let activeArtistAutocompleteCleanup=null;
   function attachToolArtistAutocomplete(input){
     if(!input||input.dataset.artistAutocomplete==='1')return;input.dataset.artistAutocomplete='1';
     const wrap=document.createElement('div');wrap.className='legacy-admin-autocomplete';input.parentNode.insertBefore(wrap,input);wrap.append(input);
-    const list=document.createElement('div');list.className='legacy-admin-suggestions';wrap.append(list);
-    const render=()=>{const q=normalize(input.value);const values=[...new Set([...state.songs,...(state.stats.registeredSongs||[]),...(state.stats.unregisteredSongs||[])].map(x=>String(x.artist||'').trim()).filter(Boolean))].filter(x=>!q||normalize(x).includes(q)).sort((a,b)=>a.localeCompare(b,'ko')).slice(0,15);list.replaceChildren();values.forEach(value=>{const b=document.createElement('button');b.type='button';b.textContent=value;b.addEventListener('mousedown',e=>e.preventDefault());b.addEventListener('click',()=>{input.value=value;list.classList.remove('active');});list.append(b);});list.classList.toggle('active',values.length>0);};
-    input.addEventListener('focus',render);input.addEventListener('input',render);input.addEventListener('blur',()=>setTimeout(()=>list.classList.remove('active'),140));
+    const list=document.createElement('div');list.className='legacy-admin-suggestions';document.body.append(list);let listening=false;
+    const position=()=>{if(!list.classList.contains('active')||!input.isConnected)return;const r=input.getBoundingClientRect(),vw=document.documentElement.clientWidth,vh=window.visualViewport?.height||window.innerHeight,pad=8,gap=4;const width=Math.max(0,Math.min(r.width,vw-pad*2)),left=Math.max(pad,Math.min(r.left,vw-width-pad)),below=Math.max(0,vh-r.bottom-gap-pad),above=Math.max(0,r.top-gap-pad),estimate=Math.min(180,list.scrollHeight||180),up=below<Math.min(estimate,120)&&above>below,room=up?above:below,maxH=Math.max(56,Math.min(180,room)),height=Math.min(list.scrollHeight,maxH);list.style.left=left+'px';list.style.width=width+'px';list.style.maxHeight=maxH+'px';list.style.top=(up?Math.max(pad,r.top-gap-height):Math.min(vh-height-pad,r.bottom+gap))+'px';};
+    const reposition=()=>position();const hide=()=>{list.classList.remove('active');if(listening){window.removeEventListener('resize',reposition);window.removeEventListener('scroll',reposition,true);window.visualViewport?.removeEventListener('resize',reposition);window.visualViewport?.removeEventListener('scroll',reposition);listening=false;}};
+    const cleanup=()=>{hide();list.remove();if(activeArtistAutocompleteCleanup===cleanup)activeArtistAutocompleteCleanup=null;};activeArtistAutocompleteCleanup=cleanup;
+    const render=()=>{const q=normalize(input.value),values=[...new Set([...state.songs,...(state.stats.registeredSongs||[]),...(state.stats.unregisteredSongs||[])].map(x=>String(x.artist||'').trim()).filter(Boolean))].filter(x=>!q||normalize(x).includes(q)).sort((a,b)=>a.localeCompare(b,'ko')).slice(0,15);list.replaceChildren();values.forEach(value=>{const b=document.createElement('button');b.type='button';b.textContent=value;b.addEventListener('mousedown',e=>e.preventDefault());b.addEventListener('click',()=>{input.value=value;hide();});list.append(b);});if(values.length){list.classList.add('active');position();if(!listening){window.addEventListener('resize',reposition);window.addEventListener('scroll',reposition,true);window.visualViewport?.addEventListener('resize',reposition);window.visualViewport?.addEventListener('scroll',reposition);listening=true;}}else hide();};
+    input.addEventListener('focus',render);input.addEventListener('input',render);input.addEventListener('blur',()=>setTimeout(hide,140));
   }
   function addSearchDataRow(original='',reading=''){
     const row=document.createElement('div');row.className='admin-search-data-row';
@@ -3624,19 +3629,28 @@ async function renameAdminArtist(){
     const del=document.createElement('button');del.type='button';del.className='admin-search-row-delete danger';del.textContent='삭제';del.addEventListener('click',()=>row.remove());
     const fields=document.createElement('div');fields.className='admin-search-data-fields';fields.append(key,value);row.append(fields,del);$('toolSearchRows').append(row);
   }
-  function buildSongDataReport(){
-    const songKeys=new Set(state.songs.map(identity)),registeredKeys=new Set((state.stats.registeredSongs||[]).map(identity));
-    const missingStats=state.songs.filter(x=>!registeredKeys.has(identity(x))),missingSongs=(state.stats.registeredSongs||[]).filter(x=>!songKeys.has(identity(x)));
-    const duplicateUnregistered=(state.stats.unregisteredSongs||[]).filter(x=>registeredKeys.has(identity(x)));const seen=new Set(),dups=[];
-    state.songs.forEach(x=>{const k=identity(x);if(seen.has(k))dups.push(x);else seen.add(k);});
-    const missingFields=state.songs.filter(x=>!String(x.title||'').trim()||!String(x.artist||'').trim());
-    const groups=[['노래책에는 있지만 통계 등록곡에 없는 곡',missingStats],['통계 등록곡에는 있지만 노래책에 없는 곡',missingSongs],['등록곡과 미등록곡에 중복된 곡',duplicateUnregistered],['노래책 내부 중복',dups],['제목 또는 가수 정보 누락',missingFields]];
-    return [`비교 기준 JSON`, `· songlist.json: songs 배열(노래책 목록)`, `· songlist.json: songs / unregisteredSongs / vodSources 배열`, `· songlist.json의 곡 정보와 fansongstats.json의 곡 정보를 제목·가수·제한 기준으로 대조합니다.`, '', `노래책 ${state.songs.length}곡 · 통계 등록 ${(state.stats.registeredSongs||[]).length}곡 · 미등록 ${(state.stats.unregisteredSongs||[]).length}곡`,...groups.flatMap(([name,list])=>['',`${name} (${list.length})`,...(list.length?list.slice(0,30).map(x=>`· ${x.artist||'가수 미상'} - ${x.title||'제목 없음'}`):['· 없음'])])].join('\n');
+  async function buildSongDataReport(){
+    const songs=state.songs||[],stats=state.stats||{},registered=stats.registeredSongs||[],unregistered=stats.unregisteredSongs||[],vodSources=stats.vodSources||[];
+    const identitySafe=x=>identity(x),dupItems=list=>{const seen=new Set(),dups=[];for(const x of list){const k=identitySafe(x);if(seen.has(k))dups.push(x);else seen.add(k);}return dups;};
+    const missingFields=[...songs,...unregistered].filter(x=>!String(x.title||'').trim()||!String(x.artist||'').trim());
+    const overlap=unregistered.filter(x=>new Set(songs.map(identitySafe)).has(identitySafe(x)));
+    const badDates=[],unmatchedDates=[],recordDupes=[],recordPairs=new Set();
+    const baseDate=s=>String(s||'').replace(/\s*\(\d+\)\s*$/,'').trim();
+    const vodDates=new Set(vodSources.map(v=>String(v.date||v.broadcastDate||'').trim()).filter(Boolean));const vodBase=new Set([...vodDates].map(baseDate));
+    for(const song of [...songs,...unregistered]){const seenForSong=new Set();for(const rec of (Array.isArray(song.dateTimes)?song.dateTimes:[])){const date=String(rec.date||'').trim(),time=String(rec.time||'').trim();if(!/^\d{4}-\d{2}-\d{2}$/.test(date)||Number.isNaN(Date.parse(date+'T00:00:00Z')))badDates.push({song,rec});if(date&&!vodDates.has(date)&&!vodBase.has(baseDate(date)))unmatchedDates.push({song,rec});const key=identitySafe(song)+'|'+date+'|'+time;if(seenForSong.has(key))recordDupes.push({song,rec});seenForSong.add(key);recordPairs.add(key);}}
+    const badVod=vodSources.filter(v=>!String(v.url||v.vodUrl||v.link||'').trim()||!/^https?:\/\//i.test(String(v.url||v.vodUrl||v.link||'')));
+    let pronunciation={},log={},remoteNotes=[];
+    try{const p=await fetchPublicJSON(API.pronunciation+Date.now());pronunciation=p?.data||p||{};if(!pronunciation||Array.isArray(pronunciation)||typeof pronunciation!=='object')throw Error('발음 JSON이 객체가 아닙니다.');}catch(e){remoteNotes.push('검색 발음 JSON을 읽지 못함: '+(e.message||e));}
+    try{const p=await fetchPublicJSON(API.songbooklog+Date.now());log=p?.data||p||{};if(!Array.isArray(log.days))throw Error('days 배열이 없습니다.');}catch(e){remoteNotes.push('노래책 기록 JSON을 읽지 못함: '+(e.message||e));}
+    const nonStringPron=Object.entries(pronunciation).filter(([,v])=>typeof v!=='string');
+    const settings=stats.settings||stats, configIssues=[];if(settings.recommendationPopupEnabled!=null&&typeof settings.recommendationPopupEnabled!=='boolean')configIssues.push('추천 팝업 표시 값이 참/거짓 형식이 아님');if(settings.recommendationMaxCount!=null&&(!Number.isFinite(Number(settings.recommendationMaxCount))||Number(settings.recommendationMaxCount)<0))configIssues.push('추천 곡 수가 올바르지 않음');if(settings.recommendationGenres!=null&&!Array.isArray(settings.recommendationGenres))configIssues.push('추천 장르 값이 배열이 아님');
+    const groups=[['songs 내부 중복',dupItems(songs)],['unregisteredSongs 내부 중복',dupItems(unregistered)],['등록곡·미등록곡 겹침',overlap],['제목 또는 가수 누락',missingFields],['날짜 형식 오류',badDates],['VOD 날짜에 연결되지 않은 기록',unmatchedDates],['같은 곡의 중복 날짜·시간 기록',recordDupes],['VOD URL 오류',badVod]];
+    const lines=['현재 JSON 구성 기준 검사','· songlist.json: songs / unregisteredSongs / vodSources','· songdata.json: 추천 설정 및 노래 데이터 설정','· songPronunciation.json: 검색 발음 객체','· songbooklog.json: days 기록', '', '곡 '+songs.length+'곡 · 미등록 '+unregistered.length+'곡 · VOD '+vodSources.length+'개 · 발음 '+Object.keys(pronunciation).length+'개 · 기록 일자 '+(Array.isArray(log.days)?log.days.length:'확인 불가'),...groups.flatMap(([name,list])=>['',name+' ('+list.length+')',...(list.length?list.slice(0,25).map(x=>{const s=x.song||x;return '· '+(s.artist||'가수 미상')+' - '+(s.title||'제목 없음')+(x.rec?.date?' / '+x.rec.date:'');}):['· 없음'])]),'', '발음 값 형식 오류 ('+nonStringPron.length+')',...(nonStringPron.length?nonStringPron.slice(0,20).map(([k])=>'· '+k):['· 없음']),'추천 설정 오류 ('+configIssues.length+')',...(configIssues.length?configIssues.map(x=>'· '+x):['· 없음']),...remoteNotes.map(x=>'· '+x)];return lines.join('\n');
   }
-  function refreshSongDataReport(){const result=$('toolCheckResult');if(result)result.textContent=buildSongDataReport();}
+  async function refreshSongDataReport(){const result=$('toolCheckResult');if(result)result.textContent=await buildSongDataReport();}
   function openAdminTool(kind){
     if(!state.authenticated||state.role!=='admin'){toast('총괄관리자 로그인이 필요합니다.');return;}
-    activeAdminTool=kind;toolReturnToMenu=true;modal('adminMenuModal',false);toolBody.replaceChildren();$('adminToolApply').hidden=false;
+    activeArtistAutocompleteCleanup?.();activeAdminTool=kind;toolReturnToMenu=true;modal('adminMenuModal',false);toolBody.replaceChildren();$('adminToolApply').hidden=false;
     const title=$('adminToolTitle'),desc=$('adminToolDescription');
     if(kind==='artist'){
       title.textContent='가수명 일괄 수정';desc.textContent='기존 가수명을 검색하거나 자동완성 목록에서 선택한 뒤 새 가수명으로 변경합니다. 등록곡과 미등록곡에 함께 적용됩니다.';
@@ -3650,14 +3664,14 @@ async function renameAdminArtist(){
       title.textContent='노래 한번에 입력';desc.textContent='방송 날짜를 지정하고 한 줄에 한 곡씩 입력합니다. 가수명 - 노래제목 순서이며, 🎵는 일반곡, 🎸는 기타연주곡입니다. 시간은 선택 입력입니다.';
       addToolField('방송 날짜','toolBulkDate',currentKstDate(),'YYYY-MM-DD');addToolField('노래 목록','toolBulkLines','','00:47:17 🎵 아이유 - 홀씨\n🎸 요네즈 켄시 - Lemon','textarea');
     }else if(kind==='check'){
-      title.textContent='노래 데이터 검사';desc.textContent='노래책 JSON과 통계 JSON의 곡 목록을 비교해 중복, 누락, 필수 정보 오류를 확인합니다.';
-      const note=document.createElement('div');note.className='admin-tool-note';note.textContent='비교 기준: songlist.json의 songs 배열 ↔ songlist.json의 unregisteredSongs 배열. 전체 JSON 문자열을 비교하는 것이 아니라 곡 제목·가수·제한 정보를 기준으로 대조합니다.';toolBody.append(note);
-      const result=document.createElement('div');result.className='admin-tool-result';result.id='toolCheckResult';result.textContent=buildSongDataReport();toolBody.append(result);
-      const again=document.createElement('button');again.type='button';again.className='action-button';again.textContent='↻ 재검사';again.addEventListener('click',async()=>{again.disabled=true;again.textContent='검사 중…';try{await loadData();refreshSongDataReport();toast('최신 JSON 기준으로 재검사했습니다.');}catch(e){alert(e.message||'최신 데이터를 불러오지 못했습니다.');}finally{again.disabled=false;again.textContent='↻ 재검사';}});toolBody.append(again);$('adminToolApply').hidden=true;
+      title.textContent='노래 데이터 검사';desc.textContent='현재 사용하는 노래 목록, VOD 연결, 검색 발음, 기록 JSON의 구조와 데이터 오류를 확인합니다.';
+      const note=document.createElement('div');note.className='admin-tool-note';note.textContent='songlist.json의 곡·미등록곡·VOD, songdata.json의 추천 설정, songPronunciation.json의 검색 발음, songbooklog.json의 기록을 확인합니다. 조회만 하며 JSON을 수정하지 않습니다.';toolBody.append(note);
+      const result=document.createElement('div');result.className='admin-tool-result';result.id='toolCheckResult';result.textContent='JSON 구조를 확인하는 중…';toolBody.append(result);buildSongDataReport().then(report=>{if(result.isConnected)result.textContent=report;}).catch(e=>{if(result.isConnected)result.textContent='검사 실패: '+(e.message||e);});
+      const again=document.createElement('button');again.type='button';again.className='action-button';again.textContent='↻ 재검사';again.addEventListener('click',async()=>{again.disabled=true;again.textContent='검사 중…';try{await loadData();await refreshSongDataReport();toast('최신 JSON 기준으로 재검사했습니다.');}catch(e){alert(e.message||'최신 데이터를 불러오지 못했습니다.');}finally{again.disabled=false;again.textContent='↻ 재검사';}});toolBody.append(again);$('adminToolApply').hidden=true;
     }
     modal('adminToolModal',true);
   }
-  function closeAdminToolToMenu(){modal('adminToolModal',false);if(toolReturnToMenu&&state.authenticated&&state.role==='admin')modal('adminMenuModal',true);toolReturnToMenu=false;}
+  function closeAdminToolToMenu(){activeArtistAutocompleteCleanup?.();modal('adminToolModal',false);if(toolReturnToMenu&&state.authenticated&&state.role==='admin')modal('adminMenuModal',true);toolReturnToMenu=false;}
   $('adminToolClose')?.addEventListener('click',closeAdminToolToMenu);
   $('adminToolApply')?.addEventListener('click',async()=>{
     try{
