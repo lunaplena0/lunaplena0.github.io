@@ -3228,24 +3228,7 @@ async function renameAdminArtist(){
     }
     function inspectAdminSongData(){
       if(!state.authenticated||state.role!=='admin')return;
-      const songKeys=new Set(state.songs.map(identity));
-      const registeredKeys=new Set(state.stats.registeredSongs.map(identity));
-      const missingStats=state.songs.filter(song=>!registeredKeys.has(identity(song)));
-      const missingSongs=state.stats.registeredSongs.filter(song=>!songKeys.has(identity(song)));
-      const duplicateUnregistered=state.stats.unregisteredSongs.filter(song=>registeredKeys.has(identity(song)));
-      const seen=new Set(),duplicateSongRows=[];
-      state.songs.forEach(song=>{const key=identity(song);if(seen.has(key))duplicateSongRows.push(song);else seen.add(key);});
-      const missingFields=state.songs.filter(song=>!String(song.title||'').trim()||!String(song.artist||'').trim());
-      const groups=[
-        ['노래책에는 있지만 통계 등록곡에 없는 곡',missingStats],
-        ['통계 등록곡에는 있지만 노래책에 없는 곡',missingSongs],
-        ['등록곡과 미등록곡에 중복된 곡',duplicateUnregistered],
-        ['노래책 내부 중복',duplicateSongRows],
-        ['제목 또는 가수 정보 누락',missingFields]
-      ];
-      const lines=[`노래책 ${state.songs.length}곡 · 통계 등록 ${state.stats.registeredSongs.length}곡 · 미등록 ${state.stats.unregisteredSongs.length}곡`];
-      groups.forEach(([label,list])=>{lines.push('',`${label} (${list.length})`);list.slice(0,20).forEach(song=>lines.push(`- ${song.artist||'가수 미상'} - ${song.title||'제목 없음'}`));if(!list.length)lines.push('- 없음');});
-      alert(lines.join('\n'));
+      toast('노래 데이터 검사 도구를 불러오지 못했습니다. 관리자 메뉴를 다시 열어주세요.');
     }
     async function editAdminSearchData(){
       if(!state.authenticated||state.role!=='admin')return;
