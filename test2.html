@@ -844,7 +844,6 @@
     .recommend-settings-modal{width:min(520px,100%);display:flex;flex-direction:column;max-height:min(82vh,700px);}
     .recommend-settings-body{min-height:0;overflow:auto;display:grid;gap:12px;padding:12px 2px;}
     .recommend-setting-field{display:grid;gap:5px;font-size:12px;font-weight:700;color:#4c5363;}
-    .recommend-popup-toggle-field{padding-bottom:11px;border-bottom:1px solid var(--line);}
     .recommend-setting-field p.feature-muted{margin:0 0 2px;line-height:1.4;}
     .recommend-setting-field select{height:38px;width:100%;padding:7px 10px;border:1px solid var(--line);border-radius:7px;background:#fff;color:var(--text);font-size:13px;}
     .recommend-genre-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:0;}
@@ -973,7 +972,6 @@
     }
 
 
-    .recommend-popup-toggle-field { display:flex; align-items:center; gap:9px; }
     .recommend-popup-toggle-field input { width:16px; height:16px; flex:0 0 auto; accent-color:#526fe0; }
     .recommend-popup-toggle-field span { line-height:1.45; }
 
@@ -1556,7 +1554,9 @@
   padding:10px 15px!important;
 }
 .filter-panel .unregistered-setting-help{margin:2px 0 0 25px!important;}
-.recommend-settings-modal .recommend-popup-toggle-field{position:relative;top:-2px;margin:0;}
+.filter-panel .legacy-filter-toggle,.filter-panel .include-unregistered-setting,.recommend-settings-modal .recommend-popup-toggle-field{box-sizing:border-box!important;display:flex!important;align-items:center!important;gap:9px!important;width:100%!important;min-height:38px!important;margin:0!important;padding:7px 0!important;border:0!important;border-radius:7px!important;transform:none!important;transition:background-color .14s ease!important;color:var(--text)!important;font-size:13px!important;font-weight:500!important;line-height:1.4!important;}
+.filter-panel .legacy-filter-toggle:hover,.filter-panel .include-unregistered-setting:hover,.recommend-settings-modal .recommend-popup-toggle-field:hover{padding:7px 0!important;transform:none!important;background:var(--blue-soft)!important;border:0!important;box-shadow:none!important;}
+.recommend-settings-modal .recommend-popup-toggle-field{padding-bottom:11px!important;border-bottom:1px solid var(--line)!important;}
 </style>
 </head>
 <body>
@@ -3630,22 +3630,19 @@ async function renameAdminArtist(){
     const fields=document.createElement('div');fields.className='admin-search-data-fields';fields.append(key,value);row.append(fields,del);$('toolSearchRows').append(row);
   }
   async function buildSongDataReport(){
-    const songs=state.songs||[],stats=state.stats||{},registered=stats.registeredSongs||[],unregistered=stats.unregisteredSongs||[],vodSources=stats.vodSources||[];
+    const [songResp,dataResp,pronResp,logResp]=await Promise.all([fetchPublicJSON(API.songlist+Date.now()),fetchPublicJSON(API.songdata+Date.now()),fetchPublicJSON(API.pronunciation+Date.now()),fetchPublicJSON(API.songbooklog+Date.now())]);
+    const payload=songResp?.data||songResp,songData=dataResp?.data||dataResp,pronunciation=pronResp?.data||pronResp,log=logResp?.data||logResp;
+    if(!Array.isArray(payload?.songs)||!Array.isArray(payload?.unregisteredSongs)||!Array.isArray(payload?.vodSources))throw Error('songlist.json 필수 배열을 확인하지 못했습니다.');
+    if(!pronunciation||Array.isArray(pronunciation)||typeof pronunciation!=='object')throw Error('songPronunciation.json 형식이 객체가 아닙니다.');if(!Array.isArray(log?.days))throw Error('songbooklog.json에 days 배열이 없습니다.');
+    const songs=payload.songs,unregistered=payload.unregisteredSongs,vodSources=payload.vodSources;
     const identitySafe=x=>identity(x),dupItems=list=>{const seen=new Set(),dups=[];for(const x of list){const k=identitySafe(x);if(seen.has(k))dups.push(x);else seen.add(k);}return dups;};
-    const missingFields=[...songs,...unregistered].filter(x=>!String(x.title||'').trim()||!String(x.artist||'').trim());
-    const overlap=unregistered.filter(x=>new Set(songs.map(identitySafe)).has(identitySafe(x)));
-    const badDates=[],unmatchedDates=[],recordDupes=[],recordPairs=new Set();
-    const baseDate=s=>String(s||'').replace(/\s*\(\d+\)\s*$/,'').trim();
-    const vodDates=new Set(vodSources.map(v=>String(v.date||v.broadcastDate||'').trim()).filter(Boolean));const vodBase=new Set([...vodDates].map(baseDate));
-    for(const song of [...songs,...unregistered]){const seenForSong=new Set();for(const rec of (Array.isArray(song.dateTimes)?song.dateTimes:[])){const date=String(rec.date||'').trim(),time=String(rec.time||'').trim();const normalizedDate=date.replace(/\s*\(\d+\)\s*$/,'');if(!/^\d{4}-\d{2}-\d{2}(?:\(\d+\))?$/.test(date)||Number.isNaN(Date.parse(normalizedDate+'T00:00:00Z')))badDates.push({song,rec});if(date&&!vodDates.has(date)&&!vodBase.has(baseDate(date)))unmatchedDates.push({song,rec});const key=identitySafe(song)+'|'+date+'|'+time;if(seenForSong.has(key))recordDupes.push({song,rec});seenForSong.add(key);recordPairs.add(key);}}
-    const badVod=vodSources.filter(v=>!String(v.url||v.vodUrl||v.link||'').trim()||!/^https?:\/\//i.test(String(v.url||v.vodUrl||v.link||'')));
-    let pronunciation={},log={},remoteNotes=[];
-    try{const p=await fetchPublicJSON(API.pronunciation+Date.now());pronunciation=p?.data||p||{};if(!pronunciation||Array.isArray(pronunciation)||typeof pronunciation!=='object')throw Error('발음 JSON이 객체가 아닙니다.');}catch(e){remoteNotes.push('검색 발음 JSON을 읽지 못함: '+(e.message||e));}
-    try{const p=await fetchPublicJSON(API.songbooklog+Date.now());log=p?.data||p||{};if(!Array.isArray(log.days))throw Error('days 배열이 없습니다.');}catch(e){remoteNotes.push('노래책 기록 JSON을 읽지 못함: '+(e.message||e));}
-    const nonStringPron=Object.entries(pronunciation).filter(([,v])=>typeof v!=='string');
-    const settings=stats.settings||stats, configIssues=[];if(settings.recommendationPopupEnabled!=null&&typeof settings.recommendationPopupEnabled!=='boolean')configIssues.push('추천 팝업 표시 값이 참/거짓 형식이 아님');if(settings.recommendationMaxCount!=null&&(!Number.isFinite(Number(settings.recommendationMaxCount))||Number(settings.recommendationMaxCount)<0))configIssues.push('추천 곡 수가 올바르지 않음');if(settings.recommendationGenres!=null&&!Array.isArray(settings.recommendationGenres))configIssues.push('추천 장르 값이 배열이 아님');
+    const missingFields=[...songs,...unregistered].filter(x=>!String(x.title||'').trim()||!String(x.artist||'').trim());const registeredKeys=new Set(songs.map(identitySafe)),overlap=unregistered.filter(x=>registeredKeys.has(identitySafe(x)));
+    const badDates=[],unmatchedDates=[],recordDupes=[];const baseDate=s=>String(s||'').replace(/\s*\(\d+\)\s*$/,'').trim();const vodDates=new Set(vodSources.map(v=>String(v.date||'').trim()).filter(Boolean)),vodBase=new Set([...vodDates].map(baseDate));
+    for(const song of [...songs,...unregistered]){const seenForSong=new Set();for(const rec of (Array.isArray(song.dateTimes)?song.dateTimes:[])){const date=String(rec.date||'').trim(),time=String(rec.time||'').trim(),normalizedDate=date.replace(/\s*\(\d+\)\s*$/,'');if(!/^\d{4}-\d{2}-\d{2}(?:\(\d+\))?$/.test(date)||Number.isNaN(Date.parse(normalizedDate+'T00:00:00Z')))badDates.push({song,rec});if(date&&!vodDates.has(date)&&!vodBase.has(baseDate(date)))unmatchedDates.push({song,rec});const key=identitySafe(song)+'|'+date+'|'+time;if(seenForSong.has(key))recordDupes.push({song,rec});seenForSong.add(key);}}
+    const badVod=vodSources.filter(v=>!/^https?:\/\//i.test(String(v.url||'')));const nonStringPron=Object.entries(pronunciation).filter(([,v])=>typeof v!=='string');const configIssues=[];
+    if(songData.recommendationPopupEnabled!=null&&typeof songData.recommendationPopupEnabled!=='boolean')configIssues.push('추천 팝업 표시 값이 참/거짓 형식이 아님');if(songData.recommendationMaxCount!=null&&(!Number.isFinite(Number(songData.recommendationMaxCount))||Number(songData.recommendationMaxCount)<0))configIssues.push('추천 곡 수가 올바르지 않음');if(songData.recommendationGenres!=null&&!Array.isArray(songData.recommendationGenres))configIssues.push('추천 장르 값이 배열이 아님');
     const groups=[['songs 내부 중복',dupItems(songs)],['unregisteredSongs 내부 중복',dupItems(unregistered)],['등록곡·미등록곡 겹침',overlap],['제목 또는 가수 누락',missingFields],['날짜 형식 오류',badDates],['VOD 날짜에 연결되지 않은 기록',unmatchedDates],['같은 곡의 중복 날짜·시간 기록',recordDupes],['VOD URL 오류',badVod]];
-    const lines=['현재 JSON 구성 기준 검사','· songlist.json: songs / unregisteredSongs / vodSources','· songdata.json: 추천 설정 및 노래 데이터 설정','· songPronunciation.json: 검색 발음 객체','· songbooklog.json: days 기록', '', '곡 '+songs.length+'곡 · 미등록 '+unregistered.length+'곡 · VOD '+vodSources.length+'개 · 발음 '+Object.keys(pronunciation).length+'개 · 기록 일자 '+(Array.isArray(log.days)?log.days.length:'확인 불가'),...groups.flatMap(([name,list])=>['',name+' ('+list.length+')',...(list.length?list.slice(0,25).map(x=>{const s=x.song||x;return '· '+(s.artist||'가수 미상')+' - '+(s.title||'제목 없음')+(x.rec?.date?' / '+x.rec.date:'');}):['· 없음'])]),'', '발음 값 형식 오류 ('+nonStringPron.length+')',...(nonStringPron.length?nonStringPron.slice(0,20).map(([k])=>'· '+k):['· 없음']),'추천 설정 오류 ('+configIssues.length+')',...(configIssues.length?configIssues.map(x=>'· '+x):['· 없음']),...remoteNotes.map(x=>'· '+x)];return lines.join('\n');
+    const lines=['현재 JSON 구성 기준 검사','· songlist.json: songs / unregisteredSongs / vodSources','· songdata.json: 추천 설정','· songPronunciation.json: 검색 발음 객체','· songbooklog.json: days 기록','','곡 '+songs.length+'곡 · 미등록 '+unregistered.length+'곡 · VOD '+vodSources.length+'개 · 발음 '+Object.keys(pronunciation).length+'개 · 기록 일자 '+log.days.length,...groups.flatMap(([name,list])=>['',name+' ('+list.length+')',...(list.length?list.slice(0,25).map(x=>{const s=x.song||x;return '· '+(s.artist||'가수 미상')+' - '+(s.title||'제목 없음')+(x.rec?.date?' / '+x.rec.date:'');}):['· 없음'])]),'','발음 값 형식 오류 ('+nonStringPron.length+')',...(nonStringPron.length?nonStringPron.slice(0,20).map(([k])=>'· '+k):['· 없음']),'추천 설정 오류 ('+configIssues.length+')',...(configIssues.length?configIssues.map(x=>'· '+x):['· 없음'])];return lines.join('\n');
   }
   async function refreshSongDataReport(){const result=$('toolCheckResult');if(result)result.textContent=await buildSongDataReport();}
   function openAdminTool(kind){
@@ -3667,7 +3664,7 @@ async function renameAdminArtist(){
       title.textContent='노래 데이터 검사';desc.textContent='현재 사용하는 노래 목록, VOD 연결, 검색 발음, 기록 JSON의 구조와 데이터 오류를 확인합니다.';
       const note=document.createElement('div');note.className='admin-tool-note';note.textContent='songlist.json의 곡·미등록곡·VOD, songdata.json의 추천 설정, songPronunciation.json의 검색 발음, songbooklog.json의 기록을 확인합니다. 조회만 하며 JSON을 수정하지 않습니다.';toolBody.append(note);
       const result=document.createElement('div');result.className='admin-tool-result';result.id='toolCheckResult';result.textContent='JSON 구조를 확인하는 중…';toolBody.append(result);buildSongDataReport().then(report=>{if(result.isConnected)result.textContent=report;}).catch(e=>{if(result.isConnected)result.textContent='검사 실패: '+(e.message||e);});
-      const again=document.createElement('button');again.type='button';again.className='action-button';again.textContent='↻ 재검사';again.addEventListener('click',async()=>{again.disabled=true;again.textContent='검사 중…';try{await loadData();await refreshSongDataReport();toast('최신 JSON 기준으로 재검사했습니다.');}catch(e){alert(e.message||'최신 데이터를 불러오지 못했습니다.');}finally{again.disabled=false;again.textContent='↻ 재검사';}});toolBody.append(again);$('adminToolApply').hidden=true;
+      const again=document.createElement('button');again.type='button';again.className='action-button';again.textContent='↻ 재검사';again.addEventListener('click',async()=>{again.disabled=true;again.textContent='검사 중…';try{await refreshSongDataReport();toast('최신 JSON 기준으로 재검사했습니다.');}catch(e){alert(e.message||'최신 데이터를 불러오지 못했습니다.');}finally{again.disabled=false;again.textContent='↻ 재검사';}});toolBody.append(again);$('adminToolApply').hidden=true;
     }
     modal('adminToolModal',true);
   }
