@@ -1,0 +1,240 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>바다비의 화원</title>
+<style>
+:root{--ink:#3e5547;--paper:#fffdf4;--muted:#718274}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%;font-family:system-ui,-apple-system,"Noto Sans KR",sans-serif;color:var(--ink);background:#e9f0df}
+body{padding:0 0 24px}
+.topbar{position:sticky;top:0;z-index:5;display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px clamp(14px,3vw,34px);background:#fffdf0e8;backdrop-filter:blur(12px);border-bottom:1px solid #dce5d5}
+h1{font-size:clamp(18px,2.5vw,27px);letter-spacing:-.05em;margin:0}
+.subtitle{font-size:12px;color:var(--muted);margin-top:2px}
+.stats{display:flex;gap:7px;flex-wrap:wrap;justify-content:flex-end}
+.pill{font-size:12px;background:white;border:1px solid #e3e9dc;border-radius:999px;padding:7px 11px;white-space:nowrap}
+main{max-width:1600px;margin:auto;padding:16px clamp(10px,2vw,24px)}
+.tools{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin:0 2px 12px}
+.hint{font-size:13px;color:#68796b}
+.actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+button,.file-label{font:inherit;cursor:pointer;border:0;border-radius:999px;padding:9px 13px;background:#52775a;color:white;font-size:12px;font-weight:700}
+button.light,.file-label{background:#fff;color:#52775a;border:1px solid #dce6d8}
+#jsonFile{display:none}
+.status{font-size:12px;color:#748273;margin:0 2px 10px;min-height:18px}
+.scene-wrap{overflow:hidden;border-radius:24px;box-shadow:0 15px 42px #536e4b24;background:#d9e9d6}
+.scene{display:block;width:100%;height:auto;aspect-ratio:16/9}
+#flowerLayer .flower{cursor:pointer;transform-box:fill-box;transform-origin:center bottom;transition:filter .2s,opacity .2s}
+#flowerLayer .flower:hover{filter:drop-shadow(0 0 5px #fff5a8);opacity:1}
+.flower .petal{stroke:#fff9e9;stroke-opacity:.35;stroke-width:.7}
+.flower .leaf{fill:#67996b}
+.flower .stem{stroke:#4e825c;stroke-width:2.2;stroke-linecap:round;fill:none}
+.flower .sparkle{fill:#fff4a6;opacity:0;animation:twinkle 2.4s ease-in-out infinite}
+.flower.level-3 .sparkle,.flower.level-4 .sparkle{opacity:.9}
+.flower.level-4 .aura{opacity:.5}
+.flower .aura{fill:#fff4b2;opacity:0}
+@keyframes twinkle{0%,100%{opacity:.15;transform:scale(.7)}50%{opacity:1;transform:scale(1.15)}}
+#sceneMessage{font-size:17px;fill:#617a61}
+.modal{position:fixed;inset:0;z-index:10;display:none;place-items:center;padding:18px;background:#23392e66}
+.modal.open{display:grid}
+.dialog{width:min(360px,100%);padding:21px;border-radius:22px;background:#fffdf5;box-shadow:0 20px 60px #1d352d35}
+.dialog-head{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.dialog h2{font-size:20px;margin:0;line-height:1.35}
+.dialog p{margin:8px 0;color:#657768;font-size:14px}
+.dialog .close{padding:7px 11px;background:#edf2e8;color:#45634b}
+.dialog .growth{display:inline-block;margin-top:6px;padding:6px 10px;background:#f0f4e9;border-radius:999px;font-size:12px;color:#4e6c51}
+.empty{font-size:14px;fill:#66806a}
+@media(max-width:650px){.topbar{align-items:flex-start}.stats{max-width:48%}.scene-wrap{border-radius:14px}.hint{font-size:12px}}
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div><h1>바다비의 화원</h1><div class="subtitle">노래가 꽃이 되어 자라는 작은 풍경</div></div>
+  <div class="stats"><span class="pill" id="flowerTotal">꽃 불러오는 중</span><span class="pill" id="singerTotal">가수 -명</span><span class="pill" id="playTotal">기록 -회</span></div>
+</header>
+<main>
+  <div class="tools">
+    <div class="hint">꽃 하나를 누르면 그 노래의 이야기를 볼 수 있어요.</div>
+    <div class="actions">
+      <label class="file-label" for="jsonFile">JSON 직접 불러오기</label>
+      <input id="jsonFile" type="file" accept=".json,application/json">
+      <button class="light" id="reload">최신 데이터 다시 불러오기</button>
+    </div>
+  </div>
+  <div class="status" id="status" aria-live="polite">노래책 데이터를 연결하고 있어요.</div>
+  <div class="scene-wrap">
+  <svg class="scene" viewBox="0 0 1600 900" role="img" aria-label="바다비의 꽃들이 자라는 하나의 넓은 화원 풍경">
+    <defs>
+      <linearGradient id="sky" x2="0" y2="1"><stop stop-color="#b9d9e0"/><stop offset=".62" stop-color="#e5efd9"/><stop offset="1" stop-color="#f4edcf"/></linearGradient>
+      <linearGradient id="meadow" x2="0" y2="1"><stop stop-color="#a9cc8f"/><stop offset="1" stop-color="#65976b"/></linearGradient>
+      <linearGradient id="frontGrass" x2="0" y2="1"><stop stop-color="#91bd7e"/><stop offset="1" stop-color="#507e5d"/></linearGradient>
+      <radialGradient id="sunGlow"><stop stop-color="#fff9cf" stop-opacity=".95"/><stop offset="1" stop-color="#fff5bd" stop-opacity="0"/></radialGradient>
+      <filter id="soft"><feGaussianBlur stdDeviation="18"/></filter>
+      <g id="tinyGrass" stroke="#6b9b68" stroke-width="3" stroke-linecap="round" fill="none"><path d="M0 0q-8-18-15-24M0 0q1-22 7-29M0 0q12-17 19-20"/></g>
+    </defs>
+    <rect width="1600" height="900" fill="url(#sky)"/>
+    <circle cx="1280" cy="150" r="155" fill="url(#sunGlow)"/><circle cx="1280" cy="150" r="54" fill="#fff1b9"/>
+    <g fill="#fff" opacity=".48"><ellipse cx="280" cy="160" rx="100" ry="25"/><ellipse cx="340" cy="145" rx="65" ry="35"/><ellipse cx="395" cy="163" rx="75" ry="22"/><ellipse cx="920" cy="105" rx="85" ry="20"/><ellipse cx="970" cy="91" rx="55" ry="30"/></g>
+    <path d="M0 460Q170 340 360 430T760 410T1180 420T1600 390V900H0Z" fill="#b7d3a1"/>
+    <path d="M0 535Q230 420 450 505T880 475T1260 490T1600 455V900H0Z" fill="#9fc58a"/>
+    <path d="M0 620Q260 495 520 590T1020 560T1600 570V900H0Z" fill="url(#meadow)"/>
+    <g fill="#6e9b70" opacity=".55"><path d="M0 500q70-150 145-65q35-115 100-35q45-105 100 30v130H0Z"/><path d="M1180 480q70-160 150-60q55-130 120-20q40-85 95 10v130h-365Z"/></g>
+    <path d="M750 900Q790 760 900 670Q1000 585 1110 550Q1020 680 1025 900Z" fill="#d8c69c" opacity=".72"/>
+    <path d="M0 770Q220 700 420 770T820 760T1230 745T1600 760V900H0Z" fill="url(#frontGrass)"/>
+    <g opacity=".55"><use href="#tinyGrass" x="120" y="690"/><use href="#tinyGrass" x="250" y="740"/><use href="#tinyGrass" x="1420" y="700"/><use href="#tinyGrass" x="1510" y="760"/><use href="#tinyGrass" x="500" y="820"/><use href="#tinyGrass" x="1150" y="835"/></g>
+    <g id="flowerLayer"></g>
+    <!-- 바다비: 풍경 안에 작게 서 있는 주인공 -->
+    <g id="badabi" transform="translate(770 625)">
+      <ellipse cx="0" cy="177" rx="62" ry="13" fill="#365e4a" opacity=".22"/>
+      <path d="M-29 105Q-42 140-34 172L-8 172L-3 132L7 172L34 172Q38 128 22 103Z" fill="#f1c5d0" stroke="#fff5e9" stroke-width="5"/>
+      <path d="M-28 110Q-54 132-50 158M25 110Q50 128 47 151" fill="none" stroke="#f1c5d0" stroke-width="12" stroke-linecap="round"/>
+      <ellipse cx="0" cy="62" rx="39" ry="43" fill="#ffe0ca" stroke="#fff5e9" stroke-width="5"/>
+      <path d="M-41 58Q-48 4 0 8Q47 5 43 59Q20 36 3 39Q-18 40-41 58Z" fill="#718eae"/>
+      <path d="M-33 31Q-22 2 2 11Q-17 23-25 45Z" fill="#718eae"/>
+      <path d="M24 18l20-16 8 26-22 2Z" fill="#d5a7d0" stroke="#fff5e9" stroke-width="3"/>
+      <circle cx="-13" cy="67" r="3.2" fill="#53677b"/><circle cx="13" cy="67" r="3.2" fill="#53677b"/>
+      <path d="M-6 82q6 5 12 0" fill="none" stroke="#d58c8d" stroke-width="2" stroke-linecap="round"/>
+    </g>
+    <text x="800" y="55" text-anchor="middle" fill="#55715c" font-size="23" opacity=".8">노래가 모여 피어나는 곳</text>
+  </svg>
+  </div>
+</main>
+<div class="modal" id="songModal" role="dialog" aria-modal="true">
+  <section class="dialog">
+    <div class="dialog-head"><h2 id="modalTitle">노래 제목</h2><button class="close" id="closeModal">닫기</button></div>
+    <p id="modalArtist">가수</p><p id="modalGenre">장르</p><p id="modalCount">부른 횟수</p>
+    <span class="growth" id="modalGrowth">성장 단계</span>
+  </section>
+</div>
+<script>
+"use strict";
+// 노래책 공개 JSON 응답 구조: { success, found, data: { songs, unregisteredSongs } }
+// 화원은 등록곡만 표시하며 기존 JSON이나 노래책 데이터는 수정하지 않습니다.
+const DATA_URL = "https://badabi-songbook.dalkkumli054.workers.dev/data/songlist";
+const INCLUDE_UNREGISTERED = false;
+const PALETTE = [
+  ["#e99db2","#f8d66d"],["#8eb9d8","#f5d98c"],["#b39bd7","#f4d98a"],
+  ["#eead78","#fff0a0"],["#d88eb6","#f6d4a1"],["#91c5a2","#f8df8b"],
+  ["#aaa7dc","#fff0a0"],["#e59b9b","#f8d66d"],["#8fc8c2","#fff0a0"],
+  ["#c5a77e","#f7e0a0"],["#a9bd82","#f5d88b"],["#d59acb","#ffe5a3"]
+];
+const $ = id => document.getElementById(id);
+let songs = [];
+const hash = value => { let h=2166136261; for(const c of String(value||"")){h^=c.charCodeAt(0);h=Math.imul(h,16777619)} return h>>>0; };
+const playsOf = song => Array.isArray(song.dateTimes) ? song.dateTimes.length : 0;
+function levelOf(n){return n===0?0:n<=2?1:n<=5?2:n<=10?3:4}
+function levelLabel(n){return ["씨앗","새싹","봉오리","활짝 피는 중","만개"][n]}
+function esc(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+
+// 가수 이름의 해시로 꽃 계열을 결정하므로 새 가수가 추가되어도 자동 배정되고,
+// 같은 가수의 곡은 같은 계열의 색·형태를 공유합니다.
+function stablePositions(items){
+  const groups = new Map();
+  items.forEach((song,index)=>{
+    const key=String(song.artist||"가수 미상");
+    if(!groups.has(key))groups.set(key,[]);
+    groups.get(key).push({song,index});
+  });
+  const singers=[...groups.keys()].sort((a,b)=>hash(a)-hash(b));
+  const cols= Math.ceil(Math.sqrt(singers.length*1.75));
+  const rows= Math.ceil(singers.length/cols);
+  const centers=new Map();
+  singers.forEach((name,i)=>{
+    const col=i%cols,row=Math.floor(i/cols);
+    const cellW=1480/cols,cellH=550/Math.max(1,rows);
+    const jitterX=(hash(name)%1000)/1000*.38+.31;
+    const jitterY=(hash(name+"y")%1000)/1000*.34+.33;
+    centers.set(name,{x:60+col*cellW+cellW*jitterX,y:310+row*cellH+cellH*jitterY});
+  });
+  const positions=new Map();
+  for(const [name,group] of groups){
+    const center=centers.get(name), sorted=group.slice().sort((a,b)=>a.song.title.localeCompare(b.song.title,"ko"));
+    sorted.forEach((entry,j)=>{
+      const angle=j*2.399963+hash(name)%6;
+      const radius=sorted.length===1?0:Math.sqrt(j+1)*Math.min(12,52/Math.sqrt(sorted.length));
+      const x=Math.max(28,Math.min(1572,center.x+Math.cos(angle)*radius));
+      const y=Math.max(280,Math.min(835,center.y+Math.sin(angle)*radius*.62));
+      positions.set(entry.index,{x,y});
+    });
+  }
+  return positions;
+}
+function flowerSVG(song,index,pos){
+  const singer=String(song.artist||"가수 미상"), palette=PALETTE[hash(singer)%PALETTE.length];
+  const count=playsOf(song),level=levelOf(count);
+  const scale=[.38,.55,.72,.92,1.16][level];
+  const petalCount=5+(hash(singer+"petal")%3);
+  const petals=Array.from({length:petalCount},(_,i)=>{
+    const angle=360/petalCount*i;
+    return `<ellipse class="petal" cx="0" cy="-10" rx="5.5" ry="10" transform="rotate(${angle})" fill="${palette[0]}"/>`;
+  }).join("");
+  const leaf=(hash(singer+"leaf")%2)?"<path class='leaf' d='M-1 12Q-20 0-22 13Q-13 25-1 17Z'/>":"<path class='leaf' d='M1 18Q18 3 23 14Q16 26 1 22Z'/>";
+  const decorations=level>=3?`<path class="sparkle" d="M-22 -23l2 6 6 2-6 2-2 6-2-6-6-2 6-2Z"/>`: "";
+  const aura=level===4?'<circle class="aura" r="27"/>':"";
+  return `<g class="flower level-${level}" data-index="${index}" tabindex="0" role="button" aria-label="${esc(song.title)} - ${esc(singer)}" transform="translate(${pos.x.toFixed(1)} ${pos.y.toFixed(1)}) scale(${scale})">
+    ${aura}<path class="stem" d="M0 3Q-2 22 1 39"/>
+    ${leaf}<g transform="translate(0 0)">${petals}<circle r="4.8" fill="${palette[1]}" stroke="#fff7d8" stroke-width="1"/></g>${decorations}
+  </g>`;
+}
+function render(){
+  const layer=$("flowerLayer");
+  if(!songs.length){layer.innerHTML='<text class="empty" x="800" y="470" text-anchor="middle">노래 데이터를 불러오면 이곳에 꽃이 피어납니다.</text>';return}
+  const positions=stablePositions(songs);
+  layer.innerHTML=songs.map((s,i)=>flowerSVG(s,i,positions.get(i))).join("");
+  layer.querySelectorAll(".flower").forEach(el=>{
+    const open=()=>showSong(Number(el.dataset.index));
+    el.addEventListener("click",open);
+    el.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();open()}});
+  });
+  const artists=new Set(songs.map(s=>s.artist||"가수 미상"));
+  $("flowerTotal").textContent=`꽃 ${songs.length.toLocaleString()}송이`;
+  $("singerTotal").textContent=`가수 ${artists.size.toLocaleString()}명`;
+  $("playTotal").textContent=`기록 ${songs.reduce((a,s)=>a+playsOf(s),0).toLocaleString()}회`;
+}
+function showSong(index){
+  const s=songs[index];if(!s)return;
+  const count=playsOf(s),level=levelOf(count);
+  $("modalTitle").textContent=s.title||"제목 없음";
+  $("modalArtist").textContent=`가수 · ${s.artist||"가수 미상"}`;
+  $("modalGenre").textContent=`장르 · ${s.genre||"미분류"}`;
+  $("modalCount").textContent=`부른 횟수 · ${count}회`;
+  $("modalGrowth").textContent=`${levelLabel(level)} · ${count}회`;
+  $("songModal").classList.add("open");
+}
+function normalizePayload(payload){
+  // Worker 응답 래핑 여부에 맞춰 data 안쪽 또는 최상위 songs 배열을 지원
+  const data=payload?.data&&typeof payload.data==="object"?payload.data:payload;
+  if(!Array.isArray(data?.songs))throw new Error("응답에서 songs 배열을 찾지 못했습니다.");
+  const registered=data.songs.filter(s=>s&&s.title);
+  const unregistered=Array.isArray(data.unregisteredSongs)?data.unregisteredSongs.filter(s=>s&&s.title):[];
+  return INCLUDE_UNREGISTERED?registered.concat(unregistered):registered;
+}
+async function loadRemote(){
+  $("status").textContent="노래책 공개 데이터를 불러오는 중이에요…";
+  try{
+    const response=await fetch(DATA_URL+"?t="+Date.now(),{cache:"no-store",credentials:"omit"});
+    if(!response.ok)throw new Error(`서버 응답 ${response.status}`);
+    const payload=await response.json();
+    if(payload?.success===false||payload?.found===false)throw new Error("공개 JSON 데이터가 없어요.");
+    songs=normalizePayload(payload);
+    render();
+    $("status").textContent=`실제 노래책 데이터 연결 완료 · 등록곡 ${songs.length.toLocaleString()}곡을 표시하고 있어요.`;
+  }catch(error){
+    $("status").textContent=`자동 연결 실패: ${error.message} · 아래 'JSON 직접 불러오기'로 songlist.json을 선택해 주세요.`;
+    $("flowerTotal").textContent="데이터 대기 중";
+    $("singerTotal").textContent="가수 -명";$("playTotal").textContent="기록 -회";
+  }
+}
+$("jsonFile").addEventListener("change",async event=>{
+  const file=event.target.files?.[0];if(!file)return;
+  try{const payload=JSON.parse(await file.text());songs=normalizePayload(payload);render();$("status").textContent=`파일 연결 완료 · ${songs.length.toLocaleString()}곡 표시 중`;}
+  catch(e){$("status").textContent=`JSON 파일을 읽지 못했어요: ${e.message}`;}
+  event.target.value="";
+});
+$("reload").addEventListener("click",loadRemote);
+$("closeModal").addEventListener("click",()=>$("songModal").classList.remove("open"));
+$("songModal").addEventListener("click",e=>{if(e.target.id==="songModal")e.currentTarget.classList.remove("open")});
+loadRemote();
+</script>
+</body>
+</html>
