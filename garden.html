@@ -10,6 +10,7 @@ body{width:100vw;height:100dvh}.scene-wrap{position:fixed;inset:0;width:100vw;he
 #flowerLayer .flower{cursor:pointer;transform-box:fill-box;transform-origin:center bottom;transition:filter .25s,opacity .25s}#flowerLayer .flower:hover{filter:brightness(1.12) drop-shadow(0 0 8px #ffe4a0)}
 .flower .stem{fill:none;stroke:#355d3c;stroke-width:2.2;stroke-linecap:round}.flower .leaf{stroke:#78915b;stroke-width:.8;stroke-opacity:.55}.flower .petal{stroke:#fff1d6;stroke-width:.65;stroke-opacity:.35;stroke-linejoin:round}.flower .petal-back{opacity:.9}.flower .center{stroke:#f9e4a7;stroke-width:1.1}.flower .stamen{fill:#f8d98d;stroke:#9e7047;stroke-width:.45}.flower .sparkle{fill:#fff0bd;opacity:0;animation:twinkle 3s ease-in-out infinite}.flower.level-3 .sparkle,.flower.level-4 .sparkle{opacity:.85}.flower .aura{fill:#ffe5a1;opacity:0;filter:blur(7px)}.flower.level-4 .aura{opacity:.36}
 @keyframes twinkle{0%,100%{opacity:.1;transform:scale(.7)}50%{opacity:.9;transform:scale(1.15)}}
+.background-hotspot{fill:transparent;stroke:transparent;cursor:pointer;pointer-events:all}.background-hotspot:focus{outline:none;stroke:#fff1c2;stroke-width:3;stroke-opacity:.8;filter:drop-shadow(0 0 7px #ffe7a3)}
 .modal{position:fixed;inset:0;z-index:10;display:none;place-items:center;padding:18px;background:#08130dcc;backdrop-filter:blur(9px)}.modal.open{display:grid}.dialog{width:min(360px,100%);padding:21px;border:1px solid #f2d9a655;border-radius:22px;background:#21352b;color:#fff3d8;box-shadow:0 20px 60px #0009}.dialog-head{display:flex;justify-content:space-between;align-items:center;gap:10px}.dialog h2{font-size:20px;margin:0;line-height:1.35}.dialog p{margin:8px 0;color:#dce2ca;font-size:14px}.dialog .close{font:inherit;cursor:pointer;padding:7px 11px;border:0;border-radius:999px;background:#405b45;color:#fff3d8}.dialog .growth{display:inline-block;margin-top:6px;padding:6px 10px;background:#405b45;border-radius:999px;font-size:12px;color:#f5d99a}
 @media(prefers-reduced-motion:reduce){.flower .sparkle{animation:none}}
 
@@ -28,7 +29,7 @@ body{width:100vw;height:100dvh}.scene-wrap{position:fixed;inset:0;width:100vw;he
 <!-- Subtle foreground haze keeps the interactive blooms integrated with the painted background. -->
 <rect x="0" y="500" width="1600" height="400" fill="#263d2a" opacity=".07"/>
 <g id="flowerLayer"></g>
-<image id="badabiCharacter" x="560" y="125" width="480" height="745" preserveAspectRatio="xMidYMax meet" style="display:none;pointer-events:none"/>
+<image id="badabiCharacter" x="560" y="125" width="480" height="745" preserveAspectRatio="xMidYMax meet" style="display:none;pointer-events:none"/><g id="backgroundFlowerHotspots" aria-label="배경 꽃 선택 영역"></g>
 </svg></div><div class="modal" id="songModal" role="dialog" aria-modal="true">
   <section class="dialog">
     <div class="dialog-head"><h2 id="modalTitle">노래 제목</h2><button class="close" id="closeModal">닫기</button></div>
@@ -108,6 +109,22 @@ function render(){
     el.addEventListener("click",open);
     el.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();open()}});
   });
+  // 배경 일러스트에 그려진 꽃에도 투명한 클릭 영역을 얹어 노래 정보를 연결합니다.
+  // 좌표는 1600x900 배경 기준이며, 중앙 캐릭터가 놓일 영역은 피합니다.
+  const spots=[
+    [150,250,72,72],[385,235,65,62],[190,425,70,68],[395,720,78,74],
+    [575,750,66,65],[820,740,70,66],[1005,760,70,70],[1260,640,76,72],
+    [1450,340,78,82],[1380,530,62,60],[1110,520,55,52],[970,600,50,48],
+    [720,600,52,48],[520,575,52,50],[300,575,55,52],[80,650,58,58],
+    [1510,770,62,58],[1160,820,58,56],[670,850,58,54],[250,835,62,60]
+  ];
+  const hotspotLayer=$("backgroundFlowerHotspots");
+  hotspotLayer.innerHTML=spots.map((v,i)=>`<ellipse class="background-hotspot" data-index="${i%songs.length}" cx="${v[0]}" cy="${v[1]}" rx="${v[2]}" ry="${v[3]}" tabindex="0" role="button" aria-label="배경 꽃의 노래 정보 보기"/>`).join("");
+  hotspotLayer.querySelectorAll(".background-hotspot").forEach(el=>{
+    const open=()=>showSong(Number(el.dataset.index));
+    el.addEventListener("click",open);
+    el.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();open()}});
+  });
 }
 function showSong(index){
   const s=songs[index];if(!s)return;
@@ -119,6 +136,19 @@ function showSong(index){
   $("modalGrowth").textContent=`${levelLabel(level)} · ${count}회`;
   $("songModal").classList.add("open");
 }
+// 닫기 버튼, 모달 바깥 클릭, Escape 키 모두 같은 닫기 동작을 사용합니다.
+function closeSongModal(){
+  const modal=$("songModal");
+  if(modal) modal.classList.remove("open");
+}
+$("closeModal").addEventListener("click",closeSongModal);
+$("songModal").addEventListener("click",event=>{
+  if(event.target===$("songModal")) closeSongModal();
+});
+document.addEventListener("keydown",event=>{
+  if(event.key==="Escape") closeSongModal();
+});
+
 function normalizePayload(payload){
   // Worker 응답 래핑 여부에 맞춰 data 안쪽 또는 최상위 songs 배열을 지원
   const data=payload?.data&&typeof payload.data==="object"?payload.data:payload;
